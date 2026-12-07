@@ -1,0 +1,32 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const page = fs.readFileSync('provider-intelligence.html', 'utf8');
+const source = page.slice(page.indexOf('  const MODULES = {'), page.indexOf('  // ---- intelligence detail accordion'));
+const elements = new Map();
+const element = () => ({ children: [], hidden: false, _html: '', set innerHTML(v) { this._html=v; this.children=[]; }, get innerHTML(){return this._html;}, appendChild(v){this.children.push(v);} });
+const document = { createElement: element, getElementById(id){if(!elements.has(id))elements.set(id,element());return elements.get(id);} };
+const api = new Function('document', 'STATE_LABEL', source+';return {availableSections,renderAll};')(document,{available:'Available now'});
+const available = {status:'available'};
+assert.deepEqual(api.availableSections({}), ['Overview']);
+const home = {bestHospiceLeadAnalytics:available,providerFunnelV1:available,cmsMarketOverlap:{status:'not_applicable'}};
+assert.deepEqual(api.availableSections(home), ['Overview']);
+api.renderAll(home);
+assert.equal(elements.get('mi-overview-grid').children.length,1);
+assert(elements.get('mi-overview-grid').children[0].innerHTML.includes('Open your referrals'));
+assert(elements.get('mi-market-grid').hidden);
+const hospice={...home,cmsMarketOverlap:available,cmsQuality:available,cmsCompetitors:available,cmsRosterChanges:available};
+assert.deepEqual(api.availableSections(hospice), ['Overview','My Market','Competitors','Quality']);
+api.renderAll(hospice);
+assert.equal(elements.get('mi-overview-grid').children.length,4);
+assert(!elements.get('mi-overview-grid').children.some(c=>c.innerHTML.includes('Coming soon')));
+assert(elements.get('mi-overview-grid').children[1].innerHTML.includes('Requires a verified location match'));
+assert(/\[hidden\]\s*\{\s*display:none !important/.test(page));
+assert.deepEqual(api.availableSections({cmsRosterChanges:available}), ['Overview','Competitors']);
+const navigation = page.slice(page.indexOf('  function initialSection()'),page.indexOf('  async function loadLocations()'));
+for(const [hash,stored,expected] of [['#Quality',null,3],['#Reports',null,0],['#%bad','Competitors',2],['','Reports',0]]) {
+ const f=new Function('window','localStorage','SECTIONS',navigation+';return initialSection;')({location:{hash}},{getItem:()=>stored},api.availableSections(hospice));
+ assert.equal(f(),expected);
+}
+new Function(page.match(/<script>([\s\S]*?)<\/script>/)[1]);
+console.log('PASS: available sections, hidden placeholders, real links, stale hashes and saved sections, script syntax');

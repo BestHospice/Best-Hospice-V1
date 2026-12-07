@@ -19,7 +19,7 @@
     .dash-shell { max-width: 1040px; margin:24px auto; padding:0 16px; }
     .dash-card { background:#fff; border:1px solid #e5e7eb; border-radius:16px; padding:20px; box-shadow:0 12px 24px rgba(15,23,42,0.08); display:grid; gap:16px; }
     .dash-btn { background:#fff; color:#1d4ed8; border:1px solid #bfdbfe; padding:8px 12px; border-radius:10px; font-weight:700; cursor:pointer; }
-    .hidden { display:none !important; }
+    .hidden, [hidden] { display:none !important; }
 
     /* ---- Platform switch: Operations | Market Intelligence ---- */
     .plat-switch { display:flex; gap:6px; background:#eef2f7; border:1px solid #e2e8f0; border-radius:12px; padding:4px; width:max-content; max-width:100%; }
@@ -308,7 +308,7 @@
         <a href="provider-intelligence.html" aria-current="page">Market Intelligence</a>
       </nav>
 
-      <p class="mi-lede">Understand your organization, your local market, your competitive position, your quality performance, and where there may be room to grow.</p>
+      <p class="mi-lede">Review your referral activity and the public market information available for your location.</p>
 
       <div class="mi-note">Market Intelligence is included with your Best Hospice provider subscription. There is nothing extra to buy.</div>
 
@@ -328,7 +328,7 @@
           </div>
 
           <div class="mi-panel" data-section="Overview">
-            <p class="mi-lede" style="margin-bottom:14px;">A summary of everything below. Each module tells you whether its data is available for your organization today, and if not, why.</p>
+            <p class="mi-lede" style="margin-bottom:14px;">Start with your referral activity. Choose All time to include referrals from before the current reporting period. Public hospice market and quality information appears in the sections available for your location.</p>
 
             <!-- Compact module card, identical progressive-disclosure pattern to
                  My Market, Quality and Competitors: the detail lives in
@@ -404,6 +404,7 @@
               </button>
             </section>
 
+            <p id="mi-data-note" class="mi-note"></p>
             <div class="mi-grid" id="mi-overview-grid"></div>
           </div>
 
@@ -885,79 +886,32 @@
   // needing to change. No card ever invents a number.
   const MODULES = {
     'Overview': [
-      { cap: 'competitorBenchmarking', title: 'Market Position',
-        body: 'Understand how your organization compares with other providers in your local market.' },
-      { cap: 'competitorBenchmarking', title: 'Competitor Benchmarking',
-        body: 'Compare your organization with nearby providers and identify your competitive strengths and weaknesses.' },
-      { cap: 'cmsQuality', title: 'Quality Intelligence',
-        body: 'Track available quality measures and understand how your organization performs against local, state, and national benchmarks.' },
-      { cap: 'marketOpportunity', title: 'Market Opportunities',
-        body: 'Identify markets and service areas that may present attractive growth opportunities.' },
-      // Retitled and rewritten in Provider Funnel V1 Phase B. The old copy
-      // promised two things that do not exist anywhere in the product: how
-      // quickly the team replied, and how many referrals turned into
-      // admissions. Provider Funnel V1 deliberately ships neither - response
-      // timing measures dashboard habits rather than care, and there has been
-      // one current admission platform-wide. The card now describes what a
-      // provider can actually see. "Performance" went too, because it implied a
-      // score. The exact former wording is not repeated here, so a test can
-      // assert it is absent from this whole page.
-      //
-      // The title deliberately does NOT reuse "Your Best Hospice referral
-      // activity": that is the heading of the live funnel module in this same
-      // panel, and two things under one name in one view is the collision this
-      // pass exists to remove. This card names the records; the module shows
-      // the counts.
       { cap: 'bestHospiceLeadAnalytics', title: 'Referrals & Lead Statuses',
         body: 'The family requests Best Hospice matched and sent to you, and the status your team recorded for each.',
-        linkText: 'See your leads in Operations', linkHref: 'provider-dashboard-home.html' },
-      { cap: 'reports', title: 'Reports',
-        body: 'Receive concise reports summarizing your performance, market, quality, and opportunities.' }
+        linkText: 'Open your referrals', linkHref: 'provider-dashboard-home.html' },
+      { cap: 'cmsMarketOverlap', title: 'Your CMS Service Area',
+        body: 'See your verified hospice service area and the providers sharing it.',
+        linkText: 'View My Market', linkHref: 'provider-intelligence.html#My%20Market' },
+      { cap: 'cmsCompetitors', title: 'Local Hospice Comparisons',
+        body: 'Explore overlapping hospices and compare available published measures.',
+        linkText: 'View Competitors', linkHref: 'provider-intelligence.html#Competitors' },
+      { cap: 'cmsQuality', title: 'Quality Intelligence',
+        body: 'Review published quality measures and family-survey results where CMS reports them.',
+        linkText: 'View Quality', linkHref: 'provider-intelligence.html#Quality' }
     ],
-    'My Market': [
-      { cap: 'geographicDemand', title: 'Where Families Are Searching',
-        body: 'The areas families search from, and which services they ask for most.' },
-      { cap: 'geographicDemand', title: 'Demand Trend',
-        body: 'Whether requests in your market are rising or falling over time.' },
-      { cap: 'marketOpportunity', title: 'Provider Coverage',
-        body: 'How many participating providers serve your market, and where coverage is thin.' }
-    ],
-    'Competitors': [
-      { cap: 'cmsCompetitors', title: 'Local Provider Roster',
-        body: 'The other providers operating in your market, drawn from public records.' },
-      { cap: 'competitorBenchmarking', title: 'Relative Performance',
-        body: 'How your published measures compare with theirs, where both are available.' },
-      { cap: 'competitorBenchmarking', title: 'Position Over Time',
-        body: 'Whether your standing in the local market is improving or slipping.' },
-      { cap: 'cmsRosterChanges', title: "What's Changed",
-        body: 'Changes CMS published about the hospices in your market since its previous data release.' }
-    ],
-    'Quality': [
-      { cap: 'cmsRatings', title: 'Star Ratings',
-        body: 'Your published rating alongside local, state, and national averages.' },
-      { cap: 'cmsQuality', title: 'Quality Measures',
-        body: 'The individual measures behind your rating, and which are your strongest and weakest.' },
-      { cap: 'cahps', title: 'Family Experience',
-        body: 'Survey results describing what families said about the care they received.' },
-      { cap: 'stateLicensing', title: 'Licensing & Certification',
-        body: 'Your licensing and certification status as published by public sources.' }
-    ],
-    'Opportunities': [
-      { cap: 'marketOpportunity', title: 'Expansion Markets',
-        body: 'Nearby areas with demand that your current service area does not reach.' },
-      { cap: 'marketOpportunity', title: 'Coverage Gaps',
-        body: 'Places families are searching where few participating providers respond.' },
-      { cap: 'geographicDemand', title: 'Service Mix',
-        body: 'Which services families request most in your market compared with what you offer.' }
-    ],
-    'Reports': [
-      { cap: 'reports', title: 'Monthly Executive Summary',
-        body: 'A short monthly summary of your performance, market, quality, and opportunities.' },
-      { cap: 'reports', title: 'Historical Snapshots',
-        body: 'How each of your measures has moved since the previous reporting period.' }
-    ]
+    'My Market': [], 'Competitors': [], 'Quality': [],
+    'Opportunities': [], 'Reports': []
   };
-  const SECTIONS = Object.keys(MODULES);
+  const SECTION_CAPABILITIES = {
+    'My Market': ['cmsMarketOverlap'],
+    'Competitors': ['cmsCompetitors', 'cmsRosterChanges'],
+    'Quality': ['cmsQuality']
+  };
+  function availableSections(caps) {
+    return ['Overview', ...Object.keys(SECTION_CAPABILITIES).filter(name =>
+      SECTION_CAPABILITIES[name].some(key => caps[key]?.status === 'available'))];
+  }
+  let SECTIONS = ['Overview'];
 
   function renderCard(mod, caps) {
     const cap = caps[mod.cap] || { status: 'coming_soon', reason: '' };
@@ -970,7 +924,7 @@
       <p>${mod.body}</p>
       ${cap.reason ? `<p class="mi-why">${cap.reason}</p>` : ''}
       ${link}
-      <span class="mi-state ${cap.status}"><span class="s-dot"></span>${STATE_LABEL[cap.status] || cap.status}</span>`;
+      <span class="mi-state ${cap.status}"><span class="s-dot"></span>${mod.cap.startsWith('cms') ? 'Requires a verified location match' : (STATE_LABEL[cap.status] || cap.status)}</span>`;
     return el;
   }
 
@@ -981,11 +935,13 @@
   };
 
   function renderAll(caps) {
-    SECTIONS.forEach((name) => {
+    Object.keys(MODULES).forEach((name) => {
       const grid = document.getElementById(GRID_IDS[name]);
       if (!grid) return;
       grid.innerHTML = '';
-      MODULES[name].forEach((mod) => grid.appendChild(renderCard(mod, caps)));
+      MODULES[name].filter(mod => caps[mod.cap]?.status === 'available')
+        .forEach((mod) => grid.appendChild(renderCard(mod, caps)));
+      grid.hidden = !grid.children.length;
     });
   }
 
@@ -2971,7 +2927,7 @@
   }
 
   // ---- section navigation ----
-  const panels = Array.from(document.querySelectorAll('.mi-panel'));
+  let panels = Array.from(document.querySelectorAll('.mi-panel'));
   const nav = document.getElementById('mi-nav');
   const titleEl = document.getElementById('mi-title');
   const countEl = document.getElementById('mi-count');
@@ -2989,7 +2945,7 @@
     prevBtn.disabled = i === 0;
     nextBtn.disabled = i === panels.length - 1;
     current = i;
-    try { localStorage.setItem('bhProviderIntelPanel', String(i)); } catch (_) {}
+    try { localStorage.setItem('bhProviderIntelSection', SECTIONS[i]); } catch (_) {}
     // Real URLs, which the Operations dashboard does not have. Deep links work.
     try { window.history.replaceState({}, '', '#' + encodeURIComponent(SECTIONS[i])); } catch (_) {}
     if (window.innerWidth <= 860) nav.classList.add('collapsed');
@@ -3005,6 +2961,7 @@
       nav.appendChild(b);
       return b;
     });
+    window.addEventListener('hashchange', () => show(initialSection()));
     prevBtn.addEventListener('click', () => show(current - 1));
     nextBtn.addEventListener('click', () => show(current + 1));
     document.getElementById('mi-toggle').addEventListener('click', () => nav.classList.toggle('collapsed'));
@@ -3018,11 +2975,13 @@
   }
 
   function initialSection() {
-    const fromHash = decodeURIComponent((window.location.hash || '').replace(/^#/, ''));
+    let fromHash = '';
+    try { fromHash = decodeURIComponent((window.location.hash || '').replace(/^#/, '')); } catch (_) {}
     const byHash = SECTIONS.indexOf(fromHash);
     if (byHash >= 0) return byHash;
-    const stored = Number(localStorage.getItem('bhProviderIntelPanel'));
-    return Number.isInteger(stored) && stored >= 0 && stored < SECTIONS.length ? stored : 0;
+    let stored = '';
+    try { stored = localStorage.getItem('bhProviderIntelSection'); } catch (_) {}
+    return Math.max(0, SECTIONS.indexOf(stored));
   }
 
   async function loadLocations() {
@@ -3058,7 +3017,18 @@
       document.getElementById('mi-market-lede').textContent =
         `Everything here is scoped to this location. Your market is currently based on ${data.market && data.market.label ? data.market.label : 'your listing address'}` +
         `${data.market && data.market.serviceRadiusMiles ? `, within about ${data.market.serviceRadiusMiles} miles` : ''}. How a market is defined may change as this product develops.`;
-      renderAll(data.capabilities || {});
+      const capabilities = data.capabilities || {};
+      SECTIONS = availableSections(capabilities);
+      panels = panels.filter(panel => {
+        const visible = SECTIONS.includes(panel.dataset.section);
+        panel.hidden = !visible;
+        return visible;
+      });
+      const note = document.getElementById('mi-data-note');
+      note.textContent = capabilities.cmsMarketOverlap?.status === 'not_applicable'
+        ? 'Your referral analytics are available for this location. CMS hospice comparisons do not cover your provider type.'
+        : 'CMS sections require a verified match for this location. If a match is missing, your own referral analytics still work. Change history requires two CMS releases.';
+      renderAll(capabilities);
       buildNav();
       // Fire and forget: a market failure must not blank the whole page.
       initMyMarketAccordion();

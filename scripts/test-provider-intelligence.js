@@ -73,7 +73,7 @@ ok(caps({ careType: 'hospice' }).bestHospiceLeadAnalytics.status === 'available'
 
 // ---- page wiring ----------------------------------------------------------
 console.log('\nshell wiring:');
-const sectionsFromJs = [...PAGE.matchAll(/'([A-Za-z ]+)':\s*\[/g)]
+const sectionsFromJs = [...PAGE.slice(PAGE.indexOf('  const MODULES = {'), PAGE.indexOf('  const SECTION_CAPABILITIES')).matchAll(/'([A-Za-z ]+)':\s*\[/g)]
   .map((m) => m[1]).filter((n) => /^[A-Z]/.test(n));
 const panelAttrs = [...PAGE.matchAll(/data-section="([^"]+)"/g)].map((m) => m[1]);
 ok(panelAttrs.length === 6, `six section panels in the markup (found ${panelAttrs.length})`);
