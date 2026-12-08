@@ -6,7 +6,8 @@
  *
  * ProviderExternalIdentity is authoritative identity data. It means "this Best
  * Hospice provider IS this external provider". This resolver therefore only ever
- * resolves through a real, VERIFIED identity row. There is deliberately no
+ * resolves through a real, VERIFIED identity row, either directly or through
+ * an explicit reviewed association in cms-shared-certifications.js. There is deliberately no
  * fallback of any kind - no provider-name match, no city/state match, no ZIP or
  * service-area inference, no nearest-facility guess, and no auto-creation of
  * identity rows. If the chain cannot be walked exactly, the resolver returns an
@@ -31,6 +32,8 @@
 // but no ingester writes CmsFacility rows for that source yet, so there is
 // nothing to resolve to. Adding it later is one line here plus one in
 // IDENTIFIER_TYPE_BY_SOURCE - the resolver itself needs no redesign.
+const { sharedCertification, publicScope } = require('./cms-shared-certifications');
+
 const CMS_SOURCE_BY_CARE_TYPE = Object.freeze({
   hospice: 'cms_hospice',
   'hospice-care': 'cms_hospice'
@@ -114,11 +117,30 @@ async function resolveProviderCmsContext(prisma, providerId) {
   // Verified only. verifiedAt is the repo's acceptance marker: the identity
   // importer writes it from the human reviewer's reviewedAt, so a null means the
   // mapping was never accepted by a person.
-  const identities = await prisma.providerExternalIdentity.findMany({
+  let identities = await prisma.providerExternalIdentity.findMany({
     where: { providerId: provider.id, source, identifierType, verifiedAt: { not: null } },
     orderBy: [{ externalId: 'asc' }],
     select: { source: true, identifierType: true, externalId: true, verifiedAt: true, confidence: true }
   });
+
+  // Explicit, reviewed CMS-only association. Never guess or follow arbitrary
+  // provider chains. A direct conflicting identity fails closed.
+  const shared = sharedCertification(provider.id, source);
+  if (shared && shared.memberProviderId === provider.id) {
+    if (identities.some(i => i.externalId !== shared.ccn)) {
+      return unresolved(CMS_RESOLVER_STATUS.MULTIPLE_VERIFIED_IDENTITIES, provider,
+        'Direct identity conflicts with reviewed shared certification.');
+    }
+    const anchors = await prisma.providerExternalIdentity.findMany({
+      where: { providerId: shared.anchorProviderId, source, identifierType, verifiedAt: { not: null } },
+      select: { source: true, identifierType: true, externalId: true, verifiedAt: true, confidence: true }
+    });
+    if (anchors.length !== 1 || anchors[0].externalId !== shared.ccn) {
+      return unresolved(CMS_RESOLVER_STATUS.NO_VERIFIED_IDENTITY, provider,
+        'Shared certification anchor is missing, unverified or ambiguous.');
+    }
+    identities = anchors;
+  }
 
   if (identities.length === 0) {
     return unresolved(CMS_RESOLVER_STATUS.NO_VERIFIED_IDENTITY, provider,
@@ -169,6 +191,7 @@ async function resolveProviderCmsContext(prisma, providerId) {
     status: CMS_RESOLVER_STATUS.RESOLVED,
     provider: publicProvider(provider),
     identity: publicIdentity(identity),
+    metricScope: shared && shared.ccn === identity.externalId ? publicScope(shared) : null,
     facility: publicFacility(facility),
     serviceArea: { zipCount: serviceAreas.length, zips: serviceAreas.map((s) => s.zip) },
     freshness: {

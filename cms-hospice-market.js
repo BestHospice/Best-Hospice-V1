@@ -121,7 +121,7 @@ const emptyMarket = (status, resolved, detail) => ({
   provider: resolved && resolved.provider ? { id: resolved.provider.id, name: resolved.provider.name } : null,
   facility: resolved && resolved.facility
     ? { source: resolved.facility.source, ccn: resolved.facility.ccn, name: resolved.facility.name,
-        city: resolved.facility.city, state: resolved.facility.state }
+        city: resolved.facility.city, state: resolved.facility.state, metricScope: resolved.metricScope || null }
     : null,
   market: null,
   zipDensity: null,
@@ -341,7 +341,7 @@ async function buildProviderCmsMarket(prisma, providerId, options = {}) {
     provider: { id: resolved.provider.id, name: resolved.provider.name },
     facility: {
       source: resolved.facility.source, ccn: resolved.facility.ccn, name: resolved.facility.name,
-      city: resolved.facility.city, state: resolved.facility.state
+      city: resolved.facility.city, state: resolved.facility.state, metricScope: resolved.metricScope || null
     },
     market: {
       providerZipCount,

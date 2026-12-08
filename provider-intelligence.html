@@ -328,6 +328,8 @@
             <button class="mi-arrow" id="mi-next" aria-label="Next section">&#8594;</button>
           </div>
 
+          <p id="cms-shared-scope" class="mi-note" role="note" hidden></p>
+
           <div class="mi-panel" data-section="Overview">
             <p class="mi-lede" style="margin-bottom:14px;">Start with your referral activity. Choose All time to include referrals from before the current reporting period. Public hospice market and quality information appears in the sections available for your location.</p>
 
@@ -873,6 +875,13 @@
     const res = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'Request failed');
+    // Every CMS response carries scope, including lazy tabs and empty datasets.
+    // One failed market request must not hide a quality-data scope notice.
+    if (data.facility?.metricScope?.notice) {
+      const scope = document.getElementById('cms-shared-scope');
+      scope.textContent = data.facility.metricScope.notice;
+      scope.hidden = false;
+    }
     return data;
   }
 
