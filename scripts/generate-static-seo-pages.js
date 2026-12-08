@@ -175,6 +175,7 @@ function baseLayout({ title, metaDescription, canonicalPath, heroTitle, heroTagl
   <link rel="stylesheet" href="/styles-modern.css" />
   <script src="/abel-chat.js" defer></script>
   ${extraHead}
+  <link rel="stylesheet" href="/styles/site-theme.css?v=1">
 </head>
 <body>
   <div class="page-shell">
