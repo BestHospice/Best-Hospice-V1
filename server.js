@@ -1544,6 +1544,7 @@ app.get('/cities.html', async (_req, res) => {
   <script src="/analytics-tracker.js" defer></script>
   <script src="/attribution.js" defer></script>
   <script src="/marketing-consent-loader.js" defer></script>
+<link rel="stylesheet" href="/styles/site-theme.css?v=1">
 </head>
 <body>
   <div class="page-shell">
@@ -1657,6 +1658,7 @@ app.get('/states/:state', async (req, res) => {
   <link rel="stylesheet" href="/styles-modern.css" />
   <link rel="stylesheet" href="/styles/main.css" />
   <script src="/abel-chat.js" defer></script>
+<link rel="stylesheet" href="/styles/site-theme.css?v=1">
 </head>
 <body>
   <div class="page-shell">
@@ -1745,6 +1747,7 @@ app.get('/states/:state', async (req, res) => {
   <link rel="canonical" href="${CANONICAL_DOMAIN}/states/${slugify(stateName)}" />
   <link rel="stylesheet" href="/styles-modern.css" />
   <script src="/abel-chat.js" defer></script>
+<link rel="stylesheet" href="/styles/site-theme.css?v=1">
 </head>
 <body>
   <div class="page-shell">
@@ -1879,6 +1882,7 @@ app.get('/newsletter', async (_req, res) => {
 <link rel="stylesheet" href="/styles/main.css" />
 <style>.archive{max-width:760px;margin:40px auto;padding:0 16px}.archive li{margin:0 0 18px;list-style:none}
 .issue-date{color:#6b7280;font-size:13px;margin-left:8px}.archive p{color:#4b5563;margin:4px 0 0;font-size:14px}</style>
+<link rel="stylesheet" href="/styles/site-theme.css?v=1">
 </head><body><div class="archive">
 <h1>The Best Hospice and Home Health Brief</h1>
 <p>Past issues of our newsletter for families and providers.</p>
@@ -3049,7 +3053,8 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
     <link rel="stylesheet" href="/styles/main.css" />
     <script src="/abel-chat.js" defer></script>
     <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
-  </head>
+  <link rel="stylesheet" href="/styles/site-theme.css?v=1">
+</head>
   <body class="seo-page">
     <div class="page-shell">
       <header class="hero">

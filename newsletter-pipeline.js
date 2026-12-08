@@ -449,6 +449,7 @@ function buildWebHtml(content, issueNumber, slug, sendDate, introNote = '') {
   <link rel="stylesheet" href="/styles-modern.css">
   <link rel="stylesheet" href="/styles/main.css">
   <script type="application/ld+json">${schema}</script>
+<link rel="stylesheet" href="/styles/site-theme.css?v=1">
 </head>
 <body>
   <div style="max-width:700px;margin:0 auto;padding:24px 16px;">
@@ -524,6 +525,7 @@ function regenerateIndex(schedule) {
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles-modern.css">
   <link rel="stylesheet" href="/styles/main.css">
+<link rel="stylesheet" href="/styles/site-theme.css?v=1">
 </head>
 <body>
   <div style="max-width:700px;margin:0 auto;padding:24px 16px;">
