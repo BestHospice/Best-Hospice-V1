@@ -592,9 +592,9 @@ async function startResultsFlow() {
     }
 
     const providerWord = notifiedCount === 1 ? 'provider' : 'providers';
-    reassuranceMessage.textContent = `We've notified ${notifiedCount} matched ${providerWord} near ${cityName} and they will be reaching out to you shortly at ${contactTarget}. Most families hear back within a few hours.`;
-    notifyMini.textContent = `We've notified ${notifiedCount} matched ${providerWord} near ${cityName}.`;
-    setStatus(`We've notified ${notifiedCount} ${providerWord} near ${geo.label}.`);
+    reassuranceMessage.textContent = `Your request has been received and is being sent to ${notifiedCount} matched ${providerWord} near ${cityName}. They can contact you at ${contactTarget}.`;
+    notifyMini.textContent = `Your request is being sent to ${notifiedCount} matched ${providerWord} near ${cityName}.`;
+    setStatus(`Your request is being sent to ${notifiedCount} ${providerWord} near ${geo.label}.`);
     showResultsWithOptionalPrompt();
   } catch (err) {
     console.error(err);

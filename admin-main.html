@@ -1512,13 +1512,14 @@
 
       const providersHtml = notifications.map((n) => {
         const provider = n.provider || {};
-        const status = String(n.status || '').toUpperCase();
+        const rawStatus = String(n.status || '').toLowerCase();
+        const status = rawStatus === 'sent' ? 'Accepted by email service (inbox delivery unconfirmed)' : rawStatus === 'failed' ? 'FAILED: needs review' : 'Status unconfirmed';
         const sentAt = n.sentAt ? new Date(n.sentAt).toLocaleString() : '-';
         const location = [provider.city || '', provider.state || ''].filter(Boolean).join(', ');
         return `
           <div class="lead-provider-item">
             <div><strong>${provider.name || 'Unknown provider'}</strong></div>
-            <div>Email delivery: ${status} · Notified: ${sentAt}</div>
+            <div${rawStatus === 'failed' ? ' style="color:#991b1b;font-weight:700;"' : ''}>Email submission: ${status} · Sent at: ${sentAt}</div>
             <div>Lead outcome: ${n.outcomeStatusLabel || 'New'}${n.outcomeUpdatedAt ? ` · Updated: ${new Date(n.outcomeUpdatedAt).toLocaleString()}` : ''}</div>
             <div>Email: ${provider.email || '-'} · Phone: ${provider.phone || '-'}</div>
             <div>Location: ${location || '-'}</div>
