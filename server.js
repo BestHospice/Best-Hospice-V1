@@ -1536,7 +1536,7 @@ app.get('/cities.html', async (_req, res) => {
   <link rel="canonical" href="${CANONICAL_DOMAIN}/cities.html" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+
   <link rel="stylesheet" href="/styles-modern.css" />
   <link rel="stylesheet" href="/styles/main.css" />
   <script src="/abel-chat.js" defer></script>
@@ -3047,7 +3047,7 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
     <meta name="twitter:image" content="https://www.besthospice.com/BestHospiceandHomeHealthNew.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+
     <link rel="stylesheet" href="/styles-modern.css" />
     <!-- Keep main.css last so it overrides base page styles -->
     <link rel="stylesheet" href="/styles/main.css" />
@@ -8631,6 +8631,8 @@ const CORE_CONTENT_PAGES = [
   '/education.html',
   '/newsletter',
   '/why.html',
+  '/who-we-serve.html',
+  '/care-resources.html',
   '/privacy.html',
   '/terms.html',
   '/refund-policy.html',

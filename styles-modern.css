@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&display=swap');
 
 :root {
   --bg: radial-gradient(120% 120% at 12% 10%, #f6f7fb 0%, #eef1f6 40%, #f5f0e8 100%);
@@ -20,7 +19,7 @@
 
 body {
   margin: 0;
-  font-family: 'Sora', 'Segoe UI', sans-serif;
+  font-family: 'DM Sans', system-ui, sans-serif;
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;

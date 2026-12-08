@@ -445,7 +445,7 @@ function buildWebHtml(content, issueNumber, slug, sendDate, introNote = '') {
   <link rel="canonical" href="${CANONICAL_DOMAIN}/newsletter/${slug}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
   <link rel="stylesheet" href="/styles-modern.css">
   <link rel="stylesheet" href="/styles/main.css">
   <script type="application/ld+json">${schema}</script>
@@ -522,7 +522,7 @@ function regenerateIndex(schedule) {
   <link rel="canonical" href="${CANONICAL_DOMAIN}/newsletter">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
   <link rel="stylesheet" href="/styles-modern.css">
   <link rel="stylesheet" href="/styles/main.css">
 <link rel="stylesheet" href="/styles/site-theme.css?v=1">
