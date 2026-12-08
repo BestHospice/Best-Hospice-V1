@@ -635,6 +635,7 @@ async function geocodeZipCentroid(zip) {
   try {
     const url = `https://nominatim.openstreetmap.org/search?format=json&postalcode=${encodeURIComponent(clean)}&countrycodes=us&limit=1&addressdetails=1`;
     const response = await fetch(url, {
+      signal: AbortSignal.timeout(2500),
       headers: { 'Accept-Language': 'en', 'User-Agent': 'BestHospice/1.0 (contact@besthospice.com)' }
     });
     if (response.ok) {
@@ -649,6 +650,26 @@ async function geocodeZipCentroid(zip) {
     }
   } catch (err) {
     console.error('ZIP geocode failed', err && err.message);
+  }
+  if (!result) {
+    try {
+      const response = await fetch(`https://api.zippopotam.us/us/${clean}`, {
+        signal: AbortSignal.timeout(2500)
+      });
+      if (response.ok) {
+        const data = await response.json();
+        const place = data.places?.[0];
+        const lat = Number.parseFloat(place?.latitude);
+        const lon = Number.parseFloat(place?.longitude);
+        if (data['post code'] === clean && data['country abbreviation'] === 'US' &&
+            Number.isFinite(lat) && Math.abs(lat) <= 90 &&
+            Number.isFinite(lon) && Math.abs(lon) <= 180) {
+          result = { lat, lon, label: `${place['place name']}, ${place.state}, ${clean}, United States` };
+        }
+      }
+    } catch (err) {
+      console.error('Fallback ZIP geocode failed', err && err.message);
+    }
   }
   // Only successes are cached. A transient outage must not pin a null for the
   // lifetime of the process, because a null means "notify nobody by radius".
@@ -3708,13 +3729,9 @@ app.get('/api/geocode', async (req, res) => {
   const zip = String(req.query.zip || '').trim();
   if (!/^\d{5}$/.test(zip)) return res.status(400).json({ error: 'Invalid ZIP code' });
   try {
-    const url = `https://nominatim.openstreetmap.org/search?format=json&postalcode=${encodeURIComponent(zip)}&countrycodes=us&limit=1&addressdetails=1`;
-    const response = await fetch(url, { headers: { 'Accept-Language': 'en', 'User-Agent': 'BestHospice/1.0 (contact@besthospice.com)' } });
-    if (!response.ok) return res.status(502).json({ error: 'Geocoding service unavailable' });
-    const data = await response.json();
-    if (!data.length) return res.status(404).json({ error: 'ZIP code not found' });
-    const place = data[0];
-    res.json({ lat: parseFloat(place.lat), lon: parseFloat(place.lon), label: place.display_name });
+    const place = await geocodeZipCentroid(zip);
+    if (!place) return res.status(502).json({ error: 'ZIP lookup temporarily unavailable. Please try again.' });
+    res.json(place);
   } catch (err) {
     res.status(502).json({ error: 'Geocoding failed' });
   }
