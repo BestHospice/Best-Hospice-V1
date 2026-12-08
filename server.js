@@ -5742,6 +5742,12 @@ app.get('/api/admin/client-emails', async (req, res) => {
   }
 });
 
+require('./internal-notification-test').registerInternalNotificationTest(app, {
+  authorized: req => hasAdminAccess(req, ['main']),
+  prisma, geocode: geocodeZipCentroid, send: sendGenericEmail,
+  audit: (id, details) => logAdminAction('admin', 'INTERNAL_NOTIFICATION_TEST', id, details, null)
+});
+
 // GET /api/admin/provider-notifications — all providers grouped by state with notification settings
 app.get('/api/admin/provider-notifications', async (req, res) => {
   if (!hasAdminAccess(req, ['main'])) return res.status(401).json({ error: 'Unauthorized' });

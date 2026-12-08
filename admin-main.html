@@ -744,6 +744,14 @@
 
       <div class="card">
         <h2>Provider Notifications</h2>
+        <details style="margin:16px 0;padding:16px;border:1px solid #cad7cb;border-radius:12px;">
+          <summary>Hawaii test notification</summary>
+          <p class="note">Checks the internal Hawaii location's saved ZIP and sends only to crawfordoutland12@gmail.com. This diagnostic does not create a referral, contact real providers, or test the public request form.</p>
+          <button class="button" type="button" id="hi-load">Load test location</button>
+          <select id="hi-provider" aria-label="Internal Hawaii test location"></select>
+          <button class="button" type="button" id="hi-send" disabled>Send test to my inbox</button>
+          <p id="hi-status" role="status" aria-live="polite"></p>
+        </details>
         <p class="note">Control which providers receive client leads and job seeker leads. Toggling off stops future notifications &mdash; it does not affect leads already sent.</p>
         <div style="display:flex; gap:20px; margin-bottom:12px; flex-wrap:wrap; align-items:center;">
           <input id="pn-search" class="dash-input-text" style="flex:1; min-width:220px;" type="text" placeholder="Filter by name, city, or email..." />
@@ -2269,6 +2277,36 @@
           statusEl.textContent = 'Error submitting provider.';
         }
       });
+    })();
+
+    (() => {
+      const load = document.getElementById('hi-load'), send = document.getElementById('hi-send');
+      const select = document.getElementById('hi-provider'), status = document.getElementById('hi-status');
+      load.onclick = async () => {
+        load.disabled = true; send.disabled = true; select.replaceChildren();
+        status.textContent = 'Loading the saved test location...';
+        try {
+          const res = await fetch('/api/admin/hawaii-test', { credentials: 'same-origin' });
+          const data = await res.json(); if (!res.ok) throw new Error(data.error);
+          for (const p of data.providers) {
+            const option = document.createElement('option'); option.value = p.id;
+            option.textContent = `${p.name} (${p.city}, ZIP ${p.zip})`; select.append(option);
+          }
+          send.disabled = !select.options.length;
+          status.textContent = select.options.length ? `Test recipient: ${data.recipient}. Public matching remains unchanged.` : 'No internal Hawaii location found. No email sent.';
+        } catch (err) { status.textContent = err.message || 'Could not load test location.'; }
+        finally { load.disabled = false; }
+      };
+      send.onclick = async () => {
+        send.disabled = true; load.disabled = true; status.textContent = 'Checking ZIP and submitting test email...';
+        try {
+          const res = await fetch('/api/admin/hawaii-test', { method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-BH-Admin-Test': '1' }, body: JSON.stringify({ providerId: select.value }) });
+          const data = await res.json(); if (!res.ok) throw new Error(data.error);
+          status.textContent = data.message;
+        } catch (err) { status.textContent = err.message || 'Could not confirm test submission. Check your inbox before retrying.'; }
+        finally { send.disabled = !select.options.length; load.disabled = false; }
+      };
     })();
 
     // from admin-provider-notifications.html
