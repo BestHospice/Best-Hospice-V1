@@ -568,6 +568,9 @@ async function startResultsFlow() {
     // the same time, and nobody had actually been contacted.
     const initialResult = await notifyInitialLead();
     currentLeadId = initialResult.leadId || null;
+    // Measurement must never interrupt the family's request confirmation.
+    try { window.trackBhhhAcceptedRequest?.(initialResult); } catch (_) {}
+
 
     // The SERVER is authoritative about who was notified. It re-derives
     // eligibility from the submitted ZIP against its own provider records, so its

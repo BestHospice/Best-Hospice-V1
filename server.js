@@ -3140,8 +3140,25 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
     serviceName: service.name, placeLabel: cityState, serviceKey, placeSlug,
     providerCount: providers.length, scope: 'city'
   });
-  const title = cityMeta.title;
-  const description = cityMeta.description;
+  const arizonaPilotCity = serviceKey === 'hospice-care' &&
+    ['phoenix-az', 'tucson-az'].includes(placeSlug);
+  const title = arizonaPilotCity
+    ? `Hospice Care in ${cityState}: Providers & Medicare Guide` : cityMeta.title;
+  const description = arizonaPilotCity
+    ? `Compare hospice providers and CMS quality information in ${cityState}. Learn about Medicare costs and check provider coverage for your ZIP code.` : cityMeta.description;
+  const localGuide = arizonaPilotCity ? `
+    <section class="content-section">
+      <h2>Choosing hospice care in ${cityState}</h2>
+      <p>Start with your exact ZIP code and ask each hospice whether it can visit your home or care facility. A Phoenix or Tucson office address alone does not confirm coverage, current capacity or insurance acceptance.</p>
+      <p>Ask about the first assessment, routine visits, after-hours calls and urgent symptom support. If you are arranging discharge from a hospital, ask the discharge team to coordinate the handoff and any equipment needs with the hospice.</p>
+      <h3>How to use the provider and CMS information below</h3>
+      <p>Directory listings and Medicare quality data serve different purposes. A CMS record is not confirmation that an agency is a Best Hospice partner or is accepting new patients. Survey results and quality measures describe past reporting periods, not a promise about an individual experience. Missing ratings do not mean poor care.</p>
+      <p>Compare the source dates and available measures, then speak with the provider about your family’s needs. Use the ZIP search to check current partner matches.</p>
+      <h3>Questions about cost or the type of care?</h3>
+      <p>Medicare hospice generally does not cover room and board, and some drug and respite cost sharing may apply. Read our <a href="/guides/how-to-pay-for-hospice-care-arizona">Arizona hospice payment guide</a> and <a href="https://www.medicare.gov/coverage/hospice-care">Medicare’s coverage rules</a>.</p>
+      <p>If you are unsure whether hospice is the right starting point, compare <a href="/guides/palliative-care-vs-hospice-arizona">palliative care and hospice in Arizona</a> with your treating clinician.</p>
+      <p><a href="/search.html">Check your ZIP code for available providers</a>. Best Hospice is free for families; providers may pay a subscription to participate.</p>
+    </section>` : '';
   const breadcrumbItems = [
     { name: 'Home', url: `${CANONICAL_DOMAIN}/` },
     { name: service.name, url: `${CANONICAL_DOMAIN}/${serviceKey}` },
@@ -3203,6 +3220,7 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
             <p>${providerLine}</p>
             <p>${localResources}</p>
           </section>
+          ${localGuide}
           <section class="content-section">
             <h2>${service.name} Providers in ${cityState}</h2>
             <div class="provider-stack">
@@ -3212,7 +3230,7 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
 ${renderCmsLocationSection(serviceKey, placeSlug)}
           <section class="content-section">
             <h2>Cost & Coverage</h2>
-            <p>${fillTemplate(service.cost, { stateName })}</p>
+            <p>${arizonaPilotCity ? 'Medicare covers hospice services in the plan of care for eligible patients. Up to $5 per outpatient prescription for pain and symptom management and 5% coinsurance for inpatient respite care can apply. Room and board generally is not covered. Ask the hospice to verify your benefits and explain any costs before enrolling.' : fillTemplate(service.cost, { stateName })}</p>
           </section>
           <section class="content-section">
             <h2>When to Choose ${service.name}</h2>
