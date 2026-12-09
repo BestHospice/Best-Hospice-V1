@@ -153,14 +153,14 @@ function getAdminSession(req) {
     return null;
   }
 }
-function setAdminSessionCookie(res, token) {
+function setAdminSessionCookie(res, token, maxAgeSeconds = 12 * 60 * 60) {
   const secure = process.env.NODE_ENV === 'production';
   const cookieParts = [
     `${ADMIN_SESSION_COOKIE}=${encodeURIComponent(token)}`,
     'Path=/',
     'HttpOnly',
     'SameSite=Lax',
-    'Max-Age=43200'
+    `Max-Age=${maxAgeSeconds}`
   ];
   if (secure) cookieParts.push(`Domain=${process.env.COOKIE_DOMAIN || '.besthospice.com'}`);
   if (secure) cookieParts.push('Secure');
@@ -1463,12 +1463,14 @@ async function handleAdminLogin(req, res, { redirectOnSuccess = false } = {}) {
       await recordAdminFailedLogin(req);
       return fail(401, 'Invalid credentials');
     }
+    const rememberDevice = req.body?.rememberDevice === true || req.body?.rememberDevice === 'true';
+    const sessionSeconds = rememberDevice ? 30 * 24 * 60 * 60 : 12 * 60 * 60;
     const token = jwt.sign(
       { type: 'admin_session', email: ADMIN_LOGIN_EMAIL },
       ADMIN_SESSION_SECRET,
-      { expiresIn: '12h' }
+      { expiresIn: sessionSeconds }
     );
-    setAdminSessionCookie(res, token);
+    setAdminSessionCookie(res, token, sessionSeconds);
     if (redirectOnSuccess) {
       return res.redirect(302, safeNextPath || '/admin.html');
     }

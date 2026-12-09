@@ -17,6 +17,8 @@
     .card h2 { margin: 0; }
     .card p { margin: 0; color: #4b5563; }
     .login-card { max-width: 420px; margin: 0 auto 24px; }
+    .remember-device { display: flex; align-items: center; gap: 10px; }
+    .login-card .remember-device input { width: auto; flex: 0 0 auto; }
     .hidden { display: none; }
     .login-card input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #d1d5db; }
   </style><script src="/abel-chat.js" defer></script>
@@ -34,6 +36,11 @@
         <input id="admin-email" name="email" type="email" autocomplete="username" />
         <label for="admin-password">Password</label>
         <input id="admin-password" name="password" type="password" autocomplete="current-password" />
+        <label class="remember-device" for="admin-remember">
+          <input id="admin-remember" name="rememberDevice" type="checkbox" value="true" aria-describedby="remember-help" />
+          <span>Remember this device for 30 days</span>
+        </label>
+        <p id="remember-help" class="note">Use only on your own trusted device. Otherwise, your login lasts 12 hours.</p>
         <button class="button" id="admin-login-btn" type="submit">Log In</button>
       </form>
       <p id="login-status" class="note"></p>

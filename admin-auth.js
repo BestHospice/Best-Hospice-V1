@@ -6,20 +6,20 @@ window.adminAuth = (() => {
     return data;
   }
 
-  async function login(email, password) {
+  async function login(email, password, rememberDevice = false) {
     const res = await fetch('/api/admin/login', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password })
+      body: JSON.stringify({ email, password, rememberDevice })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'Login failed');
     return data;
   }
 
-  async function loginAndConfirmSession(email, password) {
-    await login(email, password);
+  async function loginAndConfirmSession(email, password, rememberDevice = false) {
+    await login(email, password, rememberDevice);
     for (let attempt = 0; attempt < 5; attempt += 1) {
       try {
         return await getSession();
