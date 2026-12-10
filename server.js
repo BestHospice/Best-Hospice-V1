@@ -3031,7 +3031,7 @@ function renderTrustBlock(serviceKey = 'hospice-care') {
   `;
 }
 
-function renderPageHTML({ title, description, canonical, breadcrumbItems, body, faqSchema, providerSchemas = [], noindex = false, articleSchema = null }) {
+function renderPageHTML({ title, description, canonical, breadcrumbItems, body, faqSchema, providerSchemas = [], noindex = false, articleSchema = null, patientLanding = false }) {
   const jsonLd = [];
   if (breadcrumbItems?.length) jsonLd.push(renderBreadcrumbList(breadcrumbItems));
   if (articleSchema) jsonLd.push(articleSchema);
@@ -3077,8 +3077,9 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
     <script src="/abel-chat.js" defer></script>
     <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
   <link rel="stylesheet" href="/styles/site-theme.css?v=1">
+  ${patientLanding ? '<link rel="stylesheet" href="/styles/city-care.css">' : ''}
 </head>
-  <body class="seo-page">
+  <body class="seo-page${patientLanding ? ' patient-landing' : ''}">
     <div class="page-shell">
       <header class="hero">
         <div class="hero-top">
@@ -3217,6 +3218,31 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
     )
     .join('');
 
+  const patientHero = arizonaPilotCity ? `
+    <section class="city-care-hero" aria-labelledby="city-care-title">
+      <div class="city-care-intro"><p class="city-eyebrow">FOR FAMILIES IN ${escapeHtml(city.toUpperCase())}, ARIZONA</p>
+        <h1 id="city-care-title">Hospice care in ${escapeHtml(city)}.<br><em>A clearer next step.</em></h1>
+        <p>Find care for someone you love. Explore local options and start with the ZIP code where care is needed.</p>
+      </div>
+      <div class="city-care-deck">
+        <div class="city-care-card city-care-primary">
+          <span class="city-care-icon" aria-hidden="true">♡</span><p class="city-eyebrow">START HERE</p>
+          <h2>Care starts<br>close to home.</h2>
+          <p>Looking in ${escapeHtml(city)} or a nearby community? Your exact ZIP helps us check available partner matches.</p>
+          <form action="/search.html" method="get" class="city-zip-form">
+            <label for="care-zip">ZIP code where care is needed</label>
+            <div><input id="care-zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}" maxlength="5" required placeholder="5-digit ZIP" aria-describedby="city-zip-help"><button type="submit">Find care <span aria-hidden="true">→</span></button></div>
+            <p id="city-zip-help">Next: tell us how to reach you and when care is needed. Entering a ZIP here does not send a request.</p>
+          </form>
+          <p class="city-care-free">Free for families · No account needed</p>
+        </div>
+        <div class="city-care-side">
+          <a class="city-care-card" href="/guides/how-to-pay-for-hospice-care-arizona"><span class="city-eyebrow">UNDERSTAND THE COST</span><h2>More clarity.<br>Fewer unknowns.</h2><p>Learn about Medicare hospice coverage and questions to ask about costs.</p><span class="city-card-link">Explore payment options <span aria-hidden="true">→</span></span></a>
+          <a class="city-care-card" href="#city-care-guide"><span class="city-eyebrow">TAKE YOUR TIME</span><h2>Know what to ask.</h2><p>Review local options and prepare for a conversation with a hospice team.</p><span class="city-card-link">Your ${escapeHtml(city)} care guide <span aria-hidden="true">→</span></span></a>
+        </div>
+      </div>
+      <div class="city-care-steps" aria-label="How finding care works"><p><strong>01 · Enter a ZIP</strong>Use the location where care will be provided, even if you live elsewhere.</p><p><strong>02 · Share your request</strong>Complete the existing care form and review its consent terms.</p><p><strong>03 · Explore the next step</strong>We check partner matches. Coverage and acceptance must be confirmed with the provider.</p></div>
+    </section>` : '';
   const body = `
     <div class="breadcrumb">
       <a href="/">Home</a><span>></span>
@@ -3224,6 +3250,7 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
       <a href="/${serviceKey}/${(state || '').toLowerCase()}">${stateName}</a><span>></span>
       ${cityState}
     </div>
+    ${arizonaPilotCity ? patientHero : `
     <section class="page-hero">
       <div class="hero-inner">
         <div class="hero-chip"><span class="hero-chip-dot"></span>Local Providers</div>
@@ -3240,7 +3267,8 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
         </div>
       </div>
     </section>
-    <main class="page-wrap" style="position:relative;z-index:0;">
+    `}
+    <main id="city-care-guide" class="page-wrap" style="position:relative;z-index:0;">
       <div class="two-col">
         <div class="left-col">
           <section class="content-section">
@@ -3306,7 +3334,7 @@ ${renderCmsLocationSection(serviceKey, placeSlug)}
       </div>
     </main>
   `;
-  return renderPageHTML({ title, description, canonical, breadcrumbItems, body, faqSchema, providerSchemas, noindex: !serviceLocationIndexable(serviceKey, placeSlug), articleSchema: serviceKey === 'hospice-care' ? articleSchema : null });
+  return renderPageHTML({ title, description, canonical, breadcrumbItems, body, faqSchema, providerSchemas, noindex: !serviceLocationIndexable(serviceKey, placeSlug), articleSchema: serviceKey === 'hospice-care' ? articleSchema : null, patientLanding: arizonaPilotCity });
 }
 
 // Genuinely state-specific material, keyed by service and state. Every factual

@@ -212,6 +212,10 @@
   <script>
     (() => {
       const form = document.getElementById('search-form');
+      // ZIP handoff only: never submit, grant consent, or select providers here.
+      const incomingZip = new URLSearchParams(window.location.search).get('zip') || '';
+      const zipInput = document.getElementById('zip');
+      if (zipInput && /^[0-9]{5}$/.test(incomingZip)) zipInput.value = incomingZip;
       const sessionInput = document.getElementById('session-id');
       if (sessionInput && typeof window.getBhhhSessionId === 'function') {
         sessionInput.value = window.getBhhhSessionId();
