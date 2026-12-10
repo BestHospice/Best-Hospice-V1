@@ -3170,7 +3170,7 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
     providerCount: providers.length, scope: 'city'
   });
   const arizonaPilotCity = serviceKey === 'hospice-care' &&
-    ['phoenix-az', 'tucson-az'].includes(placeSlug);
+    ['phoenix-az', 'tucson-az', 'scottsdale-az', 'chandler-az', 'mesa-az', 'glendale-az', 'fountain-hills-az'].includes(placeSlug);
   const title = arizonaPilotCity
     ? `Hospice Care in ${cityState}: Providers & Medicare Guide` : cityMeta.title;
   const description = arizonaPilotCity
