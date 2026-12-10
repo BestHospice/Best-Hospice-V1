@@ -128,6 +128,13 @@
     .q-verdict-empty { margin:6px 0 0; font-size:.95rem; font-weight:600; color:#52525b; }
     /* Executive takeaways: value vs peer median on one compact line. */
     .q-takeaways li { display:grid; gap:4px; }
+    .q-action { margin-top:8px; padding:12px 14px; border:1px solid var(--border, #dce5df); border-radius:12px; background:#f5f8f4; }
+    .q-action summary { cursor:pointer; font-weight:600; color:#204c43; }
+    .q-action summary:focus-visible { outline:2px solid #147d70; outline-offset:4px; }
+    .q-action dl { margin:14px 0; }
+    .q-action dt { margin-top:12px; font-weight:600; }
+    .q-action dd { margin:4px 0 0; line-height:1.6; overflow-wrap:anywhere; }
+
     .q-tvals { display:flex; flex-wrap:wrap; gap:8px 18px; margin:2px 0 0; }
     .q-tv { display:flex; align-items:baseline; gap:6px; min-width:0; }
     .q-tv .k { font-size:.72rem; color:#64748b; text-transform:uppercase; letter-spacing:.03em; }
@@ -1540,6 +1547,41 @@
     });
   }
 
+  // Operational review prompts, not CMS findings about cause or patient care.
+  // Keyed to published measure codes so new/unknown measures get no invented advice.
+  function qualityActionInsight(m, side) {
+    if (!m.comparisonAllowed || !m.provider || !m.provider.published) return '';
+    const guides = {
+      H_012_00_OBSERVED: ['The overall index can hide differences between individual indicators.', 'Quality lead', 'Review the available component indicators before choosing a focus. A strong total does not establish strength in every component.', 'Track the selected component alongside the overall index at the next comparable release.'],
+      H_011_01_OBSERVED: ['This measure focuses on in-person nurse or medical social worker visits in the final days of life.', 'Clinical operations lead', 'Review recent visit records and scheduling handoffs for patients near the end of life, including weekends. Check documented needs and preferences before drawing conclusions.', 'Review completed visits against planned visits using your internal records; compare the CMS measure when a new reporting period is available.'],
+      H_008_01_OBSERVED: ['This composite reflects completion of applicable admission assessment processes in the published period.', 'Admission and quality leads', 'Sample admission records to identify which applicable assessment steps or documentation handoffs need attention.', 'Track completion of each applicable step, rather than only the composite total.'],
+      H_012_02_OBSERVED: ['This indicator highlights interruptions in recorded nursing visit continuity.', 'Nursing operations lead', 'Review visit gaps against scheduling, documentation and patient circumstances. Look for repeated handoff or coverage issues without assuming every gap was avoidable.', 'Track reviewed gaps and documented reasons in your internal quality review.'],
+      H_012_03_OBSERVED: ['Early live discharges can prompt a closer look at admission expectations and transitions.', 'Admission and quality leads', 'Review early live discharge reasons and admission communication. Separate patient choice and clinically appropriate transitions from process issues.', 'Group reviewed discharges by documented reason and identify recurring process questions.'],
+      H_012_04_OBSERVED: ['Late live discharges can prompt a review of longer-stay transitions and continuity.', 'Quality and care coordination leads', 'Review late live discharge reasons, transition planning and communication. The aggregate rate alone cannot establish whether a discharge was appropriate.', 'Track documented transition plans and recurring reasons in your internal review.'],
+      H_012_09_OBSERVED: ['This describes the share of recorded nursing effort occurring on weekends, not total staffing capacity.', 'Scheduling lead', 'Compare weekend coverage and completed visits with documented needs. Check whether the pattern reflects scheduling, patient mix or documentation.', 'Review weekend coverage and unmet scheduling needs internally; do not treat the peer median as a staffing quota.'],
+      H_012_10_OBSERVED: ['Visits near death provide another view of recorded support at the end of life.', 'Clinical operations lead', 'Review end-of-life visit records and handoffs against documented needs and preferences. Read this alongside the separate final-days measure.', 'Track completed visits and handoff issues internally, keeping the two CMS measure definitions separate.'],
+      SUMMARY_STAR_RATING: ['The survey rating summarizes participating caregivers’ reported experiences, rather than every family’s experience.', 'Patient experience lead', 'Review available survey domains and family feedback to identify specific communication or support themes.', 'Track feedback themes and follow-through; use a later comparable CMS survey period to assess the published result.'],
+      RECOMMEND_TBV: ['Willingness to recommend reflects surveyed caregivers’ overall experience.', 'Patient experience lead', 'Review family feedback for recurring communication, responsiveness and support themes. Do not infer a cause from this percentage alone.', 'Track recurring feedback themes and the actions taken, alongside future comparable survey results.']
+    };
+    const g = guides[m.measureCode];
+    if (!g) return '';
+    const strength = side === 'strength';
+    const intro = strength
+      ? 'Use this relative strength to identify practices worth preserving. '
+      : 'Use this comparison to choose a focused review, not to conclude that care was inadequate. ';
+    const fields = [
+      ['Why it matters', g[0]],
+      [strength ? 'Preserve the strength' : 'Where to start', intro + g[2]],
+      ['Suggested owner', g[1]],
+      ['How to check progress', g[3]],
+      ['Evidence window', fmtPeriod(m.period) + '. CMS results describe this reporting period and may cover multiple locations sharing a CCN. Confirm current conditions in your own records.']
+    ];
+    return '<details class="q-action"><summary>What this means for your team</summary><dl>'
+      + fields.map(([label, value]) => '<dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd>').join('')
+      + '</dl><p class="q-period">Best Hospice review prompts. The comparison does not establish a cause, statistical significance or a CMS compliance finding. '
+      + '<a href="https://www.cms.gov/medicare/quality/hospice/current-measures" target="_blank" rel="noopener noreferrer">CMS measure definitions</a></p></details>';
+  }
+
   // One takeaway: the measure, its CMS-published value against the peer median,
   // and Task 1's existing tie-safe evidence sentence. The sentence is reused
   // verbatim rather than reworded - "higher"/"lower" is literally true of the
@@ -1562,7 +1604,8 @@
           + '<span class="q-tv"><span class="k">Peer median</span><span class="v">'
           + esc(median) + '</span></span>'
           + '</p>'
-          + '<p class="q-sentence">' + esc(comparisonSentence(m)) + '</p></li>';
+          + '<p class="q-sentence">' + esc(comparisonSentence(m)) + '</p>'
+          + qualityActionInsight(m, cfg.side) + '</li>';
       }).join('');
       const remaining = items.length - shown;
       if (more) {
