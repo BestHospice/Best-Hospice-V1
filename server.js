@@ -6778,6 +6778,30 @@ app.delete('/api/admin/main/leads/:id', async (req, res) => {
 });
 
 // GET /api/admin/main/leads-all — all leads with name, zip, date, admin status, and notified providers
+// Read-only attention queue. No geocoding, sends, retries or outcome mutations.
+app.get('/api/admin/main/attention', async (req, res) => {
+  if (!hasAdminAccess(req, ['main'])) return res.status(401).json({ error: 'Unauthorized' });
+  res.set('Cache-Control', 'no-store');
+  try {
+    await ensureWaitlistTable();
+    await ensureLeadAdminStatusColumns();
+    const limit = 1000;
+    const [requests, leads] = await Promise.all([
+      prisma.waitlistRequest.findMany({ orderBy: { createdAt: 'desc' }, take: limit }),
+      prisma.lead.findMany({ orderBy: { createdAt: 'desc' }, take: limit,
+        include: { notifications: { include: { provider: { select: { name: true } } } }, outcomes: true } })
+    ]);
+    const jobs = await prisma.notificationJob.findMany({ where: { leadId: { in: leads.map(l => l.id) } },
+      select: { leadId: true, providerId: true, status: true, updatedAt: true } });
+    const { buildAttentionQueue } = require('./admin-attention');
+    res.json({ items: buildAttentionQueue({ requests, leads, jobs }), checkedAt: new Date().toISOString(),
+      limited: requests.length === limit || leads.length === limit });
+  } catch (err) {
+    console.error('Admin attention queue failed', err.message);
+    res.status(500).json({ error: 'Unable to load the attention queue. Try refreshing.' });
+  }
+});
+
 app.get('/api/admin/main/leads-all', async (req, res) => {
   if (!hasAdminAccess(req, ['main'])) return res.status(401).json({ error: 'Unauthorized' });
   try {

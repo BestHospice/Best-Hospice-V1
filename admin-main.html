@@ -271,6 +271,19 @@
         <div class="stats-grid" id="stats-grid"></div>
       </div>
 
+      <div class="card">
+        <h2>Needs attention</h2>
+        <p class="note">All-time review queue, independent of the Overview date filter. Reviewing an item does not send a message or change a referral.</p>
+        <div class="input-row">
+          <label for="attention-filter">Show</label>
+          <select id="attention-filter"><option value="all">All attention items</option><option value="notification">Notification problems</option><option value="unmatched">Unmatched requests</option><option value="followup">Follow-up due</option><option value="routing">Routing review</option></select>
+          <label><input type="checkbox" id="attention-tests"> Include known test requests</label>
+          <button class="button" id="attention-refresh" type="button">Refresh queue</button>
+        </div>
+        <p id="attention-status" class="note" role="status" aria-live="polite"></p>
+        <div id="attention-items"></div>
+      </div>
+
       <div class="split">
         <div class="card">
           <h2>Website Engagement</h2>
@@ -3258,6 +3271,53 @@
       };
     })();
 
+    (function setupAttentionQueue() {
+      let data = null;
+      const status = document.getElementById('attention-status');
+      const root = document.getElementById('attention-items');
+      const filter = document.getElementById('attention-filter');
+      const tests = document.getElementById('attention-tests');
+      const refresh = document.getElementById('attention-refresh');
+      const labels = { unmatched: 'Unmatched request', notification: 'Notification problem', followup: 'Follow-up due', routing: 'Routing review' };
+      const text = (tag, value, parent) => { const el = document.createElement(tag); el.textContent = value; parent.appendChild(el); return el; };
+      function render() {
+        if (!data) return;
+        root.replaceChildren();
+        const hidden = data.items.filter(i => i.contactState === 'known_test').length;
+        const rows = data.items.filter(i => (tests.checked || i.contactState !== 'known_test') && (filter.value === 'all' || i.kind === filter.value));
+        status.textContent = rows.length + ' items shown. ' + hidden + ' known test items excluded by default. Checked ' + new Date(data.checkedAt).toLocaleString() + (data.limited ? '. Limited to the newest 1,000 records per source.' : '.');
+        if (!rows.length) text('p', 'No items match this view.', root);
+        for (const item of rows) {
+          const card = document.createElement('article'); card.className = 'lead-detail'; card.style.marginBottom = '12px';
+          text('h3', labels[item.kind] + ' · ZIP ' + item.zip, card);
+          text('p', 'Received ' + new Date(item.createdAt).toLocaleDateString() + ' · ' + item.ageDays + ' days old' + (item.provider ? ' · ' + item.provider : ''), card);
+          text('p', item.reason, card);
+          text('p', 'Next step: ' + item.next, card);
+          if (item.contactState !== 'available') text('p', item.contactState === 'known_test' ? 'Known Hawaii test request. Do not use for provider outreach.' : 'Contact information needs verification before outreach.', card);
+          const details = document.createElement('details');
+          text('summary', 'Contact and record details', details);
+          text('p', 'Email: ' + (item.email || 'Not provided') + ' · Phone: ' + (item.phone || 'Not provided'), details);
+          text('p', 'Record: ' + item.recordId + '. Review in ' + item.panel + '.', details);
+          card.appendChild(details);
+          const btn = text('button', 'Open ' + item.panel, card); btn.type = 'button'; btn.className = 'button';
+          btn.addEventListener('click', () => window.__adminOpenPanel(item.panel));
+          root.appendChild(card);
+        }
+      }
+      async function load() {
+        refresh.disabled = true; status.textContent = 'Loading attention queue…'; root.replaceChildren(); data = null;
+        const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), 20000);
+        try {
+          const res = await fetch('/api/admin/main/attention', { credentials: 'same-origin', signal: controller.signal });
+          if (!res.ok) throw new Error(res.status === 401 ? 'Your admin session has expired. Sign in again.' : 'Could not load the queue. Try Refresh queue.');
+          data = await res.json(); render();
+        } catch (err) { status.textContent = err.name === 'AbortError' ? 'The queue took too long to load. Try Refresh queue.' : err.message; }
+        finally { clearTimeout(timer); refresh.disabled = false; }
+      }
+      filter.addEventListener('change', render); tests.addEventListener('change', render); refresh.addEventListener('click', load);
+      window.__adminPanelInit['Needs attention'] = load;
+    })();
+
     // ---- Section navigation: group the existing cards into panels, add a sidebar ----
     (function setupSectionNav() {
       const dash = document.getElementById('dashboard');
@@ -3267,6 +3327,7 @@
       // Blocks that match nothing get appended to the panel currently being built.
       const PANELS = [
         { label: 'Overview',      start: 'Overview' },
+        { label: 'Needs attention', start: 'Needs attention' },
         { label: 'Website',       start: 'Website Engagement' },
         { label: 'Lead Trend',    start: 'Lead Trend' },
         { label: 'Geography',     start: 'Lead Heat Map' },
@@ -3393,7 +3454,7 @@
           initialised[label] = true;
           try { panelInit(); } catch (err) { console.error('Panel init failed: ' + label, err); }
         }
-        try { localStorage.setItem('bhAdminPanel', String(i)); } catch (_) {}
+        try { localStorage.setItem('bhAdminPanel', String(i)); localStorage.setItem('bhAdminPanelLabel', PANELS[i].label); } catch (_) {}
         if (window.innerWidth <= 900) nav.classList.add('collapsed');
         window.scrollTo({ top: 0, behavior: 'smooth' });
         window.dispatchEvent(new Event('resize'));
@@ -3412,10 +3473,16 @@
       // section instead of scrolling it. Sections change via the sidebar, the
       // arrow buttons, or the left/right arrow keys only.
 
+      window.__adminOpenPanel = (label) => { const index = PANELS.findIndex(p => p.label === label); if (index >= 0) show(index); };
       let start = 0;
       try {
+        const savedLabel = localStorage.getItem('bhAdminPanelLabel');
+        const byLabel = PANELS.findIndex(p => p.label === savedLabel);
         const saved = parseInt(localStorage.getItem('bhAdminPanel'), 10);
-        if (Number.isInteger(saved) && saved >= 0 && saved < panels.length) start = saved;
+        // Existing numeric preferences predate the new second panel.
+        const migrated = saved >= 1 ? saved + 1 : saved;
+        if (byLabel >= 0) start = byLabel;
+        else if (Number.isInteger(migrated) && migrated >= 0 && migrated < panels.length) start = migrated;
       } catch (_) {}
       show(start);
       if (window.innerWidth <= 900) nav.classList.add('collapsed');
