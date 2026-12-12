@@ -17,3 +17,27 @@ const search=fs.readFileSync('search.html','utf8');const snippet=search.slice(se
 for(const [value,want]of [['85001','85001'],['02108','02108'],['850',''],['<script>','']]){const input={value:''};vm.runInNewContext(snippet,{window:{location:{search:'?zip='+encodeURIComponent(value)}},URLSearchParams,document:{getElementById:()=>input}});assert.equal(input.value,want);}
 assert.ok(search.includes('id="consent" name="consent" type="checkbox" required'));
 console.log('PASS: city targeting, single headings, ZIP handoff validation, consent unchanged and non-pilot isolation');
+
+// A paid landing visit must keep its source when the ZIP form navigates away.
+const cityHtml=ctx.renderCityPage({serviceKey:'hospice-care',city:'Tucson',state:'az'});
+for(const file of ['cookie-consent.js','analytics-tracker.js','attribution.js','marketing-consent-loader.js']){
+ assert.ok(cityHtml.includes(`src="/${file}"`),`Missing landing script: ${file}`);
+}
+assert.ok(!cityHtml.includes('<script async src="https://www.googletagmanager.com/gtag/js'));
+const stored=new Map();
+const localStorage={getItem:k=>stored.get(k)||null,setItem:(k,v)=>stored.set(k,v)};
+const attribution=fs.readFileSync('attribution.js','utf8');
+const landingWindow={localStorage,location:{pathname:'/hospice-care/tucson-az',search:'?gclid=synthetic-click&utm_campaign=pilot'}};
+vm.runInNewContext(attribution,{window:landingWindow,document:{referrer:'https://www.google.com/'},URL,URLSearchParams,Date});
+const formWindow={localStorage,location:{pathname:'/search.html',search:'?zip=85712'}};
+vm.runInNewContext(attribution,{window:formWindow,document:{referrer:'https://www.besthospice.com/hospice-care/tucson-az'},URL,URLSearchParams,Date});
+assert.equal(formWindow.bhAttribution().gclid,'synthetic-click');
+assert.equal(formWindow.bhAttribution().first.campaign,'pilot');
+assert.equal(formWindow.bhAttribution().first.landingPage,'/hospice-care/tucson-az?gclid=synthetic-click&utm_campaign=pilot');
+const appended=[];
+vm.runInNewContext(fs.readFileSync('marketing-consent-loader.js','utf8'),{
+ window:{location:{origin:'https://www.besthospice.com',pathname:'/hospice-care/tucson-az'},addEventListener:()=>{}},
+ localStorage:{getItem:()=> 'denied'},document:{head:{appendChild:x=>appended.push(x)}}
+});
+assert.equal(appended.length,0,'Marketing tags must not load after declined consent');
+console.log('PASS: ad source survives ZIP handoff; city measurement scripts present; marketing respects declined consent');

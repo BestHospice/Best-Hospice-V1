@@ -3047,6 +3047,12 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    ${patientLanding ? `
+    <script src="/cookie-consent.js" defer></script>
+    <script src="/analytics-tracker.js" defer></script>
+    <script src="/attribution.js" defer></script>
+    <script src="/marketing-consent-loader.js" defer></script>
+    ` : `
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=AW-17909571702"></script>
     <script>
@@ -3055,6 +3061,7 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
       gtag('js', new Date());
       gtag('config', 'AW-17909571702');
     </script>
+    `}
     <title>${title}</title>
     <meta name="description" content="${description}" />
     ${noindex ? '<meta name="robots" content="noindex, follow" />' : ''}
