@@ -3229,7 +3229,8 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
     <section class="city-care-hero" aria-labelledby="city-care-title">
       <div class="city-care-intro"><p class="city-eyebrow">FOR FAMILIES IN ${escapeHtml(city.toUpperCase())}, ARIZONA</p>
         <h1 id="city-care-title">Hospice care in ${escapeHtml(city)}.<br><em>A clearer next step.</em></h1>
-        <p>Find care for someone you love. Explore local options and start with the ZIP code where care is needed.</p>
+        <p class="city-care-summary">Tell us where and when care is needed so nearby hospice providers can reach you. Free for families.</p>
+        <a class="city-request-link" href="/search.html#search-form">Request hospice care <span aria-hidden="true">→</span></a>
       </div>
       <div class="city-care-deck">
         <div class="city-care-card city-care-primary">

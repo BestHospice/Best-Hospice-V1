@@ -8,12 +8,19 @@ const ctx={serviceConfig:{'hospice-care':{name:'Hospice Care',direct:'Care in {c
 vm.createContext(ctx);vm.runInContext(code,ctx);
 for(const city of ['Phoenix','Tucson','Scottsdale','Chandler','Mesa','Glendale','Fountain Hills','Tempe']){
  const html=ctx.renderCityPage({serviceKey:'hospice-care',city,state:'az'});
+ const directLink = html.indexOf('href="/search.html#search-form"');
+ if (city === 'Tempe') {
+   assert.equal(directLink, -1);
+ } else {
+   assert.ok(directLink >= 0 && directLink < html.indexOf('class="city-zip-form"'), 'Direct request link precedes the ZIP option');
+ }
  assert.equal((html.match(/<h1[ >]/g)||[]).length,1);
  if(city==='Tempe')assert.ok(!html.includes('city-zip-form'));
  else{assert.ok(html.includes('class="seo-page patient-landing"'));assert.ok(html.includes('action="/search.html" method="get"'));assert.ok(html.includes('name="zip"'));assert.ok(html.includes('pattern="[0-9]{5}"'));assert.ok(html.includes('Hospice care in '+city));assert.ok(html.includes('id="city-care-guide"'));assert.ok(html.includes('/styles/city-care.css'));
  if(process.argv.includes('--preview'))fs.writeFileSync('/tmp/city-'+city.toLowerCase()+'.html',html.replace(/<script\b[\s\S]*?<\/script>/g,'').replace(/<noscript>[\s\S]*?<\/noscript>/g,''));}
 }
 const search=fs.readFileSync('search.html','utf8');const snippet=search.slice(search.indexOf('      const incomingZip'),search.indexOf('      const sessionInput'));
+assert.ok(search.includes('<form id="search-form" class="search" action="search-results.html" method="get">'));
 for(const [value,want]of [['85001','85001'],['02108','02108'],['850',''],['<script>','']]){const input={value:''};vm.runInNewContext(snippet,{window:{location:{search:'?zip='+encodeURIComponent(value)}},URLSearchParams,document:{getElementById:()=>input}});assert.equal(input.value,want);}
 assert.ok(search.includes('id="consent" name="consent" type="checkbox" required'));
 console.log('PASS: city targeting, single headings, ZIP handoff validation, consent unchanged and non-pilot isolation');
