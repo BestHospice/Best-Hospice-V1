@@ -2,6 +2,17 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const read = file => fs.readFileSync(file, 'utf8');
+// A mismatched section heading also strands all subsequent dashboard panels.
+const admin = read('admin-main.html');
+const nav = admin.slice(admin.indexOf('const PANELS = ['), admin.indexOf('const blocks = Array.from(dash.children)'));
+const anchors = [...nav.matchAll(/start: '([^']+)'/g)].map(m=>m[1]);
+assert.ok(anchors.includes('Weekly Funnel'));
+let previous = admin.indexOf('id="dashboard"');
+for (const heading of anchors) {
+  const pos = admin.indexOf('<h2>' + heading, previous);
+  assert.ok(pos > previous, 'Missing or out-of-order admin panel: ' + heading);
+  previous = pos;
+}
 const server = read('server.js');
 const form = {};
 const events = [];
