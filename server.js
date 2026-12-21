@@ -552,6 +552,9 @@ async function ensureWaitlistTable() {
       "contactPhone" TEXT,
       "timeline" TEXT,
       "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      "firstChannel" TEXT,
+      "lastChannel" TEXT,
+      "firstLandingPage" TEXT,
       CONSTRAINT "WaitlistRequest_pkey" PRIMARY KEY ("id")
     )
   `);
@@ -880,16 +883,32 @@ const attrDate = (v) => {
   return Number.isNaN(d.getTime()) ? null : d;
 };
 
-// Turn the client-supplied attribution payload into the 20 stored columns.
-function normalizeAttribution(raw, fallbackReferrer) {
+// Both paths classify only recorded visits, never an absent analytics payload.
+function hasRecordedTouches(raw) {
+  return [raw?.first, raw?.last].every(t => t && typeof t === 'object' &&
+    typeof t.landingPage === 'string' && t.landingPage.startsWith('/'));
+}
+function normalizeAttribution(raw) {
   const a = raw && typeof raw === 'object' ? raw : {};
   const first = a.first && typeof a.first === 'object' ? a.first : {};
   const last = a.last && typeof a.last === 'object' ? a.last : {};
   const gclid = attrStr(a.gclid || last.gclid || first.gclid, 255);
   const fbclid = attrStr(a.fbclid || last.fbclid || first.fbclid, 255);
 
-  const firstReferrer = attrStr(first.referrer, 1024) || attrStr(fallbackReferrer, 1024);
-  const lastReferrer = attrStr(last.referrer, 1024) || attrStr(fallbackReferrer, 1024);
+  // The HTTP referrer on a submission is usually our own results page.
+  const origin = value => {
+    try {
+      const url = new URL(value);
+      if (/^https?:$/.test(url.protocol)) return url.origin;
+    } catch (_) {}
+    return null;
+  };
+  const firstReferrer = origin(first.referrer);
+  const lastReferrer = origin(last.referrer);
+  const page = value => {
+    const path = typeof value === 'string' && value.split(/[?#]/, 1)[0];
+    return path && /^\/(?!\/)[a-z0-9._/-]{0,240}$/i.test(path) ? path : null;
+  };
 
   return {
     gclid,
@@ -900,7 +919,7 @@ function normalizeAttribution(raw, fallbackReferrer) {
     firstCampaign: attrStr(first.campaign, 255),
     firstTerm: attrStr(first.term, 255),
     firstContent: attrStr(first.content, 255),
-    firstLandingPage: attrStr(first.landingPage, 1024),
+    firstLandingPage: page(first.landingPage),
     firstReferrer,
     firstTouchAt: attrDate(first.at),
     lastChannel: classifyTraffic({ source: last.source, medium: last.medium, gclid: a.last ? last.gclid : gclid, fbclid: a.last ? last.fbclid : fbclid, referrer: lastReferrer }),
@@ -909,17 +928,29 @@ function normalizeAttribution(raw, fallbackReferrer) {
     lastCampaign: attrStr(last.campaign, 255),
     lastTerm: attrStr(last.term, 255),
     lastContent: attrStr(last.content, 255),
-    lastLandingPage: attrStr(last.landingPage, 1024),
+    lastLandingPage: page(last.landingPage),
     lastReferrer,
     lastTouchAt: attrDate(last.at)
   };
 }
 
-async function saveLeadAttribution(leadId, raw, fallbackReferrer) {
-  if (!leadId) return;
+// Keep the two coverage paths identical. Only store the classified channels
+// and a public path. Malformed or missing attribution cannot block a request.
+function coverageAttribution(raw) {
+  try {
+    if (!hasRecordedTouches(raw)) return {};
+    const { firstChannel, lastChannel, firstLandingPage } = normalizeAttribution(raw);
+    return { firstChannel, lastChannel, firstLandingPage };
+  } catch (_) {
+    return {};
+  }
+}
+
+async function saveLeadAttribution(leadId, raw) {
+  if (!leadId || !hasRecordedTouches(raw)) return;
   try {
     await ensureLeadAttributionColumns();
-    const a = normalizeAttribution(raw, fallbackReferrer);
+    const a = normalizeAttribution(raw);
     const keys = Object.keys(a);
     const sets = keys.map((k, i) => `"${k}" = $${i + 1}`).join(', ');
     await prisma.$executeRawUnsafe(
@@ -2893,17 +2924,32 @@ function renderCmsLocationSection(serviceKey, placeSlug) {
   // Care Index is a 0-10 score; render one decimal so 9 and 9.5 line up.
   const score = (v) => (v == null ? '&mdash;' : Number(v).toFixed(1));
   const ownRows = d.ownership.map((o) =>
-    `<tr><td>${escapeHtml(o.type)}</td><td style="text-align:right;white-space:nowrap;">${o.n}</td><td style="text-align:right;white-space:nowrap;">${Math.round((o.n / n) * 100)}%</td></tr>`).join('');
+    `<tr><td>${escapeHtml(o.type === '-' ? 'Unavailable' : o.type)}</td><td data-label="Hospices" style="text-align:right;white-space:nowrap;">${o.n}</td><td data-label="Share" style="text-align:right;white-space:nowrap;">${Math.round((o.n / n) * 100)}%</td></tr>`).join('');
   const ratedRows = d.topRated.map((h) => `
               <tr>
                 <td>${escapeHtml(cmsName(h.name))}<div class="text-small">${escapeHtml(cmsName(h.city))}, ${escapeHtml(h.state)}${h.ownership ? ' &middot; ' + escapeHtml(h.ownership) : ''}</div></td>
-                <td style="text-align:right;white-space:nowrap;">${h.star}/5</td>
-                <td style="text-align:right;white-space:nowrap;">${cell(h.recommend, '%')}</td>
-                <td style="text-align:right;white-space:nowrap;">${score(h.hci)}</td>
+                <td data-label="Family survey" style="text-align:right;white-space:nowrap;">${h.star}/5</td>
+                <td data-label="Would recommend" style="text-align:right;white-space:nowrap;">${cell(h.recommend, '%')}</td>
+                <td data-label="Care Index (0 to 10)" style="text-align:right;white-space:nowrap;">${score(h.hci)}</td>
               </tr>`).join('');
   const levels = d.routineHomeCareOnly
     ? `<p><strong>Worth asking about:</strong> ${d.routineHomeCareOnly} of the ${d.levelsReported} hospices that reported levels of care provided <em>only</em> routine home care during the measure period &mdash; meaning no continuous home care during a crisis and no general inpatient care. Ask any hospice which levels of care they actually staff.</p>`
     : '<p>Ask which levels of care the hospice can provide at the care address today.</p>';
+  const agencyBlock = d.agencies?.length ? `
+            <h3>Compare individual hospices in the Medicare data</h3>
+            <p>These public records are listed alphabetically by agency. The office city may differ from the area served. A listing does not confirm a Best Hospice partnership or current availability.</p>
+            <div style="overflow-x:auto" tabindex="0" role="region" aria-label="Hospice quality measures by agency">
+              <table class="compare-table agency-comparison">
+                <thead><tr><th scope="col">Hospice and office city</th><th scope="col">Care Index (0 to 10)</th><th scope="col">Visits in the last days of life</th><th scope="col">Family survey (out of 5)</th></tr></thead>
+                <tbody>${d.agencies.map(h => `<tr>
+                  <th scope="row">${escapeHtml(cmsName(h.name))}<div class="text-small">${escapeHtml(cmsName(h.city))}, ${escapeHtml(d.state)}</div></th>
+                  <td data-label="Care Index (0 to 10)">${h.hci == null ? 'Unavailable' : score(h.hci)}</td>
+                  <td data-label="Visits in final days">${h.visits == null ? 'Unavailable' : cell(h.visits, '%')}</td>
+                  <td data-label="Survey (out of 5)">${h.star == null ? 'Unavailable' : Number(h.star)}</td>
+                </tr>`).join('')}</tbody>
+              </table>
+            </div>
+            <p class="text-small">An unavailable score means Medicare did not publish a value for this measure. You can still ask the team for a typical visit schedule and a plan for urgent calls.</p>` : '';
   const ratedBlock = d.topRated.length ? `
             <h3>Family survey results in ${escapeHtml(d.label)}</h3>
             <div class="callout"><strong>Public Medicare comparison.</strong> Inclusion here does not establish participation in Best Hospice or current availability.</div>
@@ -2913,26 +2959,30 @@ function renderCmsLocationSection(serviceKey, placeSlug) {
             </table></div>
             <p class="text-small">Showing ${Math.min(8, d.topRated.length)} of the ${d.ratedCount} hospices with a published survey rating, those based in ${escapeHtml(d.label)} first.${n - d.ratedCount > 0 ? ` The other ${n - d.ratedCount} have no published rating, usually because too few families were surveyed to report it &mdash; a missing rating is not a bad rating.` : ''}</p>` : '';
   return `
-          <section class="content-section">
-            <h2>The hospice market in ${escapeHtml(d.label)}</h2>
+          <section class="content-section" id="medicare-comparison">
+            <h2>${d.state === 'AZ' && d.scope === 'city' ? 'Compare hospice care in' : 'The hospice market in'} ${escapeHtml(d.label)}</h2>
             <p><strong>${n} Medicare-certified hospices</strong> ${d.scope === 'state' ? `operate in ${escapeHtml(d.label)}` : (d.serviceZip ? `reported serving ZIP ${escapeHtml(d.serviceZip)}` : `are included in this comparison. ${d.basedHere} have a ${escapeHtml(d.label)} address. The rest reported serving at least one ZIP with a hospice office in the city`)}. ${d.ratedCount} have a published family-experience survey result.</p>
             ${levels}
             <h3>How ${escapeHtml(d.label)} compares</h3>
             <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%;max-width:100%;"><table class="compare-table">
               <thead><tr><th>Measure</th><th style="text-align:right;white-space:nowrap;">${escapeHtml(d.label)}</th><th style="text-align:right;white-space:nowrap;">${escapeHtml(d.state)} average</th><th style="text-align:right;white-space:nowrap;">U.S. average</th></tr></thead>
               <tbody>
-                <tr><td>Hospice Care Index (0&ndash;10, higher is better)<div class="text-small">Medicare composite of ten care indicators</div></td><td style="text-align:right;white-space:nowrap;">${score(d.hciLocal)}</td><td style="text-align:right;white-space:nowrap;">${score(d.hciState)}</td><td style="text-align:right;white-space:nowrap;">${score(d.hciNational)}</td></tr>
-                <tr><td>Visits in the last days of life<div class="text-small">Share of patients visited by a nurse or social worker in their final days</div></td><td style="text-align:right;white-space:nowrap;">${cell(d.vldLocal, '%')}</td><td style="text-align:right;white-space:nowrap;">${cell(d.vldState, '%')}</td><td style="text-align:right;white-space:nowrap;">${cell(d.vldNational, '%')}</td></tr>
+                <tr><td>Hospice Care Index (0&ndash;10, higher is better)<div class="text-small">Medicare composite of ten care indicators</div></td><td data-label="${escapeHtml(d.label)}" style="text-align:right;white-space:nowrap;">${score(d.hciLocal)}</td><td data-label="${escapeHtml(d.state)} average" style="text-align:right;white-space:nowrap;">${score(d.hciState)}</td><td data-label="U.S. average" style="text-align:right;white-space:nowrap;">${score(d.hciNational)}</td></tr>
+                <tr><td>Visits in the last days of life<div class="text-small">Share of patients visited by a nurse or social worker in their final days</div></td><td data-label="${escapeHtml(d.label)}" style="text-align:right;white-space:nowrap;">${cell(d.vldLocal, '%')}</td><td data-label="${escapeHtml(d.state)} average" style="text-align:right;white-space:nowrap;">${cell(d.vldState, '%')}</td><td data-label="U.S. average" style="text-align:right;white-space:nowrap;">${cell(d.vldNational, '%')}</td></tr>
               </tbody>
             </table></div>
             <p class="text-small">Local figures are the average across the hospices in this comparison. ${d.hciCount} have a published Care Index score and ${d.vldCount} a published visits measure.</p>
+            ${d.state === 'AZ' && d.scope === 'city' ? `
+            <h3>What to ask about visits at home</h3>
+            <p>The <a href="https://www.cms.gov/medicare/quality/hospice/current-measures">Medicare visits measure</a> counts eligible patients who received an in-person visit from a registered nurse or medical social worker on at least two of their last three days. It cannot predict your family’s schedule.</p>
+            <p>Ask each team, “If things change on a Friday evening, who will call us back, and when could someone come to our home in ${escapeHtml(d.label.split(',')[0])}?” Write down the answers alongside the scores.</p>` : ''}
             <h3>Ownership</h3>
             <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%;max-width:100%;"><table class="compare-table">
               <thead><tr><th>Ownership type</th><th style="text-align:right;white-space:nowrap;">Hospices</th><th style="text-align:right;white-space:nowrap;">Share</th></tr></thead>
               <tbody>${ownRows}</tbody>
             </table></div>
             <p class="text-small">Ownership is self-reported to Medicare. It is not a quality measure, but families often want to know it.</p>
-            ${ratedBlock}
+            ${agencyBlock || ratedBlock}
             <p class="text-small">Source: <a href="https://data.cms.gov/provider-data" rel="nofollow noopener" target="_blank">CMS Provider Data Catalog</a> hospice datasets, Care Index period ${escapeHtml(d.measurePeriod || cmsLocationSummary.measurePeriod || '')}. Medicare refreshes these quarterly, and the measures describe past reporting periods rather than current care. Best Hospice and Home Health is an independent directory and is not affiliated with Medicare, CMS, or any U.S. government agency.</p>
           </section>`;
 }
@@ -3049,21 +3099,10 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    ${patientLanding ? `
     <script src="/cookie-consent.js" defer></script>
     <script src="/analytics-tracker.js?v=2" defer></script>
     <script src="/attribution.js" defer></script>
     <script src="/marketing-consent-loader.js?v=2" defer></script>
-    ` : `
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=AW-17909571702"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'AW-17909571702');
-    </script>
-    `}
     <title>${title}</title>
     <meta name="description" content="${description}" />
     ${noindex ? '<meta name="robots" content="noindex, follow" />' : ''}
@@ -3086,7 +3125,7 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
     <script src="/abel-chat.js" defer></script>
     <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
   <link rel="stylesheet" href="/styles/site-theme.css?v=1">
-  ${patientLanding ? '<link rel="stylesheet" href="/styles/city-care.css?v=2">' : ''}
+  ${patientLanding ? '<link rel="stylesheet" href="/styles/city-care.css?v=3">' : ''}
 </head>
   <body class="seo-page${patientLanding ? ' patient-landing' : ''}">
     <div class="page-shell">
@@ -3140,23 +3179,6 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
 
       })();
     </script>
-    <!-- Meta Pixel Code -->
-    <script>
-    !function(f,b,e,v,n,t,s)
-    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-    n.queue=[];t=b.createElement(e);t.async=!0;
-    t.src=v;s=b.getElementsByTagName(e)[0];
-    s.parentNode.insertBefore(t,s)}(window, document,'script',
-    'https://connect.facebook.net/en_US/fbevents.js');
-    fbq('init', '1447731666875537');
-    fbq('track', 'PageView');
-    </script>
-    <noscript><img height="1" width="1" style="display:none"
-    src="https://www.facebook.com/tr?id=1447731666875537&ev=PageView&noscript=1"
-    /></noscript>
-    <!-- End Meta Pixel Code -->
   </body>
   </html>`;
 }
@@ -3182,8 +3204,9 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
   const arizonaPilotCity = Boolean(guide);
   const title = guide ? guide.title : cityMeta.title;
   const description = guide
-    ? `Find hospice care in ${cityState}. Compare Medicare quality measures, check your ZIP and request a call from a local hospice. Free for families.` : cityMeta.description;
+    ? guide.description || `Find hospice care in ${cityState}. Compare Medicare quality measures, check your ZIP and request a call from a local hospice. Free for families.` : cityMeta.description;
   const cityFaqs = guide ? [[guide.question, guide.answer], ...(service.faq || [])] : (service.faq || []);
+  const hasComparison = Boolean(cmsLocationSummary.places?.[`${serviceKey}/${placeSlug}`]);
   const localGuide = guide ? `
     <section class="content-section">
       <h2>Choosing hospice care in ${escapeHtml(cityState)}</h2>
@@ -3191,7 +3214,7 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
       <h3>Support for family caregivers</h3>
       <p><a href="${escapeHtml(guide.url)}">${escapeHtml(guide.resource)}</a> ${escapeHtml(guide.help)}</p>
       <h3>What to compare before you call</h3>
-      <p>Use the Medicare comparison below to ask how often the team visits and how it supports families after hours. These are historical results. Ask each provider to confirm current availability, the care address and insurance coverage.</p>
+      <p>${hasComparison ? `Use the <a href="#medicare-comparison">Medicare comparison for ${escapeHtml(city)}</a> to ask` : 'Ask'} how often the team visits and how it supports families after hours. Published scores reflect past care. Ask each provider to confirm current availability, the care address and insurance coverage.</p>
       <p>Read about <a href="/guides/how-to-pay-for-hospice-care-arizona">paying for hospice in Arizona</a> or <a href="/guides/palliative-care-vs-hospice-arizona">the difference between palliative care and hospice</a>.</p>
       <p><a href="/search.html#search-form">Request a call about care in ${escapeHtml(city)}</a>. The search is free for families. Providers may pay a subscription to participate.</p>
     </section>` : '';
@@ -3202,9 +3225,10 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
     { name: cityState, url: canonical }
   ];
   const faqSchema = renderFAQSchema(cityFaqs);
-  const displayProviders = providers.slice(0, LOCATION_PROVIDER_DISPLAY_LIMIT);
-  const providerSchemas = displayProviders.map(p => ({...p, name: normalizeTusconText(p.name)}));
-  const cityModified = latestProviderDate(providers);
+  const displayProviders = providers.slice(0, LOCATION_PROVIDER_DISPLAY_LIMIT)
+    .map(p => ({ ...p, name: normalizeTusconText(p.name) }));
+  const providerSchemas = displayProviders;
+  const cityModified = [latestProviderDate(providers), guide?.updated].filter(Boolean).sort().pop();
   const articleSchema = {
     '@context': 'https://schema.org',
     '@type': 'Article',
@@ -3284,7 +3308,7 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
           <section class="content-section">
             <h2>Local overview</h2>
             <p>${providerLine}</p>
-            <p>${guide ? 'The directory shows local listings. The Medicare section also includes agencies outside our network. Only matched partners can receive your care request.' : localResources}</p>
+            <p>${guide && hasComparison ? 'The directory shows local listings. The Medicare section also includes agencies outside our network. Only matched partners can receive your care request.' : localResources}</p>
           </section>
           ${localGuide}
           <section class="content-section">
@@ -4141,7 +4165,8 @@ app.post('/api/notify', rateLimit, async (req, res) => {
             zip: wlZip,
             contactEmail: wlEmail,
             contactPhone: wlPhone,
-            timeline: wlTimeline
+            timeline: wlTimeline,
+            ...coverageAttribution(attribution)
           }
         });
       } catch (wlErr) {
@@ -4257,7 +4282,7 @@ app.post('/api/notify', rateLimit, async (req, res) => {
           lead.id
         );
       }
-      await saveLeadAttribution(lead.id, attribution, req.headers.referer || req.headers.referrer);
+      // Optional details belong to the original request. Preserve its sources.
     } else {
       lead = await prisma.lead.create({
         data: {
@@ -4281,7 +4306,7 @@ app.post('/api/notify', rateLimit, async (req, res) => {
           lead.id
         );
       }
-      await saveLeadAttribution(lead.id, attribution, req.headers.referer || req.headers.referrer);
+      await saveLeadAttribution(lead.id, attribution);
 
       const impressionData = toList
         .filter((p) => !!p.id)
@@ -4444,7 +4469,8 @@ app.post('/api/waitlist/notify', rateLimit, async (req, res) => {
         zip: safeZip,
         contactEmail: safeContactEmail || null,
         contactPhone: safeContactPhone || null,
-        timeline: safeTimeline || null
+        timeline: safeTimeline || null,
+        ...coverageAttribution(req.body?.attribution)
       }
     });
   } catch (err) {
@@ -5499,7 +5525,7 @@ app.get('/api/admin/main/attribution', async (req, res) => {
       return res.status(400).json({ error: 'Invalid date range' });
     }
 
-    const [byFirst, byLast, landing, campaigns, totals] = await Promise.all([
+    const [byFirst, byLast, landing, campaigns, totals, coverage] = await Promise.all([
       prisma.$queryRaw`
         SELECT COALESCE("firstChannel", 'unattributed') AS channel, COUNT(*)::int AS leads
         FROM "Lead" WHERE "createdAt" >= ${from} AND "createdAt" <= ${to}
@@ -5509,7 +5535,7 @@ app.get('/api/admin/main/attribution', async (req, res) => {
         FROM "Lead" WHERE "createdAt" >= ${from} AND "createdAt" <= ${to}
         GROUP BY 1 ORDER BY leads DESC`,
       prisma.$queryRaw`
-        SELECT COALESCE("firstLandingPage", '(unknown)') AS landing_page,
+        SELECT COALESCE(split_part(split_part("firstLandingPage", '?', 1), '#', 1), '(unknown)') AS landing_page,
                COALESCE("firstChannel", 'unattributed') AS channel,
                COUNT(*)::int AS leads
         FROM "Lead" WHERE "createdAt" >= ${from} AND "createdAt" <= ${to}
@@ -5525,7 +5551,14 @@ app.get('/api/admin/main/attribution', async (req, res) => {
       prisma.$queryRaw`
         SELECT COUNT(*)::int AS total,
                COUNT("firstChannel")::int AS attributed
-        FROM "Lead" WHERE "createdAt" >= ${from} AND "createdAt" <= ${to}`
+        FROM "Lead" WHERE "createdAt" >= ${from} AND "createdAt" <= ${to}`,
+      prisma.$queryRaw`
+        SELECT COALESCE("firstChannel", 'unattributed') AS first_channel,
+               COALESCE("lastChannel", 'unattributed') AS last_channel,
+               COALESCE("firstLandingPage", '(unknown)') AS landing_page,
+               COUNT(*)::int AS requests
+        FROM "WaitlistRequest" WHERE "createdAt" >= ${from} AND "createdAt" <= ${to}
+        GROUP BY 1, 2, 3 ORDER BY requests DESC, 1, 2, 3`
     ]);
 
     const t = totals?.[0] || { total: 0, attributed: 0 };
@@ -5540,6 +5573,7 @@ app.get('/api/admin/main/attribution', async (req, res) => {
         // separately rather than being lumped in with direct.
         preAttribution: Number(t.total || 0) - Number(t.attributed || 0)
       },
+      coverage,
       byFirstTouch: byFirst,
       byLastTouch: byLast,
       landingPages: landing,

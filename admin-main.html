@@ -498,8 +498,17 @@
 
       <div class="card">
         <h2>Lead Attribution</h2>
-        <p class="note">Where leads actually came from. First touch is how they first found the site; last touch is how they arrived when they submitted. Follows the date range above.</p>
+        <p class="note">First touch shows how a visitor first found us. Last touch shows the most recent arrival before submission. Each table counts the same leads once. Shares include all lead records in the Overview date range. Direct means no referring source was detected.</p>
         <div class="stats-grid" id="attr-stats" style="margin-bottom:12px;"></div>
+        <h3>Unmatched coverage requests</h3>
+        <p class="note">These requests had no available match. They are counted separately from leads and do not indicate a provider notification. Missing sources include older records and visits without analytics consent.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>First touch</th><th>Last touch</th><th>First landing page</th><th>Requests</th></tr></thead>
+            <tbody id="attr-coverage-body"></tbody>
+          </table>
+        </div>
+        <h3>Lead records</h3>
         <div class="split">
           <div>
             <h3 style="margin:0 0 8px; font-size:15px;">First touch</h3>
@@ -851,7 +860,7 @@
         <div class="table-wrap" id="terr-table-wrap" style="display:none;">
           <table>
             <thead>
-              <tr><th>Date &amp; Time</th><th>ZIP</th><th>Email</th><th>Phone</th><th>Care Timeline</th><th></th></tr>
+              <tr><th>Date &amp; Time</th><th>ZIP</th><th>First touch</th><th>Email</th><th>Phone</th><th>Care Timeline</th><th></th></tr>
             </thead>
             <tbody id="terr-body"></tbody>
           </table>
@@ -1729,24 +1738,36 @@
       email: 'Email',
       direct: 'Direct',
       unknown: 'Unknown',
-      unattributed: 'Before tracking'
+      unattributed: 'No source recorded'
     };
 
-    function renderChannelTable(rows, tbodyId, total) {
-      const body = document.getElementById(tbodyId);
-      const list = Array.isArray(rows) ? rows : [];
-      if (!list.length) {
-        body.innerHTML = '<tr><td colspan="3">No leads in selected range.</td></tr>';
+    // Landing paths and campaign names are visitor-supplied text.
+    function attributionRows(id, rows, columns, empty) {
+      const body = document.getElementById(id);
+      body.replaceChildren();
+      if (!rows.length) {
+        const cell = body.insertRow().insertCell();
+        cell.colSpan = columns;
+        cell.textContent = empty;
         return;
       }
-      body.innerHTML = list.map((r) => {
-        const n = Number(r.leads || 0);
-        const share = total ? ((n / total) * 100).toFixed(1) + '%' : '-';
-        return `<tr><td>${CHANNEL_LABELS[r.channel] || r.channel}</td><td>${fmtNum(n)}</td><td>${share}</td></tr>`;
-      }).join('');
+      for (const row of rows) {
+        const tr = body.insertRow();
+        for (const value of row) tr.insertCell().textContent = value;
+      }
     }
 
+    function renderChannelTable(rows, tbodyId, total) {
+      attributionRows(tbodyId, rows.map(r => [
+        CHANNEL_LABELS[r.channel] || r.channel, fmtNum(r.leads),
+        total ? (100 * r.leads / total).toFixed(1) + '%' : '-'
+      ]), 3, 'No leads in selected range.');
+    }
+
+    let attributionLoad = 0;
     async function loadAttribution(from, to) {
+      const load = ++attributionLoad;
+      const stats = document.getElementById('attr-stats');
       try {
         const qs = new URLSearchParams();
         if (from) qs.set('from', from);
@@ -1754,28 +1775,37 @@
         const res = await fetch(`/api/admin/main/attribution?${qs.toString()}`, { credentials: 'same-origin' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        const t = data.totals || {};
-        document.getElementById('attr-stats').innerHTML = [
-          ['Leads In Range', fmtNum(t.leads || 0)],
-          ['With Attribution', fmtNum(t.attributed || 0)],
-          ['Before Tracking', fmtNum(t.preAttribution || 0)]
-        ].map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+        if (load !== attributionLoad) return;
+        const t = data.totals;
+        const coverage = data.coverage || [];
+        const organic = new Set(['google_organic','bing_organic','other_organic']);
+        const organicLeads = data.byFirstTouch.reduce((n, r) => n + (organic.has(r.channel) ? r.leads : 0), 0);
+        const unmatched = coverage.reduce((n, r) => n + r.requests, 0);
+        const organicUnmatched = coverage.reduce((n, r) => n + (organic.has(r.first_channel) ? r.requests : 0), 0);
+        stats.innerHTML = [
+          ['Lead records', t.leads], ['With attribution', t.attributed],
+          ['No source recorded', t.preAttribution], ['Organic first touch', organicLeads],
+          ['Unmatched requests', unmatched], ['Unmatched from organic search', organicUnmatched]
+        ].map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${fmtNum(Number(v))}</div></div>`).join('');
 
-        renderChannelTable(data.byFirstTouch, 'attr-first-body', t.attributed || 0);
-        renderChannelTable(data.byLastTouch, 'attr-last-body', t.attributed || 0);
-
-        const landing = data.landingPages || [];
-        document.getElementById('attr-landing-body').innerHTML = landing.length
-          ? landing.map((r) => `<tr><td>${r.landing_page}</td><td>${CHANNEL_LABELS[r.channel] || r.channel}</td><td>${fmtNum(r.leads)}</td></tr>`).join('')
-          : '<tr><td colspan="3">No landing-page data yet.</td></tr>';
-
-        const camps = data.campaigns || [];
-        document.getElementById('attr-campaign-body').innerHTML = camps.length
-          ? camps.map((r) => `<tr><td>${r.campaign}</td><td>${r.source}</td><td>${r.medium}</td><td>${fmtNum(r.leads)}</td></tr>`).join('')
-          : '<tr><td colspan="4">No campaign data yet.</td></tr>';
+        renderChannelTable(data.byFirstTouch, 'attr-first-body', t.leads);
+        renderChannelTable(data.byLastTouch, 'attr-last-body', t.leads);
+        attributionRows('attr-coverage-body', coverage.map(r => [
+          CHANNEL_LABELS[r.first_channel] || r.first_channel, CHANNEL_LABELS[r.last_channel] || r.last_channel,
+          r.landing_page, fmtNum(r.requests)
+        ]), 4, 'No unmatched requests in selected range.');
+        attributionRows('attr-landing-body', data.landingPages.map(r => [
+          r.landing_page, CHANNEL_LABELS[r.channel] || r.channel, fmtNum(r.leads)
+        ]), 3, 'No landing-page data yet.');
+        attributionRows('attr-campaign-body', data.campaigns.map(r => [
+          r.campaign, r.source, r.medium, fmtNum(r.leads)
+        ]), 4, 'No campaign data yet.');
       } catch (err) {
-        console.error('Attribution load failed', err);
-        document.getElementById('attr-first-body').innerHTML = '<tr><td colspan="3">Could not load attribution.</td></tr>';
+        if (load !== attributionLoad) return;
+        stats.textContent = 'Could not load attribution. Refresh the Overview to try again.';
+        for (const id of ['first','last','landing','campaign','coverage']) {
+          document.getElementById('attr-' + id + '-body').replaceChildren();
+        }
       }
     }
 
@@ -2835,6 +2865,7 @@
           return `<tr>
             <td style="white-space:nowrap;">${fmtDateTime(r.createdAt)}</td>
             <td><strong>${r.zip || '—'}</strong></td>
+            <td>${CHANNEL_LABELS[r.firstChannel] || 'No source recorded'}</td>
             <td style="font-size:13px;">${email}</td>
             <td style="white-space:nowrap;">${phone}</td>
             <td>${timeline}</td>

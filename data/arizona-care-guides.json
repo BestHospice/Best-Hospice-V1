@@ -7,7 +7,7 @@
     "help": "offers Medicare counseling and can connect Pima County caregivers with help at home.",
     "question": "Can I arrange hospice in Tucson while I live out of town?",
     "answer": "Start with the Tucson address where care will take place. Ask which local team would visit, who can join the first meeting by phone and how the patient can authorize updates to relatives.",
-    "related": ["phoenix-az"]
+    "related": ["phoenix-az","yuma-az"]
   },
   "phoenix-az": {
     "title": "Hospice Care at Home in Phoenix, AZ | Find Local Providers",
@@ -37,7 +37,7 @@
     "help": "includes the Mesa Resource Line and the Area Agency on Aging Senior Help Line for families looking for additional support.",
     "question": "What should I ask a hospice visiting a Mesa memory care community?",
     "answer": "Ask the community and hospice to explain how they share updates, who calls the family after a change and which services remain on the community’s bill. Confirm that the hospice can visit that specific building.",
-    "related": ["chandler-az","scottsdale-az"]
+    "related": ["chandler-az","scottsdale-az","payson-az"]
   },
   "glendale-az": {
     "title": "Hospice Care in Glendale, AZ | West Valley Home Visits",
@@ -68,5 +68,29 @@
     "question": "Why do the Medicare comparisons for Fountain Hills include other cities?",
     "answer": "The comparison uses agencies that reported serving ZIP 85268, even when their main office is elsewhere. Call the agency to confirm it can take a new request at the care address today.",
     "related": ["scottsdale-az","mesa-az"]
+  },
+  "payson-az": {
+    "updated": "2026-12-21",
+    "title": "Hospice Care in Payson, AZ 85541 | Compare Local Services",
+    "description": "Compare hospice care in Payson, AZ 85541. See Medicare quality measures, find Gila County caregiver support and check who can visit your home.",
+    "intro": "If you need hospice care in 85541, tell the team where in Payson visits will take place. For a home outside town, give directions and ask how the team handles a long drive or a road closure when someone needs help overnight.",
+    "resource": "Arizona’s directory of aging services",
+    "url": "https://des.az.gov/services/older-adults/area-agency-on-aging-locations",
+    "help": "lists Central Arizona Aging under Pinal and Gila counties. Ask about local support for a family member providing care at home.",
+    "question": "How do I check whether a hospice serves my address in Payson or elsewhere in Rim Country?",
+    "answer": "Start with the ZIP code where care is needed. Ask which nurse would travel to that address, where the nurse starts from and when the first visit could happen. If your address is outside 85541, use your own ZIP when you search.",
+    "related": ["mesa-az","phoenix-az"]
+  },
+  "yuma-az": {
+    "updated": "2026-12-21",
+    "title": "Hospice Care in Yuma, AZ | Compare Home Hospice Providers",
+    "description": "Compare Yuma hospice services and Medicare family survey results. Check your ZIP, ask about home visits and find caregiver support in Yuma County.",
+    "intro": "For hospice care in Yuma, use the ZIP of the home or facility where visits will happen. If you are arranging care from another state, confirm who can meet the team in Yuma and how you can join the first care meeting by phone.",
+    "resource": "The Western Arizona Council of Governments",
+    "url": "https://wacog.com/area-agency-on-aging/",
+    "help": "offers a caregiver support program in Yuma County. Ask about eligibility and what help is available while you arrange care.",
+    "question": "Can I compare hospice care in Yuma ZIP codes 85364 and 85367?",
+    "answer": "Yes. The comparison below includes agencies with offices in these ZIP codes and other Arizona hospices that reported serving them. Ask each team whether it can visit your exact address, how quickly it can start and whether an interpreter can join the conversation if needed.",
+    "related": ["tucson-az","phoenix-az"]
   }
 }

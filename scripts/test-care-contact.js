@@ -34,7 +34,7 @@ const calls = [];
 const button = { style: {}, addEventListener(type, fn) { this.retry = fn; } };
 const status = { style: {} };
 const ctx = {
-  window: {},
+  window: { bhAttribution: () => ({ first: { landingPage: "/guides/example" } }) },
   currentZip: '96813', currentTimeline: 'Within a week', currentContactEmail: '',
   currentContactPhone: '2055550100', currentGeoLabel: 'Honolulu',
   extractCityFromLabel: label => label, waitlistSubmitBtn: button, waitlistStatusEl: status,
@@ -54,6 +54,7 @@ vm.runInNewContext(results.slice(results.indexOf('function confirmCoverageReques
   assert.equal(calls[1].url, '/api/waitlist/notify');
   assert.equal(calls[1].payload.contactPhone, ctx.currentContactPhone);
   assert.equal(calls[1].payload.contactEmail, '');
+  assert.equal(calls[1].payload.attribution.first.landingPage, '/guides/example');
   assert.equal(button.disabled, true);
   assert.equal(button.style.display, 'none');
   assert.match(status.textContent, /received your request/);

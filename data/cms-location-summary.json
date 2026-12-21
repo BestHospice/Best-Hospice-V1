@@ -1769,6 +1769,202 @@
           "local": false
         }
       ]
+    },
+    "hospice-care/payson-az": {
+      "measurePeriod": "01/01/2024 - 12/31/2025",
+      "label": "Payson, Arizona",
+      "state": "AZ",
+      "scope": "city",
+      "cohortSize": 5,
+      "basedHere": 2,
+      "routineHomeCareOnly": 0,
+      "levelsReported": 5,
+      "hciLocal": 9.4,
+      "hciCount": 5,
+      "hciState": 8.7,
+      "hciNational": 8.8,
+      "vldLocal": 67.6,
+      "vldCount": 5,
+      "vldState": 56.8,
+      "vldNational": 50.6,
+      "ownership": [
+        {
+          "type": "FOR PROFIT",
+          "n": 5
+        }
+      ],
+      "ratedCount": 0,
+      "agencies": [
+        {
+          "name": "ARIZONA CARE HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "visits": 45.6,
+          "star": null
+        },
+        {
+          "name": "BILLET HOSPICE INC- PEORIA",
+          "city": "PEORIA",
+          "hci": 10,
+          "visits": 59.3,
+          "star": null
+        },
+        {
+          "name": "CHOICE HOSPICE",
+          "city": "SAFFORD",
+          "hci": 8,
+          "visits": 80.4,
+          "star": null
+        },
+        {
+          "name": "HOSPICE COMPASSUS-PAYSON",
+          "city": "PAYSON",
+          "hci": 10,
+          "visits": 80.7,
+          "star": null
+        },
+        {
+          "name": "HOSPICE OF PAYSON, LLC",
+          "city": "PAYSON",
+          "hci": 9,
+          "visits": 72,
+          "star": null
+        }
+      ],
+      "topRated": []
+    },
+    "hospice-care/yuma-az": {
+      "measurePeriod": "01/01/2024 - 12/31/2025",
+      "label": "Yuma, Arizona",
+      "state": "AZ",
+      "scope": "city",
+      "cohortSize": 8,
+      "basedHere": 6,
+      "routineHomeCareOnly": 0,
+      "levelsReported": 8,
+      "hciLocal": 9.1,
+      "hciCount": 8,
+      "hciState": 8.7,
+      "hciNational": 8.8,
+      "vldLocal": 70.2,
+      "vldCount": 8,
+      "vldState": 56.8,
+      "vldNational": 50.6,
+      "ownership": [
+        {
+          "type": "FOR PROFIT",
+          "n": 6
+        },
+        {
+          "type": "NON-PROFIT",
+          "n": 1
+        },
+        {
+          "type": "GOVERNMENT",
+          "n": 1
+        }
+      ],
+      "ratedCount": 4,
+      "agencies": [
+        {
+          "name": "ACACIA HOSPICE CARE, INC",
+          "city": "YUMA",
+          "hci": 9,
+          "visits": 72.5,
+          "star": null
+        },
+        {
+          "name": "ARIZONA BEST HOSPICE, LLC",
+          "city": "YUMA",
+          "hci": 7,
+          "visits": 52.4,
+          "star": null
+        },
+        {
+          "name": "HOSPICE COMPASSUS - WHITE MOUNTAIN",
+          "city": "LAKESIDE",
+          "hci": 10,
+          "visits": 88.9,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE COMPASSUS - YUMA",
+          "city": "YUMA",
+          "hci": 9,
+          "visits": 88.5,
+          "star": 2
+        },
+        {
+          "name": "HOSPICE OF YUMA",
+          "city": "YUMA",
+          "hci": 10,
+          "visits": 77.7,
+          "star": 5
+        },
+        {
+          "name": "SOUTHWESTERN PALLIATIVE CARE AND HOSPICE",
+          "city": "YUMA",
+          "hci": 9,
+          "visits": 65.7,
+          "star": null
+        },
+        {
+          "name": "THEMA HEALTH SERVICES",
+          "city": "PHOENIX",
+          "hci": 10,
+          "visits": 63.3,
+          "star": 3
+        },
+        {
+          "name": "UNICARE HOSPICE INC",
+          "city": "YUMA",
+          "hci": 9,
+          "visits": 52.3,
+          "star": null
+        }
+      ],
+      "topRated": [
+        {
+          "name": "HOSPICE OF YUMA",
+          "city": "YUMA",
+          "state": "AZ",
+          "ownership": "NON-PROFIT",
+          "star": 5,
+          "recommend": 94,
+          "hci": 10,
+          "local": true
+        },
+        {
+          "name": "HOSPICE COMPASSUS - YUMA",
+          "city": "YUMA",
+          "state": "AZ",
+          "ownership": "FOR PROFIT",
+          "star": 2,
+          "recommend": 81,
+          "hci": 9,
+          "local": true
+        },
+        {
+          "name": "HOSPICE COMPASSUS - WHITE MOUNTAIN",
+          "city": "LAKESIDE",
+          "state": "AZ",
+          "ownership": "FOR PROFIT",
+          "star": 4,
+          "recommend": 84,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "THEMA HEALTH SERVICES",
+          "city": "PHOENIX",
+          "state": "AZ",
+          "ownership": "FOR PROFIT",
+          "star": 3,
+          "recommend": 80,
+          "hci": 10,
+          "local": false
+        }
+      ]
     }
   }
 }

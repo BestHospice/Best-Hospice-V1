@@ -646,6 +646,7 @@ async function saveCoverageRequest() {
       body: JSON.stringify({
         zip: currentZip,
         city: cityName,
+        attribution: window.bhAttribution?.() || null,
         timeline: currentTimeline,
         contactEmail: currentContactEmail,
         contactPhone: currentContactPhone

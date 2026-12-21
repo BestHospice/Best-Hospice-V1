@@ -48,3 +48,27 @@
   .city-actions .city-request-link { justify-content:center; }
   .city-call { border:1px solid #93afa0; border-radius:12px; flex-wrap:wrap; font-size:14px; text-decoration:none; }
 }
+
+/* Keep each hospice and its scores together on small screens. */
+.agency-comparison th[scope="row"] {
+  text-align:left;
+  padding:12px 16px;
+  font-weight:600;
+  border-bottom:1px solid var(--sand-dark);
+}
+.agency-comparison .text-small { font-weight:400; }
+@media (max-width:700px) {
+  #medicare-comparison .compare-table { display:block; min-width:0; box-shadow:none; }
+  #medicare-comparison .compare-table thead {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+  }
+  #medicare-comparison .compare-table tbody, #medicare-comparison .compare-table tr, #medicare-comparison .compare-table th[scope="row"] { display:block; }
+  #medicare-comparison .compare-table tbody tr { border:1px solid #d9e2d6; border-radius:14px; margin:12px 0; }
+  #medicare-comparison .compare-table td:first-child { display:block; }
+  #medicare-comparison .compare-table td[data-label] {
+    display:flex; justify-content:space-between; gap:12px; padding:9px 14px;
+    text-align:right; font-variant-numeric:tabular-nums;
+  }
+  #medicare-comparison .compare-table td:last-child { border-bottom:0; }
+  #medicare-comparison .compare-table td[data-label]::before { content:attr(data-label); white-space:normal; text-align:left; color:#52665e; }
+}

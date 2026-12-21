@@ -25,7 +25,7 @@ const ENABLED = [
   // participating providers, and the best and worst CAHPS density available.
   { key: 'hospice-care/tucson-az',   scope: 'city',  city: 'TUCSON',  state: 'AZ', label: 'Tucson, Arizona' },
   { key: 'hospice-care/phoenix-az',  scope: 'city',  city: 'PHOENIX', state: 'AZ', label: 'Phoenix, Arizona' },
-  ...['Chandler', 'Fountain Hills', 'Glendale', 'Mesa', 'Scottsdale'].map(city => ({
+  ...['Chandler', 'Fountain Hills', 'Glendale', 'Mesa', 'Scottsdale', 'Payson', 'Yuma'].map(city => ({
     key: 'hospice-care/' + city.toLowerCase().replace(/ /g, '-') + '-az',
     scope: 'city', city: city.toUpperCase(), state: 'AZ', label: city + ', Arizona',
     // No CMS office in town. Use the local directory address ZIP for reported service.
@@ -98,6 +98,13 @@ for (const p of ENABLED) {
     vldState: r1(sb.visitsLastDays), vldNational: r1(nb.visitsLastDays),
     ownership: Object.entries(own).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ type: k, n: v })),
     ratedCount: rated.length,
+    // Show every reporting agency in smaller markets, even without survey stars.
+    ...(p.scope === 'city' && p.state === 'AZ' && all.length <= 8 ? {
+      agencies: all.slice().sort((a, b) => a.name.localeCompare(b.name)).map(h => ({
+        name: h.name, city: h.city, hci: r1(h.measures.hciOverall),
+        visits: r1(h.measures.visitsLastDays), star: h.cahps.starRating ?? null
+      }))
+    } : {}),
     // Top-rated by CAHPS. These are CMS records, never participating providers.
     topRated: rated.slice(0, 8).map((h) => ({
       name: h.name, city: h.city, state: h.state, ownership: h.ownership,

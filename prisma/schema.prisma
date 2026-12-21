@@ -659,12 +659,15 @@ model CmsFacilityMeasure {
 }
 
 model WaitlistRequest {
-  id           String   @id @default(uuid())
-  zip          String
-  contactEmail String?
-  contactPhone String?
-  timeline     String?
-  createdAt    DateTime @default(now())
+  id               String   @id @default(uuid())
+  zip              String
+  contactEmail     String?
+  contactPhone     String?
+  timeline         String?
+  createdAt        DateTime @default(now())
+  firstChannel     String?
+  lastChannel      String?
+  firstLandingPage String?
 }
 
 model JobLead {

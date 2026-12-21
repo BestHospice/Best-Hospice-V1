@@ -7,8 +7,10 @@ const code=cmsCode + '\n' + src.slice(src.indexOf('function renderPageHTML('),sr
 const ctx={cmsLocationSummary:require('../data/cms-location-summary.json'),arizonaCareGuides:require('../data/arizona-care-guides.json'),serviceConfig:{'hospice-care':{name:'Hospice Care',direct:'Care in {cityState}',cost:'Coverage',eligibility:'Discuss eligibility with your clinician.',faq:[]}},stateNameMap:{az:'Arizona'},CANONICAL_DOMAIN:'https://www.besthospice.com',LOCATION_PROVIDER_DISPLAY_LIMIT:20,
  cityStateString:(c)=>c+', Arizona',slugify:s=>s.toLowerCase().replace(/ /g,'-'),locationMetadata:()=>({title:'Care',description:'Care options'}),escapeHtml:s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),renderFAQSchema:()=>null,latestProviderDate:()=>null,renderBreadcrumbList:x=>x,renderProviderSchema:()=>null,renderProviderList:()=>'<p>Provider listings remain below.</p>',renderCmsLocationSection:()=>'',renderComparisonTable:()=>'',renderTrustBlock:()=>'',nearbyCityLinks:()=>[],serviceLocationIndexable:()=>true,fillTemplate:(s,v)=>s.replace(/\{(\w+)\}/g,(_,k)=>v[k]||'')};
 vm.createContext(ctx);vm.runInContext(code,ctx);
-for(const city of ['Phoenix','Tucson','Scottsdale','Chandler','Mesa','Glendale','Fountain Hills','Tempe']){
+for(const city of ['Phoenix','Tucson','Scottsdale','Chandler','Mesa','Glendale','Fountain Hills','Payson','Yuma','Tempe']){
  const html=ctx.renderCityPage({serviceKey:'hospice-care',city,state:'az'});
+ assert.equal((html.match(/src="\/attribution.js"/g)||[]).length,1);
+ assert.ok(!html.includes('connect.facebook.net') && !html.includes('www.googletagmanager.com'));
  const directLink = html.indexOf('href="/search.html#search-form"');
  if (city === 'Tempe') {
    assert.equal(directLink, -1);
@@ -17,6 +19,16 @@ for(const city of ['Phoenix','Tucson','Scottsdale','Chandler','Mesa','Glendale',
    const guide=ctx.arizonaCareGuides[slug];
    const summary=ctx.cmsLocationSummary.places['hospice-care/'+slug];
    assert.ok(summary.cohortSize>0 && summary.hciCount>0 && summary.vldCount>0);
+   assert.ok(html.includes('id="medicare-comparison"') && html.includes('href="#medicare-comparison"'));
+   if (['Yuma', 'Payson'].includes(city)) {
+     assert.ok(html.includes(guide.description));
+     assert.equal(summary.agencies.length, summary.cohortSize);
+     assert.equal((html.match(/<th scope="row">/g)||[]).length,summary.cohortSize);
+     assert.ok(html.includes('Unavailable') && !html.includes('null%'));
+     for (const name of ['how-to-pay-for-hospice-care-arizona','veteran-hospice-care-arizona','palliative-care-vs-hospice-arizona']) {
+       assert.ok(fs.readFileSync('guides/'+name+'.html','utf8').includes('/hospice-care/'+slug));
+     }
+   }
    assert.ok(html.includes(guide.url) && html.includes(guide.title) && html.includes(guide.question));
    assert.ok(html.includes(summary.measurePeriod) && html.includes(summary.cohortSize + ' Medicare-certified hospices'));
    assert.ok(html.includes('href="tel:+12057391592" data-care-call'));
@@ -41,16 +53,16 @@ for(const file of ['cookie-consent.js','analytics-tracker.js','attribution.js','
  assert.ok(cityHtml.includes(`src="/${file}`),`Missing landing script: ${file}`);
 }
 assert.ok(!cityHtml.includes('<script async src="https://www.googletagmanager.com/gtag/js'));
-const stored=new Map();
-const localStorage={getItem:k=>stored.get(k)||null,setItem:(k,v)=>stored.set(k,v)};
+const stored=new Map([["bhhh_cookie_consent_v1","granted"]]);
+const localStorage={getItem:k=>stored.get(k)||null,setItem:(k,v)=>stored.set(k,v),removeItem:k=>stored.delete(k)};
 const attribution=fs.readFileSync('attribution.js','utf8');
-const landingWindow={localStorage,location:{pathname:'/hospice-care/tucson-az',search:'?gclid=synthetic-click&utm_campaign=pilot'}};
+const landingWindow={localStorage,sessionStorage:localStorage,addEventListener(){},location:{pathname:'/hospice-care/tucson-az',search:'?gclid=synthetic-click&utm_campaign=pilot'}};
 vm.runInNewContext(attribution,{window:landingWindow,document:{referrer:'https://www.google.com/'},URL,URLSearchParams,Date});
-const formWindow={localStorage,location:{pathname:'/search.html',search:'?zip=85712'}};
+const formWindow={localStorage,sessionStorage:localStorage,addEventListener(){},location:{pathname:'/search.html',search:'?zip=85712'}};
 vm.runInNewContext(attribution,{window:formWindow,document:{referrer:'https://www.besthospice.com/hospice-care/tucson-az'},URL,URLSearchParams,Date});
 assert.equal(formWindow.bhAttribution().gclid,'synthetic-click');
 assert.equal(formWindow.bhAttribution().first.campaign,'pilot');
-assert.equal(formWindow.bhAttribution().first.landingPage,'/hospice-care/tucson-az?gclid=synthetic-click&utm_campaign=pilot');
+assert.equal(formWindow.bhAttribution().first.landingPage,'/hospice-care/tucson-az');
 const appended=[];
 vm.runInNewContext(fs.readFileSync('marketing-consent-loader.js','utf8'),{
  window:{location:{origin:'https://www.besthospice.com',pathname:'/hospice-care/tucson-az'},addEventListener:()=>{}},

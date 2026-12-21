@@ -42,9 +42,9 @@ const CODE = BODY.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
 const makeHandler = (deps) => new Function(
   'EMAIL_ENABLED', 'ensureWaitlistTable', 'prisma', 'uuid', 'sendGenericEmail', 'console',
-  'careContactError', 'req', 'res', 'return (async () => {' + BODY + '\n})();')
+  'careContactError', 'coverageAttribution', 'req', 'res', 'return (async () => {' + BODY + '\n})();')
   .bind(null, deps.EMAIL_ENABLED, deps.ensureWaitlistTable, deps.prisma, deps.uuid,
-    deps.sendGenericEmail, deps.console, require('../care-contact').careContactError);
+    deps.sendGenericEmail, deps.console, require('../care-contact').careContactError, () => ({}));
 
 const makeRes = () => {
   const r = { _code: 200, _json: undefined, _calls: 0 };
