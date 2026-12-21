@@ -1,4 +1,4 @@
-/* Patient-first Phoenix and Tucson landing pages; scoped to these two routes. */
+/* Patient-first Arizona hospice pages. */
 .patient-landing{background:#f6f7f1;color:#183f38;font-family:'DM Sans',sans-serif}
 .patient-landing .page-shell{max-width:1320px;margin:auto;background:transparent}
 .patient-landing .hero{background:transparent;box-shadow:none;border-bottom:1px solid #dce2d6;border-radius:0;padding-bottom:18px}
@@ -37,3 +37,14 @@
 .city-care-hero :is(a,button,input):focus-visible{outline:3px solid #a8702b;outline-offset:4px}
 @media(max-width:700px){.city-care-hero{padding:18px 18px 30px}.city-care-intro{text-align:left;margin-bottom:24px}.city-care-intro h1{font-size:38px;letter-spacing:-1px}.city-care-deck{grid-template-columns:1fr}.city-care-primary,.city-care-card{padding:24px}.city-care-steps{grid-template-columns:1fr;gap:18px}.city-care-side{gap:16px}.city-care-card h2{font-size:28px}.patient-landing .breadcrumb{padding:0 18px}.city-zip-form>div{flex-wrap:wrap}.city-zip-form input{flex-basis:120px}.city-zip-form button{flex-grow:1;min-height:48px}}
 @media(max-width:700px){.city-care-intro h1{font-size:34px;margin:12px 0}.city-care-intro{margin-bottom:20px}.city-care-primary h2 br{display:none}.city-care-primary .city-care-icon{width:36px;height:36px;font-size:25px}.city-care-primary h2{font-size:26px;margin:10px 0}.city-care-primary>p:not(.city-eyebrow){margin:10px 0}.city-zip-form{margin-top:16px}}
+
+.city-actions { display:flex; flex-wrap:wrap; gap:10px 20px; justify-content:center; align-items:center; margin-top:18px; }
+.city-actions .city-request-link { margin:0; }
+.city-call { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:46px; color:#235e50; font-size:15px; font-weight:600; text-underline-offset:4px; }
+.city-call span { white-space:nowrap; }
+.patient-landing .two-col > * { min-width:0; }
+@media(max-width:700px) {
+  .city-actions { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
+  .city-actions .city-request-link { justify-content:center; }
+  .city-call { border:1px solid #93afa0; border-radius:12px; flex-wrap:wrap; font-size:14px; text-decoration:none; }
+}

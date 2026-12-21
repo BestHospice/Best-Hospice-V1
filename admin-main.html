@@ -537,26 +537,33 @@
       </div>
 
       <div class="card">
-        <h2>Weekly Funnel</h2>
-        <p class="note">Where people drop off between landing on the site and being admitted. Follows the date range above. &ldquo;Optional Details&rdquo; is the extra-details step after a lead is already captured, so a low number here is expected.</p>
+        <h2>Weekly care requests</h2>
+        <p class="note">Server records for all sources. Accepted means an initial provider notification was queued. Delivery, contact and admission are separate outcomes. Google Ads uses the last recorded traffic source here and may report a different total in Google.</p>
         <div class="table-wrap">
           <table>
-            <thead>
-              <tr>
-                <th>Week of</th>
-                <th>Sessions</th>
-                <th>Pageviews</th>
-                <th>Form Starts</th>
-                <th>Optional Details</th>
-                <th>Leads</th>
-                <th>Admitted</th>
-                <th>Session &rarr; Lead %</th>
-                <th>Admit %</th>
-              </tr>
-            </thead>
+            <thead><tr><th>Week of</th><th>Lead records</th><th>Accepted</th><th>From Google Ads</th><th>Admitted</th><th>Admit %</th></tr></thead>
             <tbody id="funnel-body"></tbody>
           </table>
         </div>
+        <h3>Where families stop</h3>
+        <label for="care-source">Show visits from</label>
+        <select id="care-source"><option value="all">All tracked sources</option><option value="google">Google Ads only</option></select>
+        <p class="note">Each step counts distinct consenting sessions per week. Starts require an edit. “No submit” means a start without a submission that week. Call taps do not confirm calls. Saved requests without a match appear under “No coverage.”</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Week of</th><th>Visits</th><th>Form views</th><th>Starts</th><th>No submit</th><th>Submitted</th><th>Matched</th><th>No coverage</th><th>Duplicates</th><th>Errors</th><th>Call taps</th><th>Optional details</th></tr></thead>
+            <tbody id="care-steps"></tbody>
+          </table>
+        </div>
+        <details>
+          <summary>Google conversion diagnostics</summary>
+          <p class="note">These are browser signals for the visits selected above. A callback means the tag ran. Only Google Ads can confirm attribution. Load errors can include blocked scripts.</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Week of</th><th>Matched</th><th>Tag queued</th><th>Tag callback</th><th>Tag load errors</th></tr></thead>
+            <tbody id="care-tags"></tbody>
+          </table></div>
+        </details>
+        <p class="note">New step and tag counts start December 21, 2026. Earlier weeks have partial data. Browser totals can be lower than server totals because of consent or blocked scripts.</p>
       </div>
 
       <div class="card">
@@ -1373,27 +1380,28 @@
         .join('');
     }
 
-    function renderFunnel(weeks) {
-      const list = Array.isArray(weeks) ? weeks.slice().reverse() : [];
-      if (!list.length) {
-        funnelBody.innerHTML = '<tr><td colspan="9">No funnel data in selected range.</td></tr>';
-        return;
-      }
-      funnelBody.innerHTML = list
-        .map((w) => `
-          <tr>
-            <td>${w.weekStart || '-'}</td>
-            <td>${fmtNum(w.sessions || 0)}</td>
-            <td>${fmtNum(w.pageviews || 0)}</td>
-            <td>${fmtNum(w.formStarts || 0)}</td>
-            <td>${fmtNum(w.formCompletes || 0)}</td>
-            <td>${fmtNum(w.leads || 0)}</td>
-            <td>${fmtNum(w.admits || 0)}</td>
-            <td>${w.sessionToLeadPct || 0}%</td>
-            <td>${w.admitRatePct || 0}%</td>
-          </tr>
-        `)
-        .join('');
+    const careSource = document.getElementById('care-source');
+    let funnelWeeks = [];
+    careSource.addEventListener('change', () => renderFunnel(funnelWeeks));
+
+    function renderFunnel(weeks, empty = 'No data in the selected range.') {
+      funnelWeeks = Array.isArray(weeks) ? weeks : [];
+      const rows = funnelWeeks.slice().reverse();
+      const render = (body, keys, filter) => {
+        body.innerHTML = rows.map(w => {
+          const data = filter && careSource.value === 'google' ? w.google || {} : w;
+          const cells = keys.map(key => {
+            const partial = w.weekStart < '2026-12-21' &&
+              (filter ? careSource.value === 'google' || !['sessions','formSubmits','formCompletes'].includes(key) : false);
+            const value = partial ? 'N/A' : fmtNum(data[key] || 0) + (key === 'admitRatePct' ? '%' : '');
+            return `<td>${value}</td>`;
+          });
+          return `<tr><td>${w.weekStart}</td>${cells.join('')}</tr>`;
+        }).join('') || `<tr><td colspan="${keys.length+1}">${empty}</td></tr>`;
+      };
+      render(funnelBody, ['leads','accepted','paidAccepted','admits','admitRatePct'], false);
+      render(document.getElementById('care-steps'), ['sessions','formViews','formStarts','noSubmit','formSubmits','matched','coverage','duplicates','errors','calls','formCompletes'], true);
+      render(document.getElementById('care-tags'), ['matched','tagged','callbacks','tagErrors'], true);
     }
 
     function renderAdmitRates(rows, root, emptyText, labelKey) {
@@ -1784,7 +1792,7 @@
         renderFunnel(data.weeks || []);
       } catch (err) {
         console.error('Funnel stats load failed', err);
-        funnelBody.innerHTML = '<tr><td colspan="9">Could not load funnel data.</td></tr>';
+        renderFunnel([], 'Could not load funnel data.');
       }
     }
 

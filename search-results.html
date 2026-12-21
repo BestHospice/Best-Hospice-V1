@@ -2,6 +2,14 @@
 <html lang="en">
 <head><meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    // Also support families arriving from a cached copy of the old form.
+    const careRequestParams = (() => {
+      const raw = location.hash.startsWith('#request=') ? location.hash.slice(9) : location.search;
+      if (location.hash || location.search) history.replaceState(null, '', location.pathname);
+      return new URLSearchParams(raw);
+    })();
+  </script>
   <title>Search Results | Best Hospice and Home Health</title>
   <meta name="referrer" content="strict-origin" />
   <meta name="description" content="View matched hospice, palliative, and home care providers in your area and continue to optional detailed questions." />
@@ -14,9 +22,9 @@
     <link rel="stylesheet" href="/styles/main.css" />
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script><script src="/abel-chat.js" defer></script>
   <script src="/cookie-consent.js" defer></script>
-  <script src="/analytics-tracker.js" defer></script>
+  <script src="/analytics-tracker.js?v=2" defer></script>
   <script src="/attribution.js" defer></script>
-  <script src="/marketing-consent-loader.js" defer></script>
+  <script src="/marketing-consent-loader.js?v=2" defer></script>
 <link rel="stylesheet" href="/styles/site-theme.css?v=1">
 </head>
 <body>
@@ -146,7 +154,7 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="/care-contact.js"></script>
-  <script src="search-results.js?v=2"></script>
+  <script src="/care-contact.js?v=2"></script>
+  <script src="search-results.js?v=3" defer></script>
 </body>
 </html>

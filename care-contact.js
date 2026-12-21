@@ -33,6 +33,14 @@ if (typeof module !== 'undefined') {
       if (!phone.form.reportValidity()) {
         event.preventDefault();
         event.stopImmediatePropagation();
+        return;
+      }
+      // Native validation runs first. Keep contact fields out of HTTP URLs.
+      // The results document consumes and clears the fragment before any tags.
+      if (phone.form.getAttribute('action') === 'search-results.html') {
+        const fields = new URLSearchParams(new FormData(phone.form));
+        window.location.assign('search-results.html#request=' + fields.toString());
+        event.preventDefault();
       }
     }, true);
   }

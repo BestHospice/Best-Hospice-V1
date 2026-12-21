@@ -14,7 +14,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const SRC = path.join(ROOT, 'reports', 'cms-normalized.json');
+const SRC = process.env.CMS_NORMALIZED_FILE || path.join(ROOT, 'reports', 'cms-normalized.json');
 const OUT = path.join(ROOT, 'data', 'cms-location-summary.json');
 
 // Places enabled for CMS enrichment, keyed exactly as they appear in the URL.
@@ -25,16 +25,16 @@ const ENABLED = [
   // participating providers, and the best and worst CAHPS density available.
   { key: 'hospice-care/tucson-az',   scope: 'city',  city: 'TUCSON',  state: 'AZ', label: 'Tucson, Arizona' },
   { key: 'hospice-care/phoenix-az',  scope: 'city',  city: 'PHOENIX', state: 'AZ', label: 'Phoenix, Arizona' },
+  ...['Chandler', 'Fountain Hills', 'Glendale', 'Mesa', 'Scottsdale'].map(city => ({
+    key: 'hospice-care/' + city.toLowerCase().replace(/ /g, '-') + '-az',
+    scope: 'city', city: city.toUpperCase(), state: 'AZ', label: city + ', Arizona',
+    // No CMS office in town. Use the local directory address ZIP for reported service.
+    ...(city === 'Fountain Hills' ? { serviceZip: '85268' } : {})
+  })),
   { key: 'hospice-care/salem-or',    scope: 'city',  city: 'SALEM',   state: 'OR', label: 'Salem, Oregon' },
   { key: 'hospice-care/ut',          scope: 'state',                  state: 'UT', label: 'Utah' },
   { key: 'hospice-care/pa',          scope: 'state',                  state: 'PA', label: 'Pennsylvania' },
 
-  // Tranche 2, 2026-08-29. Chosen on impressions plus data density. The
-  // Arizona city pages (scottsdale, fountain-hills, gilbert, payson) are
-  // deliberately left out as a matched control against Tucson and Phoenix:
-  // same state, same measure density, differing only in enrichment. Texas is
-  // also held back - a 1,053-hospice cohort at 17% CAHPS is a data-quality
-  // test, not a test of whether this format works.
   { key: 'hospice-care/nj',          scope: 'state',                  state: 'NJ', label: 'New Jersey' },
   { key: 'hospice-care/md',          scope: 'state',                  state: 'MD', label: 'Maryland' },
   { key: 'hospice-care/tn',          scope: 'state',                  state: 'TN', label: 'Tennessee' },
@@ -56,6 +56,7 @@ function cohort(p) {
   }
   const located = H.filter((h) => h.city === p.city && h.state === p.state);
   const zips = new Set(located.map((h) => h.zip).filter(Boolean));
+  if (p.serviceZip) zips.add(p.serviceZip);
   const seen = new Set(located.map((h) => h.ccn));
   // CMS service-area ZIPs are self-reported, so restrict to in-state; an
   // agency hundreds of miles away must not read as a local option.
@@ -63,10 +64,14 @@ function cohort(p) {
   return { located, all: located.concat(serving) };
 }
 
-const out = { generated: new Date().toISOString(), measurePeriod: data.measurePeriod, places: {} };
+// --arizona-only preserves the period and data on unrelated pages.
+const arizonaOnly = process.argv.includes('--arizona-only');
+const out = arizonaOnly ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : { generated: new Date().toISOString(), measurePeriod: data.measurePeriod, places: {} };
 
 for (const p of ENABLED) {
+  if (arizonaOnly && p.state !== 'AZ') continue;
   const { located, all } = cohort(p);
+  if (!all.length || !data.measurePeriod) throw Error('Incomplete market data for ' + p.key);
   const hci = all.map((h) => h.measures.hciOverall).filter((v) => v != null);
   const vld = all.map((h) => h.measures.visitsLastDays).filter((v) => v != null);
   const rated = all.filter((h) => h.cahps.starRating != null)
@@ -78,6 +83,8 @@ for (const p of ENABLED) {
   const nb = data.benchmarks.national;
 
   out.places[p.key] = {
+    ...(arizonaOnly ? { measurePeriod: data.measurePeriod } : {}),
+    ...(p.serviceZip ? { serviceZip: p.serviceZip } : {}),
     label: p.label,
     state: p.state,
     scope: p.scope,

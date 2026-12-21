@@ -13,7 +13,7 @@ for (const file of ['search.html', 'phoenix.html', 'home-care-landing.html']) {
   assert.match(email, /type="email"/);
   assert.doesNotMatch(email, /\brequired\b/);
   assert.match(html, /<select[^>]*name="timeline"[^>]*required/);
-  assert.match(html, /src="\/care-contact.js"/);
+  assert.match(html, /src="\/care-contact.js(?:\?v=2)?"/);
   assert.doesNotMatch(html, /gtag\(['"]event['"],\s*['"]conversion['"]/);
 }
 for (const phone of ['(205) 555-0100', '2055550100', '+1 205 555 0100', '+44 20 7946 0999']) {
@@ -34,6 +34,7 @@ const calls = [];
 const button = { style: {}, addEventListener(type, fn) { this.retry = fn; } };
 const status = { style: {} };
 const ctx = {
+  window: {},
   currentZip: '96813', currentTimeline: 'Within a week', currentContactEmail: '',
   currentContactPhone: '2055550100', currentGeoLabel: 'Honolulu',
   extractCityFromLabel: label => label, waitlistSubmitBtn: button, waitlistStatusEl: status,

@@ -3,58 +3,59 @@
   "measurePeriod": "01/01/2023 - 12/31/2024",
   "places": {
     "hospice-care/tucson-az": {
+      "measurePeriod": "01/01/2024 - 12/31/2025",
       "label": "Tucson, Arizona",
       "state": "AZ",
       "scope": "city",
-      "cohortSize": 47,
+      "cohortSize": 43,
       "basedHere": 29,
       "routineHomeCareOnly": 1,
-      "levelsReported": 40,
-      "hciLocal": 9.5,
-      "hciCount": 41,
-      "hciState": 8.8,
+      "levelsReported": 36,
+      "hciLocal": 9.3,
+      "hciCount": 36,
+      "hciState": 8.7,
       "hciNational": 8.8,
-      "vldLocal": 62.8,
-      "vldCount": 38,
-      "vldState": 55.7,
-      "vldNational": 48.3,
+      "vldLocal": 69.3,
+      "vldCount": 35,
+      "vldState": 56.8,
+      "vldNational": 50.6,
       "ownership": [
         {
-          "type": "For-Profit",
-          "n": 33
+          "type": "FOR PROFIT",
+          "n": 29
         },
         {
-          "type": "Other",
+          "type": "-",
           "n": 7
         },
         {
-          "type": "Not reported to CMS",
-          "n": 6
+          "type": "OTHER",
+          "n": 4
         },
         {
-          "type": "Non-Profit",
-          "n": 1
+          "type": "NON-PROFIT",
+          "n": 3
         }
       ],
-      "ratedCount": 21,
+      "ratedCount": 20,
       "topRated": [
         {
           "name": "T M C HOSPICE AKA PEPPI'S HOUSE",
           "city": "TUCSON",
           "state": "AZ",
-          "ownership": "Other",
+          "ownership": "OTHER",
           "star": 5,
           "recommend": 93,
-          "hci": 10,
+          "hci": 9,
           "local": true
         },
         {
           "name": "ARIA HOSPICE COMFORT CARE",
           "city": "TUCSON",
           "state": "AZ",
-          "ownership": "Other",
+          "ownership": "OTHER",
           "star": 5,
-          "recommend": 87,
+          "recommend": 89,
           "hci": 10,
           "local": true
         },
@@ -62,7 +63,7 @@
           "name": "AGAPE HOSPICE & PALLIATIVE CARE",
           "city": "TUCSON",
           "state": "AZ",
-          "ownership": "For-Profit",
+          "ownership": "FOR PROFIT",
           "star": 4,
           "recommend": 90,
           "hci": 10,
@@ -72,37 +73,37 @@
           "name": "CATALINA HOSPICE PLLC",
           "city": "TUCSON",
           "state": "AZ",
-          "ownership": "For-Profit",
+          "ownership": "FOR PROFIT",
           "star": 4,
           "recommend": 88,
-          "hci": 10,
+          "hci": 9,
           "local": true
         },
         {
           "name": "HAVEN HOSPICE",
           "city": "TUCSON",
           "state": "AZ",
-          "ownership": "For-Profit",
+          "ownership": "FOR PROFIT",
           "star": 4,
-          "recommend": 83,
-          "hci": 9,
+          "recommend": 84,
+          "hci": 10,
           "local": true
         },
         {
           "name": "BRISTOL HOSPICE - TUCSON",
           "city": "TUCSON",
           "state": "AZ",
-          "ownership": "For-Profit",
+          "ownership": "FOR PROFIT",
           "star": 4,
-          "recommend": 78,
-          "hci": 10,
+          "recommend": 80,
+          "hci": 9,
           "local": true
         },
         {
           "name": "CASA DE LA LUZ HOSPICE",
           "city": "TUCSON",
           "state": "AZ",
-          "ownership": "Other",
+          "ownership": "FOR PROFIT",
           "star": 3,
           "recommend": 87,
           "hci": 10,
@@ -112,55 +113,56 @@
           "name": "DESERT HARMONY HOSPICE OF TUCSON",
           "city": "TUCSON",
           "state": "AZ",
-          "ownership": "For-Profit",
+          "ownership": "FOR PROFIT",
           "star": 3,
-          "recommend": 84,
+          "recommend": 85,
           "hci": 10,
           "local": true
         }
       ]
     },
     "hospice-care/phoenix-az": {
+      "measurePeriod": "01/01/2024 - 12/31/2025",
       "label": "Phoenix, Arizona",
       "state": "AZ",
       "scope": "city",
-      "cohortSize": 156,
-      "basedHere": 81,
-      "routineHomeCareOnly": 14,
-      "levelsReported": 117,
-      "hciLocal": 8.7,
-      "hciCount": 118,
-      "hciState": 8.8,
+      "cohortSize": 140,
+      "basedHere": 75,
+      "routineHomeCareOnly": 13,
+      "levelsReported": 110,
+      "hciLocal": 8.6,
+      "hciCount": 114,
+      "hciState": 8.7,
       "hciNational": 8.8,
-      "vldLocal": 55.2,
+      "vldLocal": 58.5,
       "vldCount": 99,
-      "vldState": 55.7,
-      "vldNational": 48.3,
+      "vldState": 56.8,
+      "vldNational": 50.6,
       "ownership": [
         {
-          "type": "For-Profit",
-          "n": 109
+          "type": "FOR PROFIT",
+          "n": 104
         },
         {
-          "type": "Not reported to CMS",
-          "n": 29
+          "type": "-",
+          "n": 20
         },
         {
-          "type": "Other",
-          "n": 14
+          "type": "OTHER",
+          "n": 12
         },
         {
-          "type": "Non-Profit",
+          "type": "NON-PROFIT",
           "n": 4
         }
       ],
-      "ratedCount": 26,
+      "ratedCount": 27,
       "topRated": [
         {
           "name": "HOSPICE OF THE VALLEY - CENTRAL",
           "city": "PHOENIX",
           "state": "AZ",
-          "ownership": "Other",
+          "ownership": "NON-PROFIT",
           "star": 4,
           "recommend": 93,
           "hci": 10,
@@ -170,19 +172,19 @@
           "name": "DESERT VALLEY HOSPICE LLC",
           "city": "PHOENIX",
           "state": "AZ",
-          "ownership": "For-Profit",
+          "ownership": "FOR PROFIT",
           "star": 4,
-          "recommend": 88,
-          "hci": 9,
+          "recommend": 90,
+          "hci": 10,
           "local": true
         },
         {
           "name": "FAITH HOSPICE",
           "city": "PHOENIX",
           "state": "AZ",
-          "ownership": "For-Profit",
+          "ownership": "FOR PROFIT",
           "star": 4,
-          "recommend": 87,
+          "recommend": 86,
           "hci": 10,
           "local": true
         },
@@ -190,7 +192,7 @@
           "name": "SUMMIT HOSPICE",
           "city": "PHOENIX",
           "state": "AZ",
-          "ownership": "For-Profit",
+          "ownership": "FOR PROFIT",
           "star": 4,
           "recommend": 86,
           "hci": 10,
@@ -200,9 +202,9 @@
           "name": "SUNCREST HOSPICE PHOENIX, LLC",
           "city": "PHOENIX",
           "state": "AZ",
-          "ownership": "For-Profit",
+          "ownership": "FOR PROFIT",
           "star": 4,
-          "recommend": 86,
+          "recommend": 85,
           "hci": 10,
           "local": true
         },
@@ -210,19 +212,19 @@
           "name": "UNITED HOSPICE & PALLIATIVE CARE OF ARIZONA",
           "city": "PHOENIX",
           "state": "AZ",
-          "ownership": "Other",
+          "ownership": "OTHER",
           "star": 4,
           "recommend": 85,
-          "hci": 10,
+          "hci": 7,
           "local": true
         },
         {
           "name": "WINGS OF HOPE HOSPICE AND PALLIATIVE CARE, INC.",
           "city": "PHOENIX",
           "state": "AZ",
-          "ownership": "For-Profit",
+          "ownership": "FOR PROFIT",
           "star": 4,
-          "recommend": 81,
+          "recommend": 78,
           "hci": 10,
           "local": true
         },
@@ -230,9 +232,9 @@
           "name": "AGAVE HOSPICE AND PALLIATIVE CARE",
           "city": "PHOENIX",
           "state": "AZ",
-          "ownership": "For-Profit",
+          "ownership": "FOR PROFIT",
           "star": 3,
-          "recommend": 84,
+          "recommend": 86,
           "hci": 10,
           "local": true
         }
@@ -1168,6 +1170,602 @@
           "star": 1,
           "recommend": 59,
           "hci": 9,
+          "local": false
+        }
+      ]
+    },
+    "hospice-care/chandler-az": {
+      "measurePeriod": "01/01/2024 - 12/31/2025",
+      "label": "Chandler, Arizona",
+      "state": "AZ",
+      "scope": "city",
+      "cohortSize": 86,
+      "basedHere": 7,
+      "routineHomeCareOnly": 7,
+      "levelsReported": 72,
+      "hciLocal": 8.8,
+      "hciCount": 84,
+      "hciState": 8.7,
+      "hciNational": 8.8,
+      "vldLocal": 58.3,
+      "vldCount": 77,
+      "vldState": 56.8,
+      "vldNational": 50.6,
+      "ownership": [
+        {
+          "type": "FOR PROFIT",
+          "n": 69
+        },
+        {
+          "type": "OTHER",
+          "n": 8
+        },
+        {
+          "type": "NON-PROFIT",
+          "n": 5
+        },
+        {
+          "type": "-",
+          "n": 4
+        }
+      ],
+      "ratedCount": 23,
+      "topRated": [
+        {
+          "name": "SCOTTSDALE HOSPICE OF THE VALLEY",
+          "city": "SCOTTSDALE",
+          "state": "AZ",
+          "ownership": "NON-PROFIT",
+          "star": 5,
+          "recommend": 93,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY - CENTRAL",
+          "city": "PHOENIX",
+          "state": "AZ",
+          "ownership": "NON-PROFIT",
+          "star": 4,
+          "recommend": 93,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY EAST",
+          "city": "GILBERT",
+          "state": "AZ",
+          "ownership": "NON-PROFIT",
+          "star": 4,
+          "recommend": 93,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY - WEST (031515)",
+          "city": "PEORIA",
+          "state": "AZ",
+          "ownership": "NON-PROFIT",
+          "star": 4,
+          "recommend": 92,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "NOBLE HOSPICE AND PALLIATIVE CARE",
+          "city": "MESA",
+          "state": "AZ",
+          "ownership": "FOR PROFIT",
+          "star": 4,
+          "recommend": 91,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "DESERT VALLEY HOSPICE LLC",
+          "city": "PHOENIX",
+          "state": "AZ",
+          "ownership": "FOR PROFIT",
+          "star": 4,
+          "recommend": 90,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "FAITH HOSPICE",
+          "city": "PHOENIX",
+          "state": "AZ",
+          "ownership": "FOR PROFIT",
+          "star": 4,
+          "recommend": 86,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "SUMMIT HOSPICE",
+          "city": "PHOENIX",
+          "state": "AZ",
+          "ownership": "FOR PROFIT",
+          "star": 4,
+          "recommend": 86,
+          "hci": 10,
+          "local": false
+        }
+      ]
+    },
+    "hospice-care/fountain-hills-az": {
+      "measurePeriod": "01/01/2024 - 12/31/2025",
+      "serviceZip": "85268",
+      "label": "Fountain Hills, Arizona",
+      "state": "AZ",
+      "scope": "city",
+      "cohortSize": 44,
+      "basedHere": 0,
+      "routineHomeCareOnly": 2,
+      "levelsReported": 41,
+      "hciLocal": 9.2,
+      "hciCount": 43,
+      "hciState": 8.7,
+      "hciNational": 8.8,
+      "vldLocal": 59.2,
+      "vldCount": 42,
+      "vldState": 56.8,
+      "vldNational": 50.6,
+      "ownership": [
+        {
+          "type": "FOR PROFIT",
+          "n": 33
+        },
+        {
+          "type": "NON-PROFIT",
+          "n": 4
+        },
+        {
+          "type": "OTHER",
+          "n": 4
+        },
+        {
+          "type": "-",
+          "n": 3
+        }
+      ],
+      "ratedCount": 17,
+      "topRated": [
+        {
+          "name": "SCOTTSDALE HOSPICE OF THE VALLEY",
+          "city": "SCOTTSDALE",
+          "state": "AZ",
+          "ownership": "NON-PROFIT",
+          "star": 5,
+          "recommend": 93,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY - CENTRAL",
+          "city": "PHOENIX",
+          "state": "AZ",
+          "ownership": "NON-PROFIT",
+          "star": 4,
+          "recommend": 93,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY EAST",
+          "city": "GILBERT",
+          "state": "AZ",
+          "ownership": "NON-PROFIT",
+          "star": 4,
+          "recommend": 93,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY - WEST (031515)",
+          "city": "PEORIA",
+          "state": "AZ",
+          "ownership": "NON-PROFIT",
+          "star": 4,
+          "recommend": 92,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "NOBLE HOSPICE AND PALLIATIVE CARE",
+          "city": "MESA",
+          "state": "AZ",
+          "ownership": "FOR PROFIT",
+          "star": 4,
+          "recommend": 91,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "FAITH HOSPICE",
+          "city": "PHOENIX",
+          "state": "AZ",
+          "ownership": "FOR PROFIT",
+          "star": 4,
+          "recommend": 86,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "AEGIS HOSPICE, INC.",
+          "city": "MESA",
+          "state": "AZ",
+          "ownership": "FOR PROFIT",
+          "star": 4,
+          "recommend": 85,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "SUNCREST HOSPICE PHOENIX, LLC",
+          "city": "PHOENIX",
+          "state": "AZ",
+          "ownership": "FOR PROFIT",
+          "star": 4,
+          "recommend": 85,
+          "hci": 10,
+          "local": false
+        }
+      ]
+    },
+    "hospice-care/glendale-az": {
+      "measurePeriod": "01/01/2024 - 12/31/2025",
+      "label": "Glendale, Arizona",
+      "state": "AZ",
+      "scope": "city",
+      "cohortSize": 97,
+      "basedHere": 10,
+      "routineHomeCareOnly": 6,
+      "levelsReported": 78,
+      "hciLocal": 8.8,
+      "hciCount": 95,
+      "hciState": 8.7,
+      "hciNational": 8.8,
+      "vldLocal": 58.3,
+      "vldCount": 86,
+      "vldState": 56.8,
+      "vldNational": 50.6,
+      "ownership": [
+        {
+          "type": "FOR PROFIT",
+          "n": 76
+        },
+        {
+          "type": "OTHER",
+          "n": 10
+        },
+        {
+          "type": "-",
+          "n": 6
+        },
+        {
+          "type": "NON-PROFIT",
+          "n": 5
+        }
+      ],
+      "ratedCount": 24,
+      "topRated": [
+        {
+          "name": "SCOTTSDALE HOSPICE OF THE VALLEY",
+          "city": "SCOTTSDALE",
+          "state": "AZ",
+          "ownership": "NON-PROFIT",
+          "star": 5,
+          "recommend": 93,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY - CENTRAL",
+          "city": "PHOENIX",
+          "state": "AZ",
+          "ownership": "NON-PROFIT",
+          "star": 4,
+          "recommend": 93,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY EAST",
+          "city": "GILBERT",
+          "state": "AZ",
+          "ownership": "NON-PROFIT",
+          "star": 4,
+          "recommend": 93,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY - WEST (031515)",
+          "city": "PEORIA",
+          "state": "AZ",
+          "ownership": "NON-PROFIT",
+          "star": 4,
+          "recommend": 92,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "NOBLE HOSPICE AND PALLIATIVE CARE",
+          "city": "MESA",
+          "state": "AZ",
+          "ownership": "FOR PROFIT",
+          "star": 4,
+          "recommend": 91,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "DESERT VALLEY HOSPICE LLC",
+          "city": "PHOENIX",
+          "state": "AZ",
+          "ownership": "FOR PROFIT",
+          "star": 4,
+          "recommend": 90,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "HOSPICE COMPASSUS-CASA GRANDE",
+          "city": "CASA GRANDE",
+          "state": "AZ",
+          "ownership": "FOR PROFIT",
+          "star": 4,
+          "recommend": 87,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "FAITH HOSPICE",
+          "city": "PHOENIX",
+          "state": "AZ",
+          "ownership": "FOR PROFIT",
+          "star": 4,
+          "recommend": 86,
+          "hci": 10,
+          "local": false
+        }
+      ]
+    },
+    "hospice-care/mesa-az": {
+      "measurePeriod": "01/01/2024 - 12/31/2025",
+      "label": "Mesa, Arizona",
+      "state": "AZ",
+      "scope": "city",
+      "cohortSize": 109,
+      "basedHere": 21,
+      "routineHomeCareOnly": 10,
+      "levelsReported": 84,
+      "hciLocal": 8.7,
+      "hciCount": 103,
+      "hciState": 8.7,
+      "hciNational": 8.8,
+      "vldLocal": 58.3,
+      "vldCount": 91,
+      "vldState": 56.8,
+      "vldNational": 50.6,
+      "ownership": [
+        {
+          "type": "FOR PROFIT",
+          "n": 86
+        },
+        {
+          "type": "-",
+          "n": 11
+        },
+        {
+          "type": "OTHER",
+          "n": 7
+        },
+        {
+          "type": "NON-PROFIT",
+          "n": 5
+        }
+      ],
+      "ratedCount": 25,
+      "topRated": [
+        {
+          "name": "NOBLE HOSPICE AND PALLIATIVE CARE",
+          "city": "MESA",
+          "state": "AZ",
+          "ownership": "FOR PROFIT",
+          "star": 4,
+          "recommend": 91,
+          "hci": 10,
+          "local": true
+        },
+        {
+          "name": "ANTHEM HOSPICE CARE",
+          "city": "MESA",
+          "state": "AZ",
+          "ownership": "FOR PROFIT",
+          "star": 4,
+          "recommend": 86,
+          "hci": 10,
+          "local": true
+        },
+        {
+          "name": "AEGIS HOSPICE, INC.",
+          "city": "MESA",
+          "state": "AZ",
+          "ownership": "FOR PROFIT",
+          "star": 4,
+          "recommend": 85,
+          "hci": 10,
+          "local": true
+        },
+        {
+          "name": "HOSPICE AT HOME OF ARIZONA, LLC",
+          "city": "MESA",
+          "state": "AZ",
+          "ownership": "FOR PROFIT",
+          "star": 4,
+          "recommend": 85,
+          "hci": 9,
+          "local": true
+        },
+        {
+          "name": "SCOTTSDALE HOSPICE OF THE VALLEY",
+          "city": "SCOTTSDALE",
+          "state": "AZ",
+          "ownership": "NON-PROFIT",
+          "star": 5,
+          "recommend": 93,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY - CENTRAL",
+          "city": "PHOENIX",
+          "state": "AZ",
+          "ownership": "NON-PROFIT",
+          "star": 4,
+          "recommend": 93,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY EAST",
+          "city": "GILBERT",
+          "state": "AZ",
+          "ownership": "NON-PROFIT",
+          "star": 4,
+          "recommend": 93,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY - WEST (031515)",
+          "city": "PEORIA",
+          "state": "AZ",
+          "ownership": "NON-PROFIT",
+          "star": 4,
+          "recommend": 92,
+          "hci": 10,
+          "local": false
+        }
+      ]
+    },
+    "hospice-care/scottsdale-az": {
+      "measurePeriod": "01/01/2024 - 12/31/2025",
+      "label": "Scottsdale, Arizona",
+      "state": "AZ",
+      "scope": "city",
+      "cohortSize": 92,
+      "basedHere": 15,
+      "routineHomeCareOnly": 7,
+      "levelsReported": 75,
+      "hciLocal": 8.8,
+      "hciCount": 90,
+      "hciState": 8.7,
+      "hciNational": 8.8,
+      "vldLocal": 59.6,
+      "vldCount": 81,
+      "vldState": 56.8,
+      "vldNational": 50.6,
+      "ownership": [
+        {
+          "type": "FOR PROFIT",
+          "n": 72
+        },
+        {
+          "type": "OTHER",
+          "n": 8
+        },
+        {
+          "type": "-",
+          "n": 7
+        },
+        {
+          "type": "NON-PROFIT",
+          "n": 5
+        }
+      ],
+      "ratedCount": 25,
+      "topRated": [
+        {
+          "name": "SCOTTSDALE HOSPICE OF THE VALLEY",
+          "city": "SCOTTSDALE",
+          "state": "AZ",
+          "ownership": "NON-PROFIT",
+          "star": 5,
+          "recommend": 93,
+          "hci": 10,
+          "local": true
+        },
+        {
+          "name": "INFINITY HOSPICE CARE, LLC",
+          "city": "SCOTTSDALE",
+          "state": "AZ",
+          "ownership": "FOR PROFIT",
+          "star": 3,
+          "recommend": 84,
+          "hci": 10,
+          "local": true
+        },
+        {
+          "name": "SAGE HOSPICE AND PALLIATIVE CARE",
+          "city": "SCOTTSDALE",
+          "state": "AZ",
+          "ownership": "FOR PROFIT",
+          "star": 3,
+          "recommend": 82,
+          "hci": 10,
+          "local": true
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY - CENTRAL",
+          "city": "PHOENIX",
+          "state": "AZ",
+          "ownership": "NON-PROFIT",
+          "star": 4,
+          "recommend": 93,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY EAST",
+          "city": "GILBERT",
+          "state": "AZ",
+          "ownership": "NON-PROFIT",
+          "star": 4,
+          "recommend": 93,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY - WEST (031515)",
+          "city": "PEORIA",
+          "state": "AZ",
+          "ownership": "NON-PROFIT",
+          "star": 4,
+          "recommend": 92,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "NOBLE HOSPICE AND PALLIATIVE CARE",
+          "city": "MESA",
+          "state": "AZ",
+          "ownership": "FOR PROFIT",
+          "star": 4,
+          "recommend": 91,
+          "hci": 10,
+          "local": false
+        },
+        {
+          "name": "DESERT VALLEY HOSPICE LLC",
+          "city": "PHOENIX",
+          "state": "AZ",
+          "ownership": "FOR PROFIT",
+          "star": 4,
+          "recommend": 90,
+          "hci": 10,
           "local": false
         }
       ]

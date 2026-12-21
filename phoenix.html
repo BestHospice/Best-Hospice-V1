@@ -7,11 +7,11 @@
   <link rel="canonical" href="https://www.besthospice.com/phoenix" />
   <link rel="stylesheet" href="styles-modern.css?v=1" />
   <link rel="stylesheet" href="/styles/main.css" />
-  <script src="/care-contact.js" defer></script>
+  <script src="/care-contact.js?v=2" defer></script>
   <script src="/cookie-consent.js" defer></script>
-  <script src="/analytics-tracker.js" defer></script>
+  <script src="/analytics-tracker.js?v=2" defer></script>
   <script src="/attribution.js" defer></script>
-  <script src="/marketing-consent-loader.js" defer></script>
+  <script src="/marketing-consent-loader.js?v=2" defer></script>
 <link rel="stylesheet" href="/styles/site-theme.css?v=1">
 </head>
 <body>
@@ -21,6 +21,7 @@
       <h1 style="margin:0 0 10px; font-size:38px; line-height:1.1; text-align:center;">Need hospice or home care now?</h1>
       <p class="tagline" style="margin:0 0 18px; font-size:18px; text-align:center;">We connect families with partner providers - compassionately and at no cost.</p>
 
+      <p style="text-align:center"><a href="tel:+12057391592" style="display:inline-flex;align-items:center;min-height:44px" data-care-call>Call Best Hospice at (205) 739-1592</a></p>
       <form id="phoenix-lead-form" class="search" action="search-results.html" method="get" style="margin:0 auto; max-width:640px; padding:16px; border:1px solid var(--border); border-radius:14px; background:#f8fbff;">
         <p class="eyebrow" style="margin:0 0 8px;">Start here</p>
         <label for="contactName" class="label">Your name</label>
@@ -82,27 +83,6 @@
   </div>
 
   <script>
-    (() => {
-      const form = document.getElementById('phoenix-lead-form');
-      const sessionInput = document.getElementById('sessionId');
-      if (sessionInput && typeof window.getBhhhSessionId === 'function') {
-        sessionInput.value = window.getBhhhSessionId();
-      }
-      if (!form) return;
-
-      form.addEventListener('submit', () => {
-        // Let native browser validation run first.
-        if (!form.checkValidity()) return;
-        if (typeof window.trackBhhhEvent === 'function') {
-          const timeline = document.getElementById('timeline')?.value || '';
-          window.trackBhhhEvent('form_submit_initial', {
-            eventValue: 'phoenix_form_submit',
-            metadata: { timeline }
-          });
-        }
-      });
-    })();
-
     (async () => {
       try {
         const res = await fetch('/api/providers');

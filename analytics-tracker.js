@@ -28,6 +28,7 @@
   }
 
   function getSessionId() {
+    if (!started) return '';
     let id = sessionStorage.getItem(SESSION_KEY);
     if (!id) {
       id = uid();
@@ -62,20 +63,25 @@
     setAnalyticsExcluded(Boolean(enabled));
   };
 
+  // A missing storage permission, blocked script or beacon must never stop care.
   function postEvent(payload, useBeacon = false) {
+    if (!started || window.bhhhConsentGranted === false) return;
+    try { sendEvent(payload, useBeacon); } catch (_) {}
+  }
+
+  function sendEvent(payload, useBeacon) {
     if (isAnalyticsExcluded()) return;
     const body = JSON.stringify({
       viewerId: getViewerId(),
       sessionId: getSessionId(),
       path: location.pathname,
-      referrer: document.referrer || '',
+      referrer: document.referrer ? new URL(document.referrer).origin : '',
       ...payload
     });
 
     if (useBeacon && navigator.sendBeacon) {
       const blob = new Blob([body], { type: 'application/json' });
-      navigator.sendBeacon(EVENT_URL, blob);
-      return;
+      if (navigator.sendBeacon(EVENT_URL, blob)) return;
     }
 
     fetch(EVENT_URL, {
@@ -96,6 +102,10 @@
   function onClick(event) {
     const node = event.target?.closest?.('a,button');
     if (!node) return;
+    if (node.matches('a[data-care-call]')) {
+      postEvent({ eventType: 'care_call_tap' }, true);
+      return;
+    }
     const text = (node.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 80);
     postEvent({ eventType: 'click', eventValue: text || node.tagName.toLowerCase() });
   }
@@ -123,7 +133,28 @@
     if (isAnalyticsExcluded()) return;
     started = true;
 
+    const params = new URLSearchParams(location.search);
+    const googleAd = ['gclid','gbraid','wbraid'].some(k => params.get(k)) ||
+      (params.get('utm_source') === 'google' && params.get('utm_medium') === 'cpc');
     postEvent({ eventType: 'page_view', eventValue: document.title.slice(0, 120) });
+    if (googleAd) postEvent({ eventType: 'google_ad_arrival' });
+
+    const form = document.querySelector('form[action="search-results.html"]');
+    if (form) {
+      postEvent({ eventType: 'care_form_view' });
+      let entered = false;
+      const start = () => {
+        if (entered) return;
+        entered = true;
+        postEvent({ eventType: 'care_form_start' }, true);
+      };
+      form.addEventListener('input', start);
+      form.addEventListener('change', start);
+      form.addEventListener('submit', () => {
+        start();
+        postEvent({ eventType: 'form_submit_initial', eventValue: form.id }, true);
+      });
+    }
 
     document.addEventListener('click', onClick, { passive: true });
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -138,7 +169,8 @@
     };
   }
 
-  const consent = localStorage.getItem('bhhh_cookie_consent_v1');
+  let consent;
+  try { consent = localStorage.getItem('bhhh_cookie_consent_v1'); } catch (_) {}
   if ((consent === 'granted' || window.bhhhConsentGranted === true) && !isAnalyticsExcluded()) {
     startTracking();
     postEvent({ eventType: 'consent_granted', eventValue: 'stored' });
@@ -147,11 +179,9 @@
   window.addEventListener('bhhh:consent', (e) => {
     const state = e?.detail?.state;
     if (state === 'granted' && !isAnalyticsExcluded()) {
-      postEvent({ eventType: 'consent_granted', eventValue: 'banner' });
       startTracking();
+      postEvent({ eventType: 'consent_granted', eventValue: 'banner' });
     }
-    if (state === 'denied' && !isAnalyticsExcluded()) {
-      postEvent({ eventType: 'consent_declined', eventValue: 'banner' });
-    }
+
   });
 })();

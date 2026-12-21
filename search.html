@@ -11,11 +11,11 @@
   <link rel="stylesheet" href="styles-modern.css" />    <link rel="stylesheet" href="/styles/main.css" />
 
 <script src="/abel-chat.js" defer></script>
-  <script src="/care-contact.js" defer></script>
+  <script src="/care-contact.js?v=2" defer></script>
   <script src="/cookie-consent.js" defer></script>
-  <script src="/analytics-tracker.js" defer></script>
+  <script src="/analytics-tracker.js?v=2" defer></script>
   <script src="/attribution.js" defer></script>
-  <script src="/marketing-consent-loader.js" defer></script>
+  <script src="/marketing-consent-loader.js?v=2" defer></script>
   <script type="application/ld+json">
   [
     {
@@ -94,6 +94,7 @@ body.search-page #search-form .consent-label { display:flex; align-items:flex-st
 body.search-page #search-form .consent-checkbox { flex-shrink:0; width:18px; height:18px; margin:2px 0 0; }
 body.search-page #search-form button { width:100%; display:flex; justify-content:space-between; padding:15px; font-size:16px; }
 body.search-page #search-form .hint { font-size:12px; line-height:1.5; margin:12px 0 0; }
+body.search-page [data-care-call] { display:inline-flex; align-items:center; min-height:44px; font-size:15px; font-weight:600; color:#235e50; text-underline-offset:4px; }
 body.search-page .care-trust { text-align:center; font-size:12px; margin:0; }
 @media(max-width:360px){body.search-page .care-row{grid-template-columns:1fr;}}
 </style>
@@ -118,6 +119,7 @@ body.search-page .care-trust { text-align:center; font-size:12px; margin:0; }
         <div class="hero-text">
           <h1>Find care close to home.</h1>
           <p class="hero-line">Tell us where hospice, palliative, or home care is needed. We’ll check for nearby partner providers who can contact you.</p>
+          <a href="tel:+12057391592" data-care-call>Call Best Hospice at (205) 739-1592</a>
         </div>
         <form id="search-form" class="search" action="search-results.html" method="get">
           <div class="care-row">
@@ -205,25 +207,10 @@ body.search-page .care-trust { text-align:center; font-size:12px; margin:0; }
   </div>
   <script>
     (() => {
-      const form = document.getElementById('search-form');
       // ZIP handoff only: never submit, grant consent, or select providers here.
       const incomingZip = new URLSearchParams(window.location.search).get('zip') || '';
       const zipInput = document.getElementById('zip');
       if (zipInput && /^[0-9]{5}$/.test(incomingZip)) zipInput.value = incomingZip;
-      const sessionInput = document.getElementById('session-id');
-      if (sessionInput && typeof window.getBhhhSessionId === 'function') {
-        sessionInput.value = window.getBhhhSessionId();
-      }
-      if (!form) return;
-      form.addEventListener('submit', () => {
-        const timeline = document.getElementById('timeline')?.value || '';
-        if (typeof window.trackBhhhEvent === 'function') {
-          window.trackBhhhEvent('form_submit_initial', {
-            eventValue: 'search_form_submit',
-            metadata: { timeline }
-          });
-        }
-      });
     })();
   </script>
 </body>

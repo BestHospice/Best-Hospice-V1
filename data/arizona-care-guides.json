@@ -1,0 +1,72 @@
+{
+  "tucson-az": {
+    "title": "Hospice Care in Tucson, AZ | Compare Local Hospice Services",
+    "intro": "Planning a move from a Tucson hospital to home? Ask the discharge team to confirm who will meet you at home, when equipment will arrive and which number to call overnight.",
+    "resource": "Pima Council on Aging",
+    "url": "https://pcoa.org/ways-we-help/",
+    "help": "offers Medicare counseling and can connect Pima County caregivers with help at home.",
+    "question": "Can I arrange hospice in Tucson while I live out of town?",
+    "answer": "Start with the Tucson address where care will take place. Ask which local team would visit, who can join the first meeting by phone and how the patient can authorize updates to relatives.",
+    "related": ["phoenix-az"]
+  },
+  "phoenix-az": {
+    "title": "Hospice Care at Home in Phoenix, AZ | Find Local Providers",
+    "intro": "A Phoenix office may cover only part of the Valley. Give the hospice the care ZIP and nearest cross streets, then ask which team travels to that neighborhood for routine visits and urgent calls.",
+    "resource": "The City of Phoenix",
+    "url": "https://www.phoenix.gov/administration/departments/humanservices/programs-services/seniors-older-adults.html",
+    "help": "lists senior centers, activities and transportation options for eligible residents.",
+    "question": "Does a Phoenix hospice provide a nurse at home around the clock?",
+    "answer": "Ask about scheduled home visits and after-hours help separately. Before choosing a team, find out who answers calls at night, when a nurse can come out and what day-to-day help family or other caregivers will need to arrange.",
+    "related": ["glendale-az","scottsdale-az","chandler-az","mesa-az"]
+  },
+  "chandler-az": {
+    "title": "Hospice Care in Chandler, AZ | Home and Facility Visits",
+    "intro": "If your family is planning a discharge to Chandler, ask the hospital and hospice to agree on a handoff time. Confirm who will deliver supplies, who will meet the patient and what to do if the discharge time changes.",
+    "resource": "Chandler’s caregiver resource guide",
+    "url": "https://www.chandleraz.gov/explore/connection-and-impact/for-our-city-chandler/community-resource-guide/older-adults-veterans-and-caregiving",
+    "help": "lists respite care, caregiver groups, transportation and benefits assistance for older adults and veterans.",
+    "question": "Can a hospice based in Mesa visit a family in Chandler?",
+    "answer": "It depends on the address and the team’s current capacity. Ask the agency to confirm coverage for the Chandler ZIP, the earliest assessment time and which office handles evening visits.",
+    "related": ["mesa-az","phoenix-az"]
+  },
+  "mesa-az": {
+    "title": "Hospice Care in Mesa, AZ | Compare East Valley Providers",
+    "intro": "When comparing East Valley teams, use the ZIP of the Mesa home or care community. Ask each team how it schedules visits across its service area and whether the same nurse usually returns.",
+    "resource": "Mesa’s community resource directory",
+    "url": "https://www.mesaaz.gov/Resident-Resources/Housing/Human-Services/Community-Resources",
+    "help": "includes the Mesa Resource Line and the Area Agency on Aging Senior Help Line for families looking for additional support.",
+    "question": "What should I ask a hospice visiting a Mesa memory care community?",
+    "answer": "Ask the community and hospice to explain how they share updates, who calls the family after a change and which services remain on the community’s bill. Confirm that the hospice can visit that specific building.",
+    "related": ["chandler-az","scottsdale-az"]
+  },
+  "glendale-az": {
+    "title": "Hospice Care in Glendale, AZ | West Valley Home Visits",
+    "intro": "For a West Valley family sharing care across households, confirm the Glendale address where visits will happen. Ask how to update the team if the patient moves and whether a different office would take over.",
+    "resource": "Valley Metro’s local transportation directory",
+    "url": "https://www.valleymetro.org/accessibility/ada-paratransit/other-service-options",
+    "help": "lists Glendale Dial-a-Ride. Check eligibility and trip arrangements directly for non-emergency travel.",
+    "question": "How do I compare a Glendale team with one based in Phoenix?",
+    "answer": "Give both teams the same Glendale ZIP. Ask when someone can visit, which staff are based nearby and how a weekend call would be handled. Compare those answers alongside the published quality measures.",
+    "related": ["phoenix-az","scottsdale-az"]
+  },
+  "scottsdale-az": {
+    "title": "Hospice Care in Scottsdale, AZ | Home and Assisted Living",
+    "intro": "If care will take place in a Scottsdale assisted living community, ask the community and hospice to review their responsibilities together. Get a written breakdown of housing, personal care and hospice charges before enrolling.",
+    "resource": "Scottsdale senior social services",
+    "url": "https://www.scottsdaleaz.gov/seniors/services/social-services",
+    "help": "offers appointments through Granite Reef and Via Linda senior centers. The city directs families to a center based on which side of Indian Bend Road they live on.",
+    "question": "What should a North Scottsdale family ask about after-hours visits?",
+    "answer": "Ask who covers the care address overnight, where the visiting team is based and how a facility or family caregiver can reach a nurse. Confirm the plan for weekends before the first visit.",
+    "related": ["fountain-hills-az","phoenix-az","mesa-az"]
+  },
+  "fountain-hills-az": {
+    "title": "Hospice Care in Fountain Hills, AZ | Find Care in 85268",
+    "intro": "For care in ZIP 85268, ask teams based in nearby communities how often they visit Fountain Hills. Confirm how they arrange equipment delivery and who can travel to the home if plans change after hours.",
+    "resource": "The Fountain Hills Community Center",
+    "url": "https://www.fountainhillsaz.gov/190/Home-Delivered-Meals",
+    "help": "coordinates a home-delivered meal program. Contact the center for current fees, enrollment and delivery arrangements.",
+    "question": "Why do the Medicare comparisons for Fountain Hills include other cities?",
+    "answer": "The comparison uses agencies that reported serving ZIP 85268, even when their main office is elsewhere. Call the agency to confirm it can take a new request at the care address today.",
+    "related": ["scottsdale-az","mesa-az"]
+  }
+}

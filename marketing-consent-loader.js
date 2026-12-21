@@ -8,7 +8,21 @@
     catch (_) { return window.bhhhConsentGranted === true; }
   }
   function safePageLocation() {
-    return window.location.origin + window.location.pathname;
+    const page = window.location.origin + window.location.pathname;
+    // Preserve Google auto-tagging on the landing page only. Never copy the
+    // whole query string, care form answers, or an old click from storage.
+    if (window.location.pathname === '/search-results.html' || !window.location.search) return page;
+    const params = new URLSearchParams(window.location.search);
+    const ids = new URLSearchParams();
+    for (const key of ['gclid', 'wbraid', 'gbraid']) {
+      const value = params.get(key);
+      if (value && /^[a-zA-Z0-9_-]{1,255}$/.test(value)) ids.set(key, value);
+    }
+    return ids.toString() ? page + '?' + ids : page;
+  }
+
+  function diagnostic(name) {
+    try { if (hasConsent()) window.trackBhhhEvent?.(name); } catch (_) {}
   }
 
   // Count only a server-accepted initial request with at least one queued provider.
@@ -23,7 +37,10 @@
     if (!window.crypto?.randomUUID) return false;
     const transactionId = window.crypto.randomUUID();
     loadGoogleAdsTag();
+    diagnostic('ads_tag_queued');
     window.gtag('event', 'conversion', {
+      // This callback only confirms local tag processing, never attribution.
+      event_callback: () => diagnostic('ads_tag_callback'),
       send_to: 'AW-17909571702/k0CaCO6QvscdEPbA-dtC',
       transaction_id: transactionId,
       page_location: safePageLocation(),
@@ -44,6 +61,7 @@
     const script = document.createElement('script');
     script.async = true;
     script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GOOGLE_ADS_ID)}`;
+    script.onerror = () => diagnostic('ads_tag_error');
     document.head.appendChild(script);
 
     window.gtag('js', new Date());

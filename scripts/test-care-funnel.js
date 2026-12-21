@@ -1,0 +1,84 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const read = file => fs.readFileSync(file, 'utf8');
+const server = read('server.js');
+const form = {};
+const events = [];
+const handlers = {};
+const storage = new Map();
+const store = { getItem:key=>storage.get(key), setItem:(key,value)=>storage.set(key,value) };
+store.setItem('bhhh_cookie_consent_v1', 'granted');
+const location = {origin:'https://www.besthospice.com',pathname:'/search.html',search:'?gclid=sample_123&zip=85268&contactEmail=hidden%40example.com'};
+const calls = [];
+const window = {location,crypto:require('node:crypto').webcrypto,addEventListener(){},gtag:(...args)=>calls.push(args),fbq(){}};
+const document = { title:'Find care',referrer:'',addEventListener:(event,fn)=>handlers[event]=fn,
+  querySelector:()=>({id:'search-form',addEventListener:(event,fn)=>form[event]=fn}),
+  createElement:()=>({}),head:{appendChild(){}} };
+const context = {window,location,document,crypto:window.crypto,URL,URLSearchParams,localStorage:store,sessionStorage:store,
+  navigator:{},fetch:(url,opts)=>{events.push(JSON.parse(opts.body));return Promise.resolve();}};
+vm.runInNewContext(read('analytics-tracker.js'),context);
+vm.runInNewContext(read('marketing-consent-loader.js'),context);
+const config = calls.find(x=>x[0]==='config')[2];
+assert.equal(config.page_location,'https://www.besthospice.com/search.html?gclid=sample_123');
+form.input();form.change();form.submit();
+handlers.click({target:{closest:()=>({matches:()=>true})}});
+const accepted={ok:true,mode:'initial',notified:2,leadId:'synthetic-lead',queued:true};
+assert.ok(window.trackBhhhAcceptedRequest(accepted));
+calls.find(x=>x[0]==='event')[2].event_callback();
+assert.equal(window.trackBhhhAcceptedRequest(accepted),false);
+for(const name of ['google_ad_arrival','care_form_view','care_form_start','form_submit_initial','care_call_tap','ads_tag_queued','ads_tag_callback']){
+  assert.equal(events.filter(x=>x.eventType===name).length,1,name);
+  assert.ok(server.includes("'"+name+"'"));
+}
+assert.doesNotMatch(JSON.stringify(events),/sample_123|85268|hidden|synthetic-lead/);
+assert.equal(calls.filter(x=>x[1]==='conversion').length,1);
+const html=read('search-results.html');
+const bootstrap=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+for(const hash of [true,false]){
+  const fields='contactPhone=%2B1+205+555+0100&contactEmail=&zip=85268&timeline=This+week';
+  let replaced;
+  const d={location:{hash:hash?'#request='+fields:'',search:hash?'':'?'+fields,pathname:'/search-results.html'},URLSearchParams,
+    history:{replaceState:(a,b,path)=>{replaced=path;}}};
+  const p=vm.runInNewContext(bootstrap+'; careRequestParams',d);
+  assert.equal(p.get('contactPhone'),'+1 205 555 0100');
+  assert.equal(p.get('zip'),'85268');
+  assert.equal(replaced,'/search-results.html');
+}
+console.log('PASS: visit, form, call, consented click ID, conversion diagnostics and private results handoff');
+
+async function checkDatabase() {
+  const url = process.env.TEST_DATABASE_URL;
+  if (!url) return;
+  const u = new URL(url);
+  assert.equal(u.hostname, '127.0.0.1');
+  assert.equal(u.pathname, '/bh_referral_flow_test_20261208');
+  const {PrismaClient} = require('@prisma/client');
+  const prisma=new PrismaClient({datasources:{db:{url}}});
+  try {
+    await prisma.$transaction(async tx=>{
+      const ts=new Date('2026-12-22T14:00:00Z');
+      const noop=async()=>{};
+      let route;
+      const start=server.indexOf("app.get('/api/admin/funnel-stats'");
+      vm.runInNewContext(server.slice(start,server.indexOf('\n});',start)+4),{
+        app:{get:(_,fn)=>route=fn},hasAdminAccess:()=>true,prisma:tx,console,
+        ensureWebsiteEventsTable:noop,ensureLeadAdminStatusColumns:noop,ensureLeadAttributionColumns:noop
+      });
+      for (const [id,names] of [['ad',['google_ad_arrival','care_form_view','care_form_start','care_form_start','form_submit_initial','care_matched','ads_tag_queued','ads_tag_callback']],['organic',['care_form_start','care_call_tap']]]) {
+        for(const eventType of names)await tx.websiteEvent.create({data:{id:require('node:crypto').randomUUID(),viewerId:id,sessionId:id,eventType,path:'/search.html',createdAt:ts}});
+      }
+      const lead=await tx.lead.create({data:{zip:'85268',submittedBy:'Self',lastChannel:'google_paid',createdAt:ts}});
+      for (const providerId of ['one','two']) await tx.notificationJob.create({data:{leadId:lead.id,providerId,runAt:ts,payload:{notificationType:'initial'}}});
+      let result;
+      await route({query:{from:'2026-12-22',to:'2026-12-22'}},{json:r=>{result=r},status:()=>{throw Error('Route failed')}});
+      const week=result.weeks[0];
+      assert.equal(week.formStarts,2);assert.equal(week.formSubmits,1);assert.equal(week.noSubmit,1);
+      assert.equal(week.accepted,1);assert.equal(week.paidAccepted,1);assert.equal(week.google.sessions,1);
+      assert.equal(week.google.noSubmit,0);assert.equal(week.google.callbacks,1);assert.equal(week.google.calls,0);
+      console.log('PASS: PostgreSQL weekly session counts, source separation and one request for two provider jobs');
+      throw new Error('ROLLBACK_SYNTHETIC');
+    }).catch(err=>{if(err.message!=='ROLLBACK_SYNTHETIC')throw err;});
+  } finally {await prisma.$disconnect();}
+}
+checkDatabase().catch(e=>{console.error(e);process.exitCode=1;});

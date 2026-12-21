@@ -303,7 +303,7 @@ function revealFinalScreen() {
   noProvidersCard?.classList.add('hidden');
   mapSection.classList.remove('hidden');
   leadConfirmation.textContent =
-    "You're all set! The providers below have been notified and are ready to help. Expect to hear from them soon. Browse their profiles below to learn more about who will be reaching out.";
+    "Your request has been received. We’re sending it to matched providers. You can review the local listings below while you wait.";
   leadConfirmation.classList.remove('hidden');
   if (notifyMini.textContent.trim()) notifyMini.classList.remove('hidden');
   refreshMapLayout();
@@ -316,13 +316,13 @@ function showResultsWithOptionalPrompt() {
   mapSection.classList.remove('hidden');
   optionalCard?.classList.remove('hidden');
   leadConfirmation.textContent =
-    "You're all set! The providers below have been notified and are ready to help. Expect to hear from them soon. Browse their profiles below to learn more about who will be reaching out.";
+    "Your request has been received. We’re sending it to matched providers. You can review the local listings below while you wait.";
   leadConfirmation.classList.remove('hidden');
   if (notifyMini.textContent.trim()) notifyMini.classList.remove('hidden');
   if (typeof window.trackBhhhEvent === 'function') {
     window.trackBhhhEvent('search_results_loaded', {
       eventValue: 'results_with_optional_prompt',
-      metadata: { providers: currentNearbyProviders.length, zip: currentZip }
+      metadata: { providers: currentNearbyProviders.length }
     });
   }
   refreshMapLayout();
@@ -338,8 +338,7 @@ function showNoProvidersState(cityName) {
   noProvidersCard?.classList.remove('hidden');
   if (typeof window.trackBhhhEvent === 'function') {
     window.trackBhhhEvent('search_results_loaded', {
-      eventValue: 'no_providers',
-      metadata: { city: cityName || 'unknown', zip: currentZip }
+      eventValue: 'no_providers'
     });
   }
   noProvidersCard?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -449,8 +448,7 @@ async function handleOptionalDetailsSubmit(event) {
     await notifyEnhancedDetails(answers);
     if (typeof window.trackBhhhEvent === 'function') {
       window.trackBhhhEvent('form_submit_details', {
-        eventValue: 'optional_details_submitted',
-        metadata: { careType: detailCareType.value || '', relationship: detailRelationship.value || '' }
+        eventValue: 'optional_details_submitted'
       });
     }
     setDetailsStatus('Thank you! Providers now have more details to assist you.');
@@ -463,7 +461,7 @@ async function handleOptionalDetailsSubmit(event) {
 
 async function startResultsFlow() {
   try {
-    const params = new URLSearchParams(window.location.search);
+    const params = careRequestParams;
     currentZip = (params.get('zip') || '').trim();
     currentTimeline = (params.get('timeline') || '').trim();
     currentContactEmail = (params.get('contactEmail') || '').trim();
@@ -471,7 +469,7 @@ async function startResultsFlow() {
     currentContactName = (params.get('contactName') || '').trim();
     currentSessionId = (params.get('sessionId') || '').trim();
     if (!currentSessionId && typeof window.getBhhhSessionId === 'function') {
-      currentSessionId = window.getBhhhSessionId();
+      try { currentSessionId = window.getBhhhSessionId(); } catch (_) {}
     }
 
     const contactError = careContactError(currentContactPhone, currentContactEmail);
@@ -493,6 +491,7 @@ async function startResultsFlow() {
 
     const geo = await geocodeZip(currentZip);
     if (!geo) {
+      window.trackBhhhEvent?.('care_request_error');
       setStatus('Could not find that ZIP. Please try again.', true);
       reassuranceMessage.textContent = 'We could not find that ZIP code. Please go back and try another one.';
       return;
@@ -556,6 +555,7 @@ async function startResultsFlow() {
     // the same time, and nobody had actually been contacted.
     const initialResult = await notifyInitialLead();
     if (initialResult.deduplicated) {
+      window.trackBhhhEvent?.('care_duplicate');
       setStatus('Request already received.');
       reassuranceMessage.textContent = 'We received this request within the last 24 hours. Please call (205) 739-1592 if you need help with an update.';
       flowContinueBtn.textContent = 'Back to Search';
@@ -589,6 +589,7 @@ async function startResultsFlow() {
       return;
     }
 
+    window.trackBhhhEvent?.('care_matched');
     const providerWord = notifiedCount === 1 ? 'provider' : 'providers';
     reassuranceMessage.textContent = `Your request has been received and is being sent to ${notifiedCount} matched ${providerWord} near ${cityName}. They can contact you at ${contactTarget}.`;
     notifyMini.textContent = `Your request is being sent to ${notifiedCount} matched ${providerWord} near ${cityName}.`;
@@ -600,6 +601,7 @@ async function startResultsFlow() {
     leadConfirmation?.classList.add('hidden');
     notifyMini?.classList.add('hidden');
     optionalCard?.classList.add('hidden');
+    window.trackBhhhEvent?.('care_request_error');
     if (reassuranceCard && !reassuranceCard.classList.contains('hidden')) {
       reassuranceMessage.textContent = 'We could not reach providers just now, so nobody has been contacted yet. Please try again, or contact us at contact@besthospice.com or (205) 739-1592 and we will connect you directly.';
       if (flowContinueBtn) { flowContinueBtn.textContent = 'Back to Search'; flowContinueBtn.onclick = () => { window.location.href = 'search.html'; }; }
@@ -625,6 +627,7 @@ detailsSkipBtn?.addEventListener('click', () => {
 });
 
 function confirmCoverageRequest() {
+  window.trackBhhhEvent?.('coverage_saved');
   waitlistSubmitBtn.style.display = 'none';
   waitlistSubmitBtn.disabled = true;
   waitlistStatusEl.textContent = 'We received your request and can follow up by phone when coverage is available.';
@@ -652,6 +655,7 @@ async function saveCoverageRequest() {
     if (!res.ok || data.ok !== true) throw new Error('Unconfirmed request');
     confirmCoverageRequest();
   } catch (_) {
+    window.trackBhhhEvent?.('care_request_error');
     waitlistStatusEl.textContent = 'We could not confirm your request. Please try again or call (205) 739-1592.';
     waitlistStatusEl.style.color = '#b91c1c';
     waitlistSubmitBtn.disabled = false;

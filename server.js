@@ -8,6 +8,7 @@ const { PrismaClient } = require('@prisma/client');
 const { sendProviderNotifications, sendLeadStatusNudgeEmail, sendTestEmail, sendGenericEmail, sendJobSeekerNotification, sendDischargeReferralNotifications, emailEnabled } = require('./email');
 const { sendProviderSms, smsEnabled } = require('./sms');
 const { careContactError } = require('./care-contact');
+const arizonaCareGuides = require('./data/arizona-care-guides.json');
 const Stripe = require('stripe');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -893,7 +894,7 @@ function normalizeAttribution(raw, fallbackReferrer) {
   return {
     gclid,
     fbclid,
-    firstChannel: classifyTraffic({ source: first.source, medium: first.medium, gclid: first.gclid || gclid, fbclid: first.fbclid || fbclid, referrer: firstReferrer }),
+    firstChannel: classifyTraffic({ source: first.source, medium: first.medium, gclid: a.first ? first.gclid : gclid, fbclid: a.first ? first.fbclid : fbclid, referrer: firstReferrer }),
     firstSource: attrStr(first.source, 255),
     firstMedium: attrStr(first.medium, 255),
     firstCampaign: attrStr(first.campaign, 255),
@@ -902,7 +903,7 @@ function normalizeAttribution(raw, fallbackReferrer) {
     firstLandingPage: attrStr(first.landingPage, 1024),
     firstReferrer,
     firstTouchAt: attrDate(first.at),
-    lastChannel: classifyTraffic({ source: last.source, medium: last.medium, gclid: last.gclid || gclid, fbclid: last.fbclid || fbclid, referrer: lastReferrer }),
+    lastChannel: classifyTraffic({ source: last.source, medium: last.medium, gclid: a.last ? last.gclid : gclid, fbclid: a.last ? last.fbclid : fbclid, referrer: lastReferrer }),
     lastSource: attrStr(last.source, 255),
     lastMedium: attrStr(last.medium, 255),
     lastCampaign: attrStr(last.campaign, 255),
@@ -2902,10 +2903,10 @@ function renderCmsLocationSection(serviceKey, placeSlug) {
               </tr>`).join('');
   const levels = d.routineHomeCareOnly
     ? `<p><strong>Worth asking about:</strong> ${d.routineHomeCareOnly} of the ${d.levelsReported} hospices that reported levels of care provided <em>only</em> routine home care during the measure period &mdash; meaning no continuous home care during a crisis and no general inpatient care. Ask any hospice which levels of care they actually staff.</p>`
-    : `<p>Every hospice ${d.scope === 'state' ? 'in' : 'serving'} ${escapeHtml(d.label)} that reported its levels of care provided more than routine home care, so continuous home care during a crisis or general inpatient care was available. Still worth confirming directly with any hospice you speak to.</p>`;
+    : '<p>Ask which levels of care the hospice can provide at the care address today.</p>';
   const ratedBlock = d.topRated.length ? `
-            <h3>Highest family-survey results in ${escapeHtml(d.label)}</h3>
-            <div class="callout"><strong>These are not Best Hospice providers.</strong> The table below comes entirely from public Medicare data. Appearing here does not mean an organization participates in Best Hospice, is verified by us, or is recommended by us. We show it so you can research every local option, including ones we have no relationship with.</div>
+            <h3>Family survey results in ${escapeHtml(d.label)}</h3>
+            <div class="callout"><strong>Public Medicare comparison.</strong> Inclusion here does not establish participation in Best Hospice or current availability.</div>
             <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%;max-width:100%;"><table class="compare-table">
               <thead><tr><th>Hospice (Medicare data)</th><th style="text-align:right;white-space:nowrap;">Survey</th><th style="text-align:right;white-space:nowrap;">Would recommend</th><th style="text-align:right;white-space:nowrap;">Care Index</th></tr></thead>
               <tbody>${ratedRows}</tbody>
@@ -2914,7 +2915,7 @@ function renderCmsLocationSection(serviceKey, placeSlug) {
   return `
           <section class="content-section">
             <h2>The hospice market in ${escapeHtml(d.label)}</h2>
-            <p><strong>${n} Medicare-certified hospices</strong> ${d.scope === 'state' ? `operate in ${escapeHtml(d.label)}` : `serve ${escapeHtml(d.label)} according to the service areas they report to Medicare, ${d.basedHere} of them based in the city itself`}. ${d.ratedCount} have a published family-experience survey result.</p>
+            <p><strong>${n} Medicare-certified hospices</strong> ${d.scope === 'state' ? `operate in ${escapeHtml(d.label)}` : (d.serviceZip ? `reported serving ZIP ${escapeHtml(d.serviceZip)}` : `are included in this comparison. ${d.basedHere} have a ${escapeHtml(d.label)} address. The rest reported serving at least one ZIP with a hospice office in the city`)}. ${d.ratedCount} have a published family-experience survey result.</p>
             ${levels}
             <h3>How ${escapeHtml(d.label)} compares</h3>
             <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%;max-width:100%;"><table class="compare-table">
@@ -2924,7 +2925,7 @@ function renderCmsLocationSection(serviceKey, placeSlug) {
                 <tr><td>Visits in the last days of life<div class="text-small">Share of patients visited by a nurse or social worker in their final days</div></td><td style="text-align:right;white-space:nowrap;">${cell(d.vldLocal, '%')}</td><td style="text-align:right;white-space:nowrap;">${cell(d.vldState, '%')}</td><td style="text-align:right;white-space:nowrap;">${cell(d.vldNational, '%')}</td></tr>
               </tbody>
             </table></div>
-            <p class="text-small">Local figures are the average across the hospices ${d.scope === 'state' ? 'in' : 'serving'} ${escapeHtml(d.label)}: ${d.hciCount} have a published Care Index score and ${d.vldCount} a published visits measure.</p>
+            <p class="text-small">Local figures are the average across the hospices in this comparison. ${d.hciCount} have a published Care Index score and ${d.vldCount} a published visits measure.</p>
             <h3>Ownership</h3>
             <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%;max-width:100%;"><table class="compare-table">
               <thead><tr><th>Ownership type</th><th style="text-align:right;white-space:nowrap;">Hospices</th><th style="text-align:right;white-space:nowrap;">Share</th></tr></thead>
@@ -2932,7 +2933,7 @@ function renderCmsLocationSection(serviceKey, placeSlug) {
             </table></div>
             <p class="text-small">Ownership is self-reported to Medicare. It is not a quality measure, but families often want to know it.</p>
             ${ratedBlock}
-            <p class="text-small">Source: <a href="https://data.cms.gov/provider-data" rel="nofollow noopener" target="_blank">CMS Provider Data Catalog</a> hospice datasets, measure period ${escapeHtml(cmsLocationSummary.measurePeriod || '')}. Medicare refreshes these quarterly, and the measures describe past reporting periods rather than current care. Best Hospice and Home Health is an independent directory and is not affiliated with Medicare, CMS, or any U.S. government agency.</p>
+            <p class="text-small">Source: <a href="https://data.cms.gov/provider-data" rel="nofollow noopener" target="_blank">CMS Provider Data Catalog</a> hospice datasets, Care Index period ${escapeHtml(d.measurePeriod || cmsLocationSummary.measurePeriod || '')}. Medicare refreshes these quarterly, and the measures describe past reporting periods rather than current care. Best Hospice and Home Health is an independent directory and is not affiliated with Medicare, CMS, or any U.S. government agency.</p>
           </section>`;
 }
 
@@ -2951,7 +2952,7 @@ function renderProviderList(providers) {
     .map(
       (p) => `
       <article class="provider-card">
-        <h3 class="provider-name">${p.name}</h3>
+        <h3 class="provider-name">${escapeHtml(normalizeTusconText(p.name))}</h3>
         <div class="provider-details">
           ${p.address ? `<div class="p-row">${p.address}</div>` : ''}
           ${p.phone ? `<div class="p-row">Phone: ${p.phone}</div>` : ''}
@@ -3050,9 +3051,9 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     ${patientLanding ? `
     <script src="/cookie-consent.js" defer></script>
-    <script src="/analytics-tracker.js" defer></script>
+    <script src="/analytics-tracker.js?v=2" defer></script>
     <script src="/attribution.js" defer></script>
-    <script src="/marketing-consent-loader.js" defer></script>
+    <script src="/marketing-consent-loader.js?v=2" defer></script>
     ` : `
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=AW-17909571702"></script>
@@ -3085,7 +3086,7 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
     <script src="/abel-chat.js" defer></script>
     <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
   <link rel="stylesheet" href="/styles/site-theme.css?v=1">
-  ${patientLanding ? '<link rel="stylesheet" href="/styles/city-care.css">' : ''}
+  ${patientLanding ? '<link rel="stylesheet" href="/styles/city-care.css?v=2">' : ''}
 </head>
   <body class="seo-page${patientLanding ? ' patient-landing' : ''}">
     <div class="page-shell">
@@ -3177,24 +3178,22 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
     serviceName: service.name, placeLabel: cityState, serviceKey, placeSlug,
     providerCount: providers.length, scope: 'city'
   });
-  const arizonaPilotCity = serviceKey === 'hospice-care' &&
-    ['phoenix-az', 'tucson-az', 'scottsdale-az', 'chandler-az', 'mesa-az', 'glendale-az', 'fountain-hills-az'].includes(placeSlug);
-  const title = arizonaPilotCity
-    ? `Hospice Care in ${cityState}: Providers & Medicare Guide` : cityMeta.title;
-  const description = arizonaPilotCity
-    ? `Compare hospice providers and CMS quality information in ${cityState}. Learn about Medicare costs and check provider coverage for your ZIP code.` : cityMeta.description;
-  const localGuide = arizonaPilotCity ? `
+  const guide = serviceKey === 'hospice-care' && arizonaCareGuides[placeSlug];
+  const arizonaPilotCity = Boolean(guide);
+  const title = guide ? guide.title : cityMeta.title;
+  const description = guide
+    ? `Find hospice care in ${cityState}. Compare Medicare quality measures, check your ZIP and request a call from a local hospice. Free for families.` : cityMeta.description;
+  const cityFaqs = guide ? [[guide.question, guide.answer], ...(service.faq || [])] : (service.faq || []);
+  const localGuide = guide ? `
     <section class="content-section">
-      <h2>Choosing hospice care in ${cityState}</h2>
-      <p>Start with your exact ZIP code and ask each hospice whether it can visit your home or care facility. A Phoenix or Tucson office address alone does not confirm coverage, current capacity or insurance acceptance.</p>
-      <p>Ask about the first assessment, routine visits, after-hours calls and urgent symptom support. If you are arranging discharge from a hospital, ask the discharge team to coordinate the handoff and any equipment needs with the hospice.</p>
-      <h3>How to use the provider and CMS information below</h3>
-      <p>Directory listings and Medicare quality data serve different purposes. A CMS record is not confirmation that an agency is a Best Hospice partner or is accepting new patients. Survey results and quality measures describe past reporting periods, not a promise about an individual experience. Missing ratings do not mean poor care.</p>
-      <p>Compare the source dates and available measures, then speak with the provider about your family’s needs. Use the ZIP search to check current partner matches.</p>
-      <h3>Questions about cost or the type of care?</h3>
-      <p>Medicare hospice generally does not cover room and board, and some drug and respite cost sharing may apply. Read our <a href="/guides/how-to-pay-for-hospice-care-arizona">Arizona hospice payment guide</a> and <a href="https://www.medicare.gov/coverage/hospice-care">Medicare’s coverage rules</a>.</p>
-      <p>If you are unsure whether hospice is the right starting point, compare <a href="/guides/palliative-care-vs-hospice-arizona">palliative care and hospice in Arizona</a> with your treating clinician.</p>
-      <p><a href="/search.html">Check your ZIP code for available providers</a>. Best Hospice is free for families; providers may pay a subscription to participate.</p>
+      <h2>Choosing hospice care in ${escapeHtml(cityState)}</h2>
+      <p>${escapeHtml(guide.intro)}</p>
+      <h3>Support for family caregivers</h3>
+      <p><a href="${escapeHtml(guide.url)}">${escapeHtml(guide.resource)}</a> ${escapeHtml(guide.help)}</p>
+      <h3>What to compare before you call</h3>
+      <p>Use the Medicare comparison below to ask how often the team visits and how it supports families after hours. These are historical results. Ask each provider to confirm current availability, the care address and insurance coverage.</p>
+      <p>Read about <a href="/guides/how-to-pay-for-hospice-care-arizona">paying for hospice in Arizona</a> or <a href="/guides/palliative-care-vs-hospice-arizona">the difference between palliative care and hospice</a>.</p>
+      <p><a href="/search.html#search-form">Request a call about care in ${escapeHtml(city)}</a>. The search is free for families. Providers may pay a subscription to participate.</p>
     </section>` : '';
   const breadcrumbItems = [
     { name: 'Home', url: `${CANONICAL_DOMAIN}/` },
@@ -3202,20 +3201,20 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
     { name: stateName, url: `${CANONICAL_DOMAIN}/${serviceKey}/${(state || '').toLowerCase()}` },
     { name: cityState, url: canonical }
   ];
-  const faqSchema = renderFAQSchema(service.faq || []);
+  const faqSchema = renderFAQSchema(cityFaqs);
   const displayProviders = providers.slice(0, LOCATION_PROVIDER_DISPLAY_LIMIT);
-  const providerSchemas = displayProviders;
+  const providerSchemas = displayProviders.map(p => ({...p, name: normalizeTusconText(p.name)}));
   const cityModified = latestProviderDate(providers);
   const articleSchema = {
     '@context': 'https://schema.org',
     '@type': 'Article',
-    headline: `${service.name} in ${cityState}: Providers, Cost & Eligibility`,
+    headline: guide ? title : `${service.name} in ${cityState}: Providers, Cost & Eligibility`,
     description,
     url: canonical,
     ...(cityModified ? { dateModified: cityModified } : {}),
     publisher: { '@type': 'Organization', name: 'Best Hospice and Home Health', url: 'https://www.besthospice.com' }
   };
-  const cityFaqItems = (service.faq || [])
+  const cityFaqItems = cityFaqs
     .map(
       ([q, a]) => `
                 <div class="faq-simple-item faq-item">
@@ -3231,7 +3230,9 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
       <div class="city-care-intro"><p class="city-eyebrow">FOR FAMILIES IN ${escapeHtml(city.toUpperCase())}, ARIZONA</p>
         <h1 id="city-care-title">Hospice care in ${escapeHtml(city)}.<br><em>A clearer next step.</em></h1>
         <p class="city-care-summary">Tell us where and when care is needed so nearby hospice providers can reach you. Free for families.</p>
-        <a class="city-request-link" href="/search.html#search-form">Request hospice care <span aria-hidden="true">→</span></a>
+        <div class="city-actions"><a class="city-request-link" href="/search.html#search-form">Request hospice care <span aria-hidden="true">→</span></a>
+          <a class="city-call" href="tel:+12057391592" data-care-call>Call Best Hospice <span>(205) 739-1592</span></a>
+        </div>
       </div>
       <div class="city-care-deck">
         <div class="city-care-card city-care-primary">
@@ -3250,7 +3251,7 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
           <a class="city-care-card" href="#city-care-guide"><span class="city-eyebrow">TAKE YOUR TIME</span><h2>Know what to ask.</h2><p>Review local options and prepare for a conversation with a hospice team.</p><span class="city-card-link">Your ${escapeHtml(city)} care guide <span aria-hidden="true">→</span></span></a>
         </div>
       </div>
-      <div class="city-care-steps" aria-label="How finding care works"><p><strong>01 · Enter a ZIP</strong>Use the location where care will be provided, even if you live elsewhere.</p><p><strong>02 · Share your request</strong>Complete the existing care form and review its consent terms.</p><p><strong>03 · Explore the next step</strong>We check partner matches. Coverage and acceptance must be confirmed with the provider.</p></div>
+      <div class="city-care-steps" aria-label="How finding care works"><p><strong>01 · Enter a ZIP</strong>Use the location where care will be provided, even if you live elsewhere.</p><p><strong>02 · Share your request</strong>Enter a phone number and choose when you need care. Email is optional.</p><p><strong>03 · Explore the next step</strong>We check partner matches. Coverage and acceptance must be confirmed with the provider.</p></div>
     </section>` : '';
   const body = `
     <div class="breadcrumb">
@@ -3283,7 +3284,7 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
           <section class="content-section">
             <h2>Local overview</h2>
             <p>${providerLine}</p>
-            <p>${localResources}</p>
+            <p>${guide ? 'The directory shows local listings. The Medicare section also includes agencies outside our network. Only matched partners can receive your care request.' : localResources}</p>
           </section>
           ${localGuide}
           <section class="content-section">
@@ -3301,10 +3302,10 @@ ${renderCmsLocationSection(serviceKey, placeSlug)}
             <h2>When to Choose ${service.name}</h2>
             <p>${service.eligibility}</p>
           </section>
-          <section class="content-section">
+          ${guide ? '' : `<section class="content-section">
             <h2>Local note for ${cityState}</h2>
             <p>${service.localNotes ? fillTemplate(service.localNotes, { stateName }) : ''}</p>
-          </section>
+          </section>`}
           <section class="content-section">
             <h2>Compare Hospice, Palliative, and Home Care</h2>
             ${renderComparisonTable()}
@@ -3319,7 +3320,7 @@ ${renderCmsLocationSection(serviceKey, placeSlug)}
         <aside class="page-sidebar">
           <section class="s-card featured">
             <h3>Need care now?</h3>
-            <p>Connect with providers in minutes. Free for families and commission-free.</p>
+            <p>Request a callback from nearby providers. Free for families.</p>
             <a class="btn-sidebar" href="/search.html">Start your search</a>
           </section>
           <section class="s-card">
@@ -3334,6 +3335,10 @@ ${renderCmsLocationSection(serviceKey, placeSlug)}
           <section class="s-card">
             <h3>Explore more</h3>
             <ul class="link-list">
+              ${guide ? guide.related.map(slug => {
+                const name = slug.slice(0, -3).split('-').map(word => word[0].toUpperCase() + word.slice(1)).join(' ');
+                return `<li><a href="/hospice-care/${slug}">Hospice care in ${name}</a></li>`;
+              }).join('') : ''}
               ${nearbyCityLinks(city, state)
                 .map((l) => `<li><a href="${l.url}">${l.name}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6"/></svg></a></li>`)
                 .join('')}
@@ -3432,6 +3437,7 @@ function renderStatePage({ serviceKey, state, providers = [] }) {
         <div class="hero-chip"><span class="hero-chip-dot"></span>${stateName}</div>
         <h1>${service.name} in ${stateName}</h1>
         <p class="hero-sub">${stateIntro}</p>
+        ${serviceKey === 'hospice-care' && stateCode === 'az' ? '<div class="hero-btns"><a class="btn-primary" href="/search.html#search-form">Request hospice care</a><a class="btn-outline" href="tel:+12057391592" data-care-call>Call Best Hospice at (205) 739-1592</a></div>' : ''}
       </div>
     </section>
     <main class="page-wrap" style="position:relative;z-index:0;padding-top:48px; padding-bottom:56px;">
@@ -4499,6 +4505,9 @@ app.post('/api/analytics/event', async (req, res) => {
       'page_exit',
       'click',
       'scroll',
+      'care_form_view', 'care_form_start', 'care_call_tap', 'google_ad_arrival',
+      'coverage_saved', 'care_matched', 'care_duplicate', 'care_request_error',
+      'ads_tag_queued', 'ads_tag_callback', 'ads_tag_error',
       'form_submit_initial',
       'form_submit_details',
       'search_results_loaded',
@@ -5624,66 +5633,74 @@ app.get('/api/admin/funnel-stats', async (req, res) => {
       return res.status(400).json({ error: 'Invalid date range' });
     }
 
+    await ensureLeadAttributionColumns();
+    // One row per session/week. A retry, refresh or second button tap must not
+    // inflate the number of people observed at each step.
     const [eventRows, leadRows] = await Promise.all([
       prisma.$queryRaw`
-        SELECT
-          TO_CHAR(date_trunc('week', (created_at AT TIME ZONE 'America/New_York')), 'YYYY-MM-DD') AS week_start,
-          COUNT(DISTINCT session_id)::int AS sessions,
-          COUNT(*) FILTER (WHERE event_type = 'page_view')::int AS pageviews,
-          COUNT(*) FILTER (WHERE event_type = 'form_submit_initial')::int AS form_starts,
-          COUNT(*) FILTER (WHERE event_type = 'form_submit_details')::int AS form_completes
-        FROM website_events
-        WHERE created_at >= ${from} AND created_at <= ${to}
-        GROUP BY 1
-        ORDER BY 1 ASC
+        WITH visits AS (
+          SELECT TO_CHAR(date_trunc('week', created_at AT TIME ZONE 'America/New_York'), 'YYYY-MM-DD') AS week_start,
+                 session_id, COUNT(*) FILTER (WHERE event_type = 'page_view')::int AS views,
+                 BOOL_OR(event_type = 'google_ad_arrival') AS paid,
+                 BOOL_OR(event_type = 'care_form_view') AS opened,
+                 BOOL_OR(event_type = 'care_form_start') AS started,
+                 BOOL_OR(event_type = 'form_submit_initial') AS submitted,
+                 BOOL_OR(event_type = 'care_matched') AS matched,
+                 BOOL_OR(event_type = 'coverage_saved') AS coverage,
+                 BOOL_OR(event_type = 'care_duplicate') AS duplicate,
+                 BOOL_OR(event_type = 'care_request_error') AS failed,
+                 BOOL_OR(event_type = 'care_call_tap') AS tapped,
+                 BOOL_OR(event_type = 'form_submit_details') AS details,
+                 BOOL_OR(event_type = 'ads_tag_queued') AS tagged,
+                 BOOL_OR(event_type = 'ads_tag_callback') AS callback,
+                 BOOL_OR(event_type = 'ads_tag_error') AS blocked
+          FROM website_events
+          WHERE created_at >= ${from} AND created_at <= ${to}
+          GROUP BY 1, session_id
+        )
+        SELECT week_start, paid, COUNT(*)::int AS sessions, SUM(views)::int AS pageviews,
+          COUNT(*) FILTER (WHERE opened)::int AS "formViews",
+          COUNT(*) FILTER (WHERE started)::int AS "formStarts",
+          COUNT(*) FILTER (WHERE started AND NOT submitted)::int AS "noSubmit",
+          COUNT(*) FILTER (WHERE submitted)::int AS "formSubmits",
+          COUNT(*) FILTER (WHERE matched)::int AS matched,
+          COUNT(*) FILTER (WHERE coverage)::int AS coverage,
+          COUNT(*) FILTER (WHERE duplicate)::int AS duplicates,
+          COUNT(*) FILTER (WHERE failed)::int AS errors,
+          COUNT(*) FILTER (WHERE tapped)::int AS calls,
+          COUNT(*) FILTER (WHERE details)::int AS "formCompletes",
+          COUNT(*) FILTER (WHERE tagged)::int AS tagged,
+          COUNT(*) FILTER (WHERE callback)::int AS callbacks,
+          COUNT(*) FILTER (WHERE blocked)::int AS "tagErrors"
+        FROM visits GROUP BY week_start, paid
       `,
       prisma.$queryRaw`
-        SELECT
-          TO_CHAR(date_trunc('week', ("createdAt" AT TIME ZONE 'America/New_York')), 'YYYY-MM-DD') AS week_start,
-          COUNT(*)::int AS leads,
-          COUNT(*) FILTER (WHERE "adminStatus" = 'admitted')::int AS admits
-        FROM "Lead"
-        WHERE "createdAt" >= ${from} AND "createdAt" <= ${to}
-        GROUP BY 1
-        ORDER BY 1 ASC
+        WITH requests AS (
+          SELECT TO_CHAR(date_trunc('week', "createdAt" AT TIME ZONE 'UTC' AT TIME ZONE 'America/New_York'), 'YYYY-MM-DD') AS week_start,
+                 "adminStatus", "lastChannel",
+                 EXISTS (SELECT 1 FROM "NotificationJob" j WHERE j."leadId" = l.id
+                           AND j.payload->>'notificationType' = 'initial') AS queued
+          FROM "Lead" l WHERE "createdAt" >= ${from} AND "createdAt" <= ${to}
+        )
+        SELECT week_start, COUNT(*)::int AS leads, COUNT(*) FILTER (WHERE queued)::int AS accepted,
+               COUNT(*) FILTER (WHERE queued AND "lastChannel" = 'google_paid')::int AS "paidAccepted",
+               COUNT(*) FILTER (WHERE "adminStatus" = 'admitted')::int AS admits
+        FROM requests GROUP BY week_start
       `
     ]);
-
     const weekMap = new Map();
-    eventRows.forEach((r) => {
-      weekMap.set(r.week_start, {
-        weekStart: r.week_start,
-        sessions: Number(r.sessions || 0),
-        pageviews: Number(r.pageviews || 0),
-        formStarts: Number(r.form_starts || 0),
-        formCompletes: Number(r.form_completes || 0),
-        leads: 0,
-        admits: 0
-      });
-    });
-    leadRows.forEach((r) => {
-      const cur = weekMap.get(r.week_start) || {
-        weekStart: r.week_start,
-        sessions: 0,
-        pageviews: 0,
-        formStarts: 0,
-        formCompletes: 0,
-        leads: 0,
-        admits: 0
-      };
-      cur.leads = Number(r.leads || 0);
-      cur.admits = Number(r.admits || 0);
-      weekMap.set(r.week_start, cur);
-    });
-
-    const weeks = Array.from(weekMap.values())
-      .sort((a, b) => a.weekStart.localeCompare(b.weekStart))
-      .map((w) => ({
-        ...w,
-        sessionToLeadPct: w.sessions ? Number((w.leads / w.sessions * 100).toFixed(2)) : 0,
-        startToCompletePct: w.formStarts ? Number((w.formCompletes / w.formStarts * 100).toFixed(2)) : 0,
-        admitRatePct: w.leads ? Number((w.admits / w.leads * 100).toFixed(2)) : 0
-      }));
+    const getWeek = key => {
+      if (!weekMap.has(key)) weekMap.set(key, {weekStart: key, google: {}, leads: 0, accepted: 0, paidAccepted: 0, admits: 0});
+      return weekMap.get(key);
+    };
+    for (const {week_start, paid, ...counts} of eventRows) {
+      const w = getWeek(week_start);
+      for (const [key, value] of Object.entries(counts)) w[key] = (w[key] || 0) + Number(value);
+      if (paid) w.google = counts;
+    }
+    for (const {week_start, ...counts} of leadRows) Object.assign(getWeek(week_start), counts);
+    const weeks = [...weekMap.values()].sort((a,b) => a.weekStart.localeCompare(b.weekStart))
+      .map(w => ({...w, admitRatePct: w.leads ? Number((w.admits / w.leads * 100).toFixed(2)) : 0}));
 
     res.json({
       ok: true,

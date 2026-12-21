@@ -15,19 +15,11 @@
 
   <link rel="stylesheet" href="styles-modern.css?v=1" />
   <link rel="stylesheet" href="/styles/main.css" />
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=AW-17909571702"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'AW-17909571702');
-  </script>
-  <script src="/care-contact.js" defer></script>
+  <script src="/care-contact.js?v=2" defer></script>
   <script src="/cookie-consent.js" defer></script>
-  <script src="/analytics-tracker.js" defer></script>
+  <script src="/analytics-tracker.js?v=2" defer></script>
   <script src="/attribution.js" defer></script>
-  <script src="/marketing-consent-loader.js" defer></script>
+  <script src="/marketing-consent-loader.js?v=2" defer></script>
 <link rel="stylesheet" href="/styles/site-theme.css?v=1">
 </head>
 <body>
@@ -54,6 +46,7 @@
       <p class="eyebrow" style="margin:0 0 6px;">Find providers near you</p>
       <p style="margin:0 0 14px; color:#475569;">Enter your details below and we'll show you partner home care providers in your area. Free, fast, and no obligation.</p>
 
+      <p style="text-align:center"><a href="tel:+12057391592" style="display:inline-flex;align-items:center;min-height:44px" data-care-call>Call Best Hospice at (205) 739-1592</a></p>
       <form id="home-care-lead-form" class="search" action="search-results.html" method="get">
         <label for="zip" class="label">ZIP code where care is needed</label>
         <div class="input-row">
@@ -147,25 +140,6 @@
   </div>
 
   <script>
-    (() => {
-      const form = document.getElementById('home-care-lead-form');
-      const sessionInput = document.getElementById('sessionId');
-      if (sessionInput && typeof window.getBhhhSessionId === 'function') {
-        sessionInput.value = window.getBhhhSessionId();
-      }
-      if (!form) return;
-      form.addEventListener('submit', () => {
-        if (!form.checkValidity()) return;
-        if (typeof window.trackBhhhEvent === 'function') {
-          const timeline = document.getElementById('timeline')?.value || '';
-          window.trackBhhhEvent('form_submit_initial', {
-            eventValue: 'home_care_landing_form_submit',
-            metadata: { timeline }
-          });
-        }
-      });
-    })();
-
     (async () => {
       try {
         const res = await fetch('/api/public/providers');
