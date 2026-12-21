@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="styles-modern.css" />    <link rel="stylesheet" href="/styles/main.css" />
 
 <script src="/abel-chat.js" defer></script>
+  <script src="/care-contact.js" defer></script>
   <script src="/cookie-consent.js" defer></script>
   <script src="/analytics-tracker.js" defer></script>
   <script src="/attribution.js" defer></script>
@@ -137,13 +138,13 @@ body.search-page .care-trust { text-align:center; font-size:12px; margin:0; }
           </div>
           <label for="contact-name" class="label">Your name (optional)</label>
           <div class="input-row"><input id="contact-name" name="contactName" type="text" autocomplete="name" placeholder="First and last name" /></div>
-          <label for="contact-email" class="label" style="margin-top:10px;">Email address</label>
+          <label for="contact-phone" class="label" style="margin-top:10px;">Phone number (required)</label>
           <div class="input-row">
-            <input id="contact-email" name="contactEmail" type="email" autocomplete="email" placeholder="you@example.com" required />
+            <input id="contact-phone" name="contactPhone" type="tel" autocomplete="tel" maxlength="40" placeholder="(555) 123-4567" required />
           </div>
-          <label for="contact-phone" class="label" style="margin-top:10px;">Phone number (optional)</label>
+          <label for="contact-email" class="label" style="margin-top:10px;">Email address (optional)</label>
           <div class="input-row">
-            <input id="contact-phone" name="contactPhone" type="tel" autocomplete="tel" placeholder="(555) 123-4567" />
+            <input id="contact-email" name="contactEmail" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" />
           </div>
           <input id="session-id" name="sessionId" type="hidden" />
           <div class="consent-row">

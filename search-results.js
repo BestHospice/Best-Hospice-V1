@@ -474,10 +474,11 @@ async function startResultsFlow() {
       currentSessionId = window.getBhhhSessionId();
     }
 
-    if (!/^\d{5}$/.test(currentZip) || !currentTimeline || !currentContactEmail) {
+    const contactError = careContactError(currentContactPhone, currentContactEmail);
+    if (!/^\d{5}$/.test(currentZip) || !currentTimeline || contactError) {
       setStatus('Missing required search details. Please start again.', true);
       reassuranceCard.classList.remove('hidden');
-      reassuranceMessage.textContent = 'Please return to the search page and complete ZIP code, timeline, and email.';
+      reassuranceMessage.textContent = contactError || 'Please return to the search page and enter your ZIP code and timing.';
       flowContinueBtn.textContent = 'Back to Search';
       flowSkipBtn.classList.add('hidden');
       flowContinueBtn.addEventListener('click', () => {
@@ -531,26 +532,13 @@ async function startResultsFlow() {
     if (!currentNearbyProviders.length) {
       showNoProvidersState(cityName);
       setStatus('', false);
-      // Auto-notify admin so they can follow up manually
-      fetch('/api/waitlist/notify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          zip: currentZip,
-          city: cityName,
-          timeline: currentTimeline,
-          contactEmail: currentContactEmail,
-          contactPhone: currentContactPhone
-        })
-      }).catch(() => {});
+      await saveCoverageRequest();
       return;
     }
 
     renderResults(unique, geo.label);
 
-    const contactTarget = currentContactPhone
-      ? `${currentContactPhone} or ${currentContactEmail}`
-      : currentContactEmail;
+    const contactTarget = [currentContactPhone, currentContactEmail].filter(Boolean).join(' or ');
 
     try {
       await Promise.race([
@@ -567,6 +555,14 @@ async function startResultsFlow() {
     // failed they saw a confident confirmation and a contradictory error at
     // the same time, and nobody had actually been contacted.
     const initialResult = await notifyInitialLead();
+    if (initialResult.deduplicated) {
+      setStatus('Request already received.');
+      reassuranceMessage.textContent = 'We received this request within the last 24 hours. Please call (205) 739-1592 if you need help with an update.';
+      flowContinueBtn.textContent = 'Back to Search';
+      flowContinueBtn.onclick = () => { window.location.href = 'search.html'; };
+      flowSkipBtn.classList.add('hidden');
+      return;
+    }
     currentLeadId = initialResult.leadId || null;
     // Measurement must never interrupt the family's request confirmation.
     try { window.trackBhhhAcceptedRequest?.(initialResult); } catch (_) {}
@@ -587,6 +583,8 @@ async function startResultsFlow() {
       // claiming a notification that did not happen; the server has already
       // recorded the coverage request and alerted the team.
       showNoProvidersState(cityName);
+      if (initialResult.waitlisted) confirmCoverageRequest();
+      else await saveCoverageRequest();
       setStatus('', false);
       return;
     }
@@ -626,7 +624,15 @@ detailsSkipBtn?.addEventListener('click', () => {
   revealFinalScreen();
 });
 
-waitlistSubmitBtn?.addEventListener('click', async () => {
+function confirmCoverageRequest() {
+  waitlistSubmitBtn.style.display = 'none';
+  waitlistSubmitBtn.disabled = true;
+  waitlistStatusEl.textContent = 'We received your request and can follow up by phone when coverage is available.';
+  waitlistStatusEl.style.color = '#0f766e';
+}
+
+async function saveCoverageRequest() {
+  waitlistSubmitBtn.disabled = true;
   waitlistStatusEl.textContent = 'Submitting...';
   waitlistStatusEl.style.color = '#4b5563';
   try {
@@ -643,14 +649,17 @@ waitlistSubmitBtn?.addEventListener('click', async () => {
       })
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Could not submit request');
-    waitlistStatusEl.textContent = 'Thank you. We will notify you when coverage is available in your area.';
-    waitlistStatusEl.style.color = '#0f766e';
-  } catch (err) {
-    waitlistStatusEl.textContent = err.message || 'Could not submit request right now.';
+    if (!res.ok || data.ok !== true) throw new Error('Unconfirmed request');
+    confirmCoverageRequest();
+  } catch (_) {
+    waitlistStatusEl.textContent = 'We could not confirm your request. Please try again or call (205) 739-1592.';
     waitlistStatusEl.style.color = '#b91c1c';
+    waitlistSubmitBtn.disabled = false;
+    waitlistSubmitBtn.style.display = '';
   }
-});
+}
+
+waitlistSubmitBtn?.addEventListener('click', saveCoverageRequest);
 
 optionalForm?.addEventListener('submit', handleOptionalDetailsSubmit);
 

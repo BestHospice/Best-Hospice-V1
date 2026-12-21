@@ -582,7 +582,7 @@
         <h2>All Leads</h2>
         <p class="note">All-time leads. Mark each lead as Admitted (select which provider), No Update, or Bad Lead.</p>
         <div style="display:flex; gap:10px; margin-bottom:10px; flex-wrap:wrap; align-items:center;">
-          <input id="all-leads-search" type="text" placeholder="Filter by name, ZIP, or email…" style="flex:1; min-width:180px; padding:7px 10px; border:1px solid #d1d5db; border-radius:7px; font-size:13px; font-family:inherit;" />
+          <input id="all-leads-search" type="text" placeholder="Filter by name, ZIP, phone, or email…" style="flex:1; min-width:180px; padding:7px 10px; border:1px solid #d1d5db; border-radius:7px; font-size:13px; font-family:inherit;" />
           <select id="all-leads-filter" style="padding:7px 10px; border:1px solid #d1d5db; border-radius:7px; font-size:13px; font-family:inherit; background:#fff;">
             <option value="">All statuses</option>
             <option value="admitted">Admitted</option>
@@ -599,7 +599,7 @@
                 <th>Date</th>
                 <th>Name</th>
                 <th>ZIP</th>
-                <th>Email</th>
+                <th>Contact</th>
                 <th style="text-align:center;">Status</th>
                 <th>Admitted To</th>
                 <th style="text-align:center;">Delete</th>
@@ -2010,7 +2010,7 @@
         if (filterStatus === 'unset' && l.adminStatus) return false;
         if (filterStatus && filterStatus !== 'unset' && l.adminStatus !== filterStatus) return false;
         if (q) {
-          const hay = `${l.firstName||''} ${l.lastName||''} ${l.zip||''} ${l.clientEmail||''}`.toLowerCase();
+          const hay = `${l.firstName||''} ${l.lastName||''} ${l.zip||''} ${l.clientPhone||''} ${l.clientEmail||''}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -2021,12 +2021,15 @@
         const name = [l.firstName, l.lastName].filter(Boolean).join(' ') || '—';
         const date = l.createdAt ? new Date(l.createdAt).toLocaleDateString(undefined, { month:'short', day:'numeric', year:'numeric' }) : '—';
         const st = l.adminStatus || '';
+        const contact = document.createElement('div');
+        contact.textContent = [l.clientPhone, l.clientEmail]
+          .filter(value => value && value !== 'Not provided').join(' · ') || 'Not provided';
         const admittedProvider = st === 'admitted' ? allLeadsProviders.find(p => p.id === l.adminProviderId) : null;
         return `<tr id="alrow-${l.id}">
           <td style="white-space:nowrap; font-size:12px;">${date}</td>
           <td style="font-weight:600;">${name}</td>
           <td>${l.zip||'—'}</td>
-          <td style="font-size:12px; color:#475569;">${l.clientEmail||'—'}</td>
+          <td style="font-size:12px; color:#475569;">${contact.innerHTML}</td>
           <td style="text-align:center; white-space:nowrap;">
             <button class="status-btn ${st==='admitted'?'active-admitted':''}" onclick="setLeadStatus('${l.id}','admitted')">Admitted</button>
             <button class="status-btn ${st==='no_update'?'active-no_update':''}" onclick="setLeadStatus('${l.id}','no_update')">No Update</button>

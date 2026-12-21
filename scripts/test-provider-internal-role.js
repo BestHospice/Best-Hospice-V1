@@ -168,8 +168,19 @@ section('public list vs dashboard account-selection bootstrap');
      'S8. the selector still reads exactly id and name — no shape change');
   ok(/function getSelectedProviderId\(\)[\s\S]{0,120}provider-select'\)\.value/.test(dash),
      'S9. getSelectedProviderId() is unchanged and still yields the provider id');
-  // Public pages must stay on the public endpoint.
-  for (const f of ['index.html', 'hospice-az.html', 'home-care-az.html',
+  // The homepage now links to the care form. Its results use the public,
+  // lead-eligible directory instead of loading a directory on the homepage.
+  const home = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const results = fs.readFileSync(path.join(ROOT, 'search-results.js'), 'utf8');
+  ok(home.includes('href="search.html"') && !home.includes('/api/provider-auth/providers'),
+     'S10. homepage sends families to the public care form');
+  ok(results.includes('/api/search/providers') && !results.includes('/api/provider-auth/providers'),
+     'S10. care results use the consumer directory');
+  const searchRoute = SRC.match(/app\.get\('\/api\/search\/providers'[\s\S]*?\n\}\);/);
+  ok(searchRoute && searchRoute[0].includes('...PUBLIC_PROVIDER_WHERE') &&
+     searchRoute[0].includes('...CONSUMER_LEAD_ELIGIBLE_WHERE'),
+     'S10. care results exclude internal accounts and ineligible providers');
+  for (const f of ['hospice-az.html', 'home-care-az.html',
                    'home-care-landing.html', 'home-care-search.html']) {
     const html = fs.readFileSync(path.join(ROOT, f), 'utf8');
     ok(/\/api\/public\/providers/.test(html), `S10. ${f} still uses the PUBLIC endpoint`);

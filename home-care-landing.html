@@ -23,6 +23,7 @@
     gtag('js', new Date());
     gtag('config', 'AW-17909571702');
   </script>
+  <script src="/care-contact.js" defer></script>
   <script src="/cookie-consent.js" defer></script>
   <script src="/analytics-tracker.js" defer></script>
   <script src="/attribution.js" defer></script>
@@ -59,14 +60,23 @@
           <input id="zip" name="zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" placeholder="e.g. 85001" required />
         </div>
 
-        <label for="contactEmail" class="label" style="margin-top:10px;">Email address</label>
+        <label for="timeline" class="label" style="margin-top:10px;">When do you need care?</label>
         <div class="input-row">
-          <input id="contactEmail" name="contactEmail" type="email" placeholder="you@example.com" required />
+          <select id="timeline" name="timeline" required>
+            <option value="">Select timeline</option>
+            <option>Urgently (within days)</option>
+            <option>Within 1-2 weeks</option>
+            <option>Within a month</option>
+            <option>Just researching</option>
+          </select>
         </div>
-
-        <label for="contactPhone" class="label" style="margin-top:10px;">Phone number (optional)</label>
+        <label for="contactPhone" class="label" style="margin-top:10px;">Phone number (required)</label>
         <div class="input-row">
-          <input id="contactPhone" name="contactPhone" type="tel" placeholder="(555) 123-4567" />
+          <input id="contactPhone" name="contactPhone" type="tel" autocomplete="tel" maxlength="40" placeholder="(555) 123-4567" required />
+        </div>
+        <label for="contactEmail" class="label" style="margin-top:10px;">Email address (optional)</label>
+        <div class="input-row">
+          <input id="contactEmail" name="contactEmail" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" />
         </div>
 
         <input id="sessionId" name="sessionId" type="hidden" />
@@ -144,7 +154,7 @@
         sessionInput.value = window.getBhhhSessionId();
       }
       if (!form) return;
-      form.addEventListener('submit', (event) => {
+      form.addEventListener('submit', () => {
         if (!form.checkValidity()) return;
         if (typeof window.trackBhhhEvent === 'function') {
           const timeline = document.getElementById('timeline')?.value || '';
@@ -152,19 +162,6 @@
             eventValue: 'home_care_landing_form_submit',
             metadata: { timeline }
           });
-        }
-        event.preventDefault();
-        const continueSubmit = () => HTMLFormElement.prototype.submit.call(form);
-        if (typeof window.gtag === 'function') {
-          let finished = false;
-          const done = () => { if (finished) return; finished = true; continueSubmit(); };
-          window.gtag('event', 'conversion', {
-            send_to: 'AW-17909571702/z_cPCNzk2YwcEPbA-dtC',
-            event_callback: done
-          });
-          setTimeout(done, 900);
-        } else {
-          continueSubmit();
         }
       });
     })();

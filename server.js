@@ -7,6 +7,7 @@ const { v4: uuid } = require('uuid');
 const { PrismaClient } = require('@prisma/client');
 const { sendProviderNotifications, sendLeadStatusNudgeEmail, sendTestEmail, sendGenericEmail, sendJobSeekerNotification, sendDischargeReferralNotifications, emailEnabled } = require('./email');
 const { sendProviderSms, smsEnabled } = require('./sms');
+const { careContactError } = require('./care-contact');
 const Stripe = require('stripe');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -4060,6 +4061,16 @@ app.post('/api/notify', rateLimit, async (req, res) => {
     if (!zip || !answers || !Array.isArray(providers) || !providers.length) {
       return res.status(400).json({ error: 'Missing zip, answers, or providers list' });
     }
+    if (notifyMode === 'initial') {
+      const contactError = careContactError(answers.contactPhone, answers.contactEmail);
+      if (contactError) return res.status(400).json({ error: contactError });
+      if (typeof answers.timeline !== 'string' || !answers.timeline.trim()) {
+        return res.status(400).json({ error: 'Missing timeline' });
+      }
+      answers.timeline = answers.timeline.trim();
+      answers.contactPhone = answers.contactPhone.trim();
+      answers.contactEmail = answers.contactEmail?.trim() || '';
+    }
     if (notifyMode === 'initial' && captchaToken) {
       const captchaResult = await verifyTurnstile(captchaToken, req.ip);
       if (!captchaResult.success && !captchaResult.bypass) {
@@ -4129,6 +4140,7 @@ app.post('/api/notify', rateLimit, async (req, res) => {
         });
       } catch (wlErr) {
         console.error('Waitlist save failed for uncovered notify', wlErr);
+        return res.status(500).json({ error: 'Could not save coverage request' });
       }
       try {
         await sendGenericEmail(
@@ -4154,24 +4166,20 @@ app.post('/api/notify', rateLimit, async (req, res) => {
       return res.json({ ok: true, waitlisted: true, notified: 0 });
     }
 
-    // Deduplicate: block exact same email + phone + timeline within 24 hours
+    // Compare with the same missing-email value that is persisted on a phone-only request.
     if (notifyMode === 'initial') {
-      const dedupEmail = String(answers.contactEmail || '').trim().toLowerCase();
-      const dedupPhone = String(answers.contactPhone || '').trim();
-      const dedupTimeline = String(answers.timeline || '').trim();
-      if (dedupEmail && dedupPhone && dedupTimeline) {
-        const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
-        const existing = await prisma.lead.findFirst({
-          where: {
-            clientEmail: dedupEmail,
-            clientPhone: dedupPhone,
-            careDays: dedupTimeline,
-            createdAt: { gte: cutoff }
-          }
-        });
-        if (existing) {
-          return res.json({ ok: true, deduplicated: true });
-        }
+      const existing = await prisma.lead.findFirst({
+        where: {
+          clientEmail: { equals: answers.contactEmail || 'Not provided', mode: 'insensitive' },
+          clientPhone: answers.contactPhone,
+          careDays: answers.timeline,
+          zip,
+          createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) }
+        },
+        select: { id: true }
+      });
+      if (existing) {
+        return res.json({ ok: true, deduplicated: true });
       }
     }
 
@@ -4245,9 +4253,6 @@ app.post('/api/notify', rateLimit, async (req, res) => {
       }
       await saveLeadAttribution(lead.id, attribution, req.headers.referer || req.headers.referrer);
     } else {
-      if (!answers.timeline || !answers.contactEmail) {
-        return res.status(400).json({ error: 'Missing timeline or contact email' });
-      }
       lead = await prisma.lead.create({
         data: {
           id: uuid(),
@@ -4415,9 +4420,11 @@ app.post('/api/waitlist/notify', rateLimit, async (req, res) => {
   if (!/^\d{5}$/.test(safeZip)) {
     return res.status(400).json({ error: 'A valid 5-digit ZIP code is required' });
   }
+  const contactError = careContactError(contactPhone, contactEmail);
+  if (contactError) return res.status(400).json({ error: contactError });
   const safeTimeline = String(timeline || '').trim() || 'Not specified';
   const safeContactEmail = String(contactEmail || '').trim() || 'Not provided';
-  const safeContactPhone = String(contactPhone || '').trim() || 'Not provided';
+  const safeContactPhone = contactPhone.trim();
 
   // 1. PERSIST FIRST, AWAITED. If this fails the consumer is told so and NO
   //    email is sent, because nothing has actually been retained. ensureWaitlistTable
@@ -6844,7 +6851,7 @@ app.get('/api/admin/main/leads-all', async (req, res) => {
     await ensureLeadAdminStatusColumns();
     const [leads, providers] = await Promise.all([
       prisma.$queryRawUnsafe(`
-        SELECT l.id, l."firstName", l."lastName", l.zip, l."clientEmail", l."createdAt",
+        SELECT l.id, l."firstName", l."lastName", l.zip, l."clientEmail", l."clientPhone", l."createdAt",
                l."adminStatus", l."adminProviderId"
         FROM "Lead" l
         ORDER BY l."createdAt" DESC

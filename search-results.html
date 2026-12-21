@@ -62,16 +62,16 @@
         <p class="note optional-subtitle">We don't have partner providers near <span id="no-provider-city">your city</span> yet, but we're actively growing our network every week.</p>
         <p class="note optional-subtitle">We don't want to leave you without help. Here are some options:</p>
         <ol class="bullets" style="margin-top:0;">
-          <li>We'll notify you when a partner provider becomes available in your area - just confirm your email below.</li>
+          <li>We can use your phone number to follow up when a partner becomes available.</li>
           <li>Call us directly at <a href="tel:+12057391592">(205) 739-1592</a> and we'll do our best to point you in the right direction.</li>
           <li>Email us at <a href="mailto:contact@besthospice.com">contact@besthospice.com</a>.</li>
           <li>Visit Medicare's Care Compare at <a href="https://www.medicare.gov/care-compare" target="_blank" rel="noopener">medicare.gov/care-compare</a> to search for hospice providers in your area in the meantime.</li>
         </ol>
         <p class="note optional-subtitle">We're sorry we couldn't match you today. Your family deserves the best care possible and we're working hard to make that happen everywhere.</p>
         <div class="input-row" style="margin-top:8px;">
-          <button id="waitlist-submit" class="button" type="button">Notify me when available</button>
+          <button id="waitlist-submit" class="button" type="button" style="display:none">Try again</button>
         </div>
-        <p id="waitlist-status" class="note optional-status"></p>
+        <p id="waitlist-status" role="status" class="note optional-status"></p>
       </section>
 
       <section id="map-section" class="layout card hidden">
@@ -146,6 +146,7 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="search-results.js?v=1"></script>
+  <script src="/care-contact.js"></script>
+  <script src="search-results.js?v=2"></script>
 </body>
 </html>

@@ -42,9 +42,9 @@ const CODE = BODY.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
 const makeHandler = (deps) => new Function(
   'EMAIL_ENABLED', 'ensureWaitlistTable', 'prisma', 'uuid', 'sendGenericEmail', 'console',
-  'req', 'res', 'return (async () => {' + BODY + '\n})();')
+  'careContactError', 'req', 'res', 'return (async () => {' + BODY + '\n})();')
   .bind(null, deps.EMAIL_ENABLED, deps.ensureWaitlistTable, deps.prisma, deps.uuid,
-    deps.sendGenericEmail, deps.console);
+    deps.sendGenericEmail, deps.console, require('../care-contact').careContactError);
 
 const makeRes = () => {
   const r = { _code: 200, _json: undefined, _calls: 0 };
@@ -88,7 +88,7 @@ function world(over = {}) {
 
 const BODY_OK = {
   zip: '85001', timeline: 'Within a week',
-  contactEmail: 'family@example.test', contactPhone: '555-0100'
+  contactEmail: 'family@example.test', contactPhone: '205-555-0100'
 };
 
 // ============================ A. STRUCTURE ===================================
@@ -145,7 +145,7 @@ section('A. ordering and structure of the handler');
        '1e. …with the ZIP in the subject', w.emails[0].subject);
     ok(w.created[0].zip === '85001', '9a. zip persisted exactly as submitted');
     ok(w.created[0].contactEmail === 'family@example.test', '9b. contactEmail preserved');
-    ok(w.created[0].contactPhone === '555-0100', '9c. contactPhone preserved');
+    ok(w.created[0].contactPhone === '205-555-0100', '9c. contactPhone preserved');
     ok(w.created[0].timeline === 'Within a week', '9d. timeline preserved');
     ok(w.created[0].id === 'fixed-uuid-0001', '9e. the id comes from uuid()');
     ok(Object.keys(w.created[0]).sort().join(',') === 'contactEmail,contactPhone,id,timeline,zip',
@@ -263,18 +263,25 @@ section('A. ordering and structure of the handler');
     }
   }
 
-  section('B. optional fields default as before');
+  section('B. require phone and allow email to be omitted');
+  for (const contactPhone of [undefined, null, '', '   ', 'abc', '555-0100', ['2055550100']]) {
+    const w = world();
+    const res = makeRes();
+    await makeHandler(w)({ body: { ...BODY_OK, contactPhone } }, res);
+    ok(res._code === 400 && !w.created.length && !w.emails.length,
+       '9g. an invalid or absent phone cannot trigger storage or mail');
+  }
   {
     const w = world();
     const res = makeRes();
-    await makeHandler(w)({ body: { zip: '85001' } }, res);
+    await makeHandler(w)({ body: { zip: '85001', contactPhone: '(205) 555-0100' } }, res);
     await tick();
-    ok(res._code === 200 && w.created.length === 1, '9g. only the ZIP is genuinely required');
-    ok(w.created[0].timeline === 'Not specified'
-       && w.created[0].contactEmail === 'Not provided'
-       && w.created[0].contactPhone === 'Not provided',
-       '9h. …and the existing placeholder defaults are preserved exactly',
-       JSON.stringify(w.created[0]));
+    ok(res._code === 200 && w.created.length === 1 &&
+       w.created[0].timeline === 'Not specified' &&
+       w.created[0].contactEmail === 'Not provided' &&
+       w.created[0].contactPhone === '(205) 555-0100' &&
+       w.emails[0].html.includes('(205) 555-0100'),
+       '9h. phone-only requests are stored and included in the notification');
   }
   {
     const w = world();
@@ -612,13 +619,13 @@ function maybeDatabase() {
       w.sendGenericEmail = async (...a) => { emails.push(a); return { ok: true }; };
       const res = makeRes();
       await makeHandler(w)({ body: { zip: '90210', timeline: 'Immediately',
-        contactEmail: 'real@example.test', contactPhone: '555-0199' } }, res);
+        contactEmail: 'real@example.test', contactPhone: '205-555-0199' } }, res);
       await tick();
       const rows = await prisma.waitlistRequest.findMany();
       ok(res._json && res._json.ok === true, '1f. the real handler returns success');
       ok(rows.length === 1, '1g. …and the row is genuinely in the database', String(rows.length));
       ok(rows[0].zip === '90210' && rows[0].timeline === 'Immediately'
-         && rows[0].contactEmail === 'real@example.test' && rows[0].contactPhone === '555-0199',
+         && rows[0].contactEmail === 'real@example.test' && rows[0].contactPhone === '205-555-0199',
          '1h. …with every field persisted exactly', JSON.stringify(rows[0]).slice(0, 120));
       ok(rows[0].createdAt instanceof Date, '1i. …and createdAt defaulted');
 
@@ -627,7 +634,7 @@ function maybeDatabase() {
       const w2 = world({ EMAIL_ENABLED: false });
       w2.prisma = prisma; w2.uuid = () => require('crypto').randomUUID();
       const res2 = makeRes();
-      await makeHandler(w2)({ body: { zip: '10001' } }, res2);
+      await makeHandler(w2)({ body: { zip: '10001', contactPhone: '2055550199' } }, res2);
       await tick();
       const rows2 = await prisma.waitlistRequest.findMany();
       ok(res2._json && res2._json.ok === true && rows2.length === 1 && rows2[0].zip === '10001',

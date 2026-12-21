@@ -7,6 +7,7 @@
   <link rel="canonical" href="https://www.besthospice.com/phoenix" />
   <link rel="stylesheet" href="styles-modern.css?v=1" />
   <link rel="stylesheet" href="/styles/main.css" />
+  <script src="/care-contact.js" defer></script>
   <script src="/cookie-consent.js" defer></script>
   <script src="/analytics-tracker.js" defer></script>
   <script src="/attribution.js" defer></script>
@@ -40,13 +41,13 @@
             <option>Just researching</option>
           </select>
         </div>
-        <label for="contactEmail" class="label" style="margin-top:10px;">Email address</label>
+        <label for="contactPhone" class="label" style="margin-top:10px;">Phone number (required)</label>
         <div class="input-row">
-          <input id="contactEmail" name="contactEmail" type="email" placeholder="you@example.com" required />
+          <input id="contactPhone" name="contactPhone" type="tel" autocomplete="tel" maxlength="40" placeholder="(555) 123-4567" required />
         </div>
-        <label for="contactPhone" class="label" style="margin-top:10px;">Phone number (optional)</label>
+        <label for="contactEmail" class="label" style="margin-top:10px;">Email address (optional)</label>
         <div class="input-row">
-          <input id="contactPhone" name="contactPhone" type="tel" placeholder="(555) 123-4567" />
+          <input id="contactEmail" name="contactEmail" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" />
         </div>
         <input id="sessionId" name="sessionId" type="hidden" />
         <div class="consent-row">
@@ -81,10 +82,6 @@
   </div>
 
   <script>
-    // Replace this with the exact value from Google Ads conversion snippet.
-    // Example format: AW-17909571702/AbCdEfGhIjKlMnOpQr
-    const PHOENIX_CONVERSION_SEND_TO = 'AW-17909571702/[conversion_label]';
-
     (() => {
       const form = document.getElementById('phoenix-lead-form');
       const sessionInput = document.getElementById('sessionId');
@@ -93,7 +90,7 @@
       }
       if (!form) return;
 
-      form.addEventListener('submit', (event) => {
+      form.addEventListener('submit', () => {
         // Let native browser validation run first.
         if (!form.checkValidity()) return;
         if (typeof window.trackBhhhEvent === 'function') {
@@ -102,31 +99,6 @@
             eventValue: 'phoenix_form_submit',
             metadata: { timeline }
           });
-        }
-        event.preventDefault();
-
-        const continueSubmit = () => {
-          HTMLFormElement.prototype.submit.call(form);
-        };
-
-        // Fire conversion only when valid form submit is happening.
-        if (typeof window.gtag === 'function' && !PHOENIX_CONVERSION_SEND_TO.includes('[conversion_label]')) {
-          let finished = false;
-          const done = () => {
-            if (finished) return;
-            finished = true;
-            continueSubmit();
-          };
-
-          window.gtag('event', 'conversion', {
-            send_to: PHOENIX_CONVERSION_SEND_TO,
-            event_callback: done
-          });
-
-          // Fallback so submit is never blocked if callback is delayed.
-          setTimeout(done, 900);
-        } else {
-          continueSubmit();
         }
       });
     })();
