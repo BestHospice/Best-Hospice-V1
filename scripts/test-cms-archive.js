@@ -238,6 +238,61 @@ section('CASE 14 — archive family and identity source are separate namespaces'
   ok(!/PrismaClient|providerExternalIdentity\./.test(code), 'the archiver constructs no DB client and reads no identity table');
 }
 
+// Exercise the actual CLI and verification against a tiny, offline CMS catalog.
+section('CASE 15: release lookup, interrupted writes and recovery');
+{
+  const { spawnSync } = require('node:child_process');
+  const { verify } = require('./verify-cms-archive');
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'cms-archive-cli-'));
+  try {
+    const key = '2026-11-05';
+    const source = 'hospice';
+    const records = A.datasetsFor(reg, source).map(cfg => {
+      const file = cfg.logicalKey + '.csv';
+      fs.writeFileSync(path.join(temp, file), headerLine(cfg.expectedHeaders) + '\n' +
+        cfg.expectedHeaders.map(() => '1').join(',') + '\n');
+      return { identifier: cfg.datasetId, title: cfg.expectedTitle, modified: key,
+        distribution: [{ downloadURL: 'https://data.cms.gov/' + file }] };
+    });
+    fs.writeFileSync(path.join(temp, 'catalog'), JSON.stringify(records));
+    // A local stand-in for curl restricts the test to fixture filenames.
+    fs.writeFileSync(path.join(temp, 'curl'), [
+      '#!/bin/sh', 'for url do :; done', 'case "$url" in',
+      '  https://data.cms.gov/provider-data/api/*) cat "$CMS_ARCHIVE_DIR/catalog";;',
+      '  https://data.cms.gov/*.csv) cat "$CMS_ARCHIVE_DIR/${url##*/}";;',
+      '  *) exit 1;;', 'esac', ''
+    ].join('\n'), { mode: 0o700 });
+    const run = (args, expected = '') => spawnSync(process.execPath,
+      [path.join(__dirname, 'cms-archive.js'), '--source', source, ...args], {
+        encoding: 'utf8', env: { ...process.env, PATH: temp + path.delimiter + process.env.PATH,
+          CMS_ARCHIVE_DIR: temp, CMS_EXPECTED_KEY: expected }
+      });
+    const lookup = run(['--print-key']);
+    ok(lookup.status === 0 && lookup.stdout === key + '\n', 'only one date reaches GitHub output', lookup.stderr);
+    const dir = path.join(temp, source, key);
+    ok(run([], '2026-01-01').status !== 0 && !fs.existsSync(dir), 'a changed release cannot be mislabeled');
+    const provider = path.join(temp, 'provider.csv');
+    const good = fs.readFileSync(provider);
+    fs.writeFileSync(provider, 'bad header\n1\n');
+    ok(run([]).status !== 0 && !fs.existsSync(dir), 'a late schema failure leaves no published directory');
+    fs.writeFileSync(provider, good);
+    const restored = run([]);
+    ok(restored.status === 0 && verify(dir, source, key) === records.length, 'a fresh run restores every file', restored.stderr);
+    ok(run([]).stdout.includes('already archived'), 'repeat capture reuses an existing release');
+    const file = path.join(dir, 'provider.csv.gz');
+    fs.writeFileSync(file, 'corrupt');
+    let rejected = false;
+    try { verify(dir, source, key); } catch { rejected = true; }
+    ok(rejected, 'a damaged release fails verification');
+    records[0].modified = '9999-99-99';
+    fs.writeFileSync(path.join(temp, 'catalog'), JSON.stringify(records));
+    const invalid = run(['--print-key']);
+    ok(invalid.status !== 0 && invalid.stdout === '', 'invalid dates produce no workflow output');
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+}
+
 console.log(`\n${'='.repeat(60)}`);
 console.log(fail === 0 ? `PASSED — ${pass} assertions` : `FAILED — ${fail} of ${pass + fail} assertions failed`);
 process.exit(fail === 0 ? 0 : 1);

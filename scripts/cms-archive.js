@@ -39,7 +39,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const crypto = require('crypto');
-const https = require('https');
+const execFile = require('node:util').promisify(require('node:child_process').execFile);
 
 const ROOT = path.join(__dirname, '..');
 const ARCHIVE = process.env.CMS_ARCHIVE_DIR
@@ -60,18 +60,20 @@ const SOURCE_DIRS = { hospice: 'hospice', 'home-health': 'home-health' };
 const loadRegistry = () => JSON.parse(fs.readFileSync(REGISTRY_PATH, 'utf8'));
 const datasetsFor = (reg, source) => reg.datasets.filter((d) => d.source === source);
 
-const get = (url) => new Promise((resolve, reject) => {
-  https.get(url, { headers: { 'User-Agent': 'BestHospice-archive/2.0' } }, (res) => {
-    if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-      res.resume();
-      return get(res.headers.location).then(resolve, reject);
-    }
-    if (res.statusCode !== 200) { res.resume(); return reject(new Error(`HTTP ${res.statusCode} for ${url}`)); }
-    const chunks = [];
-    res.on('data', (c) => chunks.push(c));
-    res.on('end', () => resolve(Buffer.concat(chunks)));
-  }).on('error', reject);
-});
+// Use curl on both macOS and the hosted Linux runner. CMS returns HTTP 403
+// to the previous Node HTTPS client. Never invoke a shell with catalog data.
+async function get(url) {
+  const target = new URL(url);
+  if (target.origin !== 'https://data.cms.gov' || target.username || target.password) {
+    throw new Error('Unexpected CMS download origin');
+  }
+  const { stdout } = await execFile('curl', [
+    '-q', '--fail', '--silent', '--show-error', '--globoff', '--proto', '=https',
+    '--connect-timeout', '20', '--max-time', '240', '--retry', '3',
+    '--retry-max-time', '300', '--url', target.href
+  ], { encoding: 'buffer', maxBuffer: 256 * 1024 * 1024 });
+  return stdout;
+}
 
 const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 
@@ -233,7 +235,8 @@ function list() {
       if (layout === 'legacy' && Object.values(SOURCE_DIRS).includes(d)) continue; // source dirs, not releases
       const mf = path.join(full, 'manifest.json');
       let note = '';
-      if (fs.existsSync(mf)) {
+      if (!fs.existsSync(mf)) throw new Error('Archive directory has no manifest: ' + already);
+    if (fs.existsSync(mf)) {
         const m = JSON.parse(fs.readFileSync(mf, 'utf8'));
         const files = m.files || {};
         const mb = Object.values(files).reduce((a, f) => a + (f.gzipBytes || 0), 0) / 1048576;
@@ -253,18 +256,22 @@ function list() {
 async function archiveSource(reg, source, args) {
   const probe = args.includes('--probe');
   const dryRun = args.includes('--dry-run');
-  console.log(`\n=== ${source} ===`);
-  console.log('resolving from the CMS Provider Data Catalog...');
+  const keyOnly = args.includes('--print-key');
+  if (!keyOnly) console.log(`\n=== ${source} ===\nResolving from the CMS Provider Data Catalog...`);
   const resolved = await resolveSource(reg, source);
   const active = resolved.filter((r) => !r.skipped);
   const skipped = resolved.filter((r) => r.skipped);
   const key = releaseKeyOf(resolved);
   if (!key) throw new Error(`${source}: no dataset resolved, cannot determine a release key`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !Number.isFinite(Date.parse(key)) ||
+      new Date(key).toISOString().slice(0, 10) !== key) throw new Error('Invalid CMS release date');
+  if (keyOnly) { console.log(key); return { source, key, status: 'key-only' }; }
+  if (process.env.CMS_EXPECTED_KEY && process.env.CMS_EXPECTED_KEY !== key) {
+    throw new Error('CMS release changed between lookup and download. Run again.');
+  }
   console.log(`  release key: ${key}`);
   for (const r of active) console.log(`  ${r.cfg.logicalKey.padEnd(18)} ${r.resolvedId.padEnd(11)} modified ${r.modified}`);
   for (const r of skipped) console.log(`  ${r.cfg.logicalKey.padEnd(18)} SKIPPED — ${String(r.skipped).split('\n')[0]}`);
-
-  if (args.includes('--print-key')) { console.log(key); return { source, key, status: 'key-only' }; }
 
   const already = existingDir(source, key);
   if (already && !probe) {
@@ -275,19 +282,19 @@ async function archiveSource(reg, source, args) {
     // re-fetching 135 MB every run to compare. sha256 protects the bytes we
     // captured and the integrity of first capture, nothing upstream after that.
     const mf = path.join(already, 'manifest.json');
-    if (fs.existsSync(mf)) {
-      const prev = JSON.parse(fs.readFileSync(mf, 'utf8'));
-      const drift = [];
-      for (const r of active) {
-        const p = (prev.files || {})[r.cfg.logicalKey];
-        if (!p) continue;
-        if (p.sourceUrl && p.sourceUrl !== r.url) drift.push(`${r.cfg.logicalKey}: sourceUrl changed`);
-        if (p.modified && p.modified !== r.modified) drift.push(`${r.cfg.logicalKey}: modified ${p.modified} -> ${r.modified}`);
-      }
-      if (drift.length) {
-        throw new Error(`${source}: release ${key} is already archived but CMS now reports different metadata:\n  `
-          + drift.join('\n  ') + `\n  Refusing to touch the existing archive. Investigate before re-archiving.`);
-      }
+    if (!fs.existsSync(mf)) throw new Error('Archive directory has no manifest: ' + already);
+    const prev = JSON.parse(fs.readFileSync(mf, 'utf8'));
+    if (prev.status === 'incomplete') throw new Error('Cannot reuse an incomplete archive');
+    const drift = [];
+    for (const r of active) {
+      const p = (prev.files || {})[r.cfg.logicalKey];
+      if (!p) continue;
+      if (p.sourceUrl && p.sourceUrl !== r.url) drift.push(`${r.cfg.logicalKey}: sourceUrl changed`);
+      if (p.modified && p.modified !== r.modified) drift.push(`${r.cfg.logicalKey}: modified ${p.modified} -> ${r.modified}`);
+    }
+    if (drift.length) {
+      throw new Error(`${source}: release ${key} is already archived but CMS now reports different metadata:\n  `
+        + drift.join('\n  ') + `\n  Refusing to touch the existing archive. Investigate before re-archiving.`);
     }
     console.log(`  release ${key} is already archived at ${path.relative(ROOT, already)} — nothing to do.`);
     return { source, key, status: 'already-archived', datasets: 0 };
@@ -299,77 +306,88 @@ async function archiveSource(reg, source, args) {
     return { source, key, status: 'dry-run', datasets: active.length };
   }
 
-  if (!probe) fs.mkdirSync(dir, { recursive: true });
-  const files = {};
-  const probed = [];
-  let totalGz = 0;
-  for (const r of active) {
-    process.stdout.write(`  downloading ${r.cfg.logicalKey}... `);
-    const raw = await get(r.url);
-    const text = raw.toString('utf8');
-    const headers = readHeader(text);
-    const rowCount = countDataRows(text);
-    console.log(`${(raw.length / 1048576).toFixed(1)} MB, ${rowCount} rows, ${headers.length} cols`);
-
-    if (probe) { probed.push({ source, logicalKey: r.cfg.logicalKey, datasetId: r.resolvedId, title: r.title, modified: r.modified, rowCount, headers }); continue; }
-
-    const check = validateHeaders({ ...r.cfg, resolvedId: r.resolvedId }, headers);
-    if (!check.ok) { throw driftError({ ...r.cfg, resolvedId: r.resolvedId }, check); }
-
-    const gz = zlib.gzipSync(raw, { level: 9 });
-    fs.writeFileSync(path.join(dir, `${r.cfg.logicalKey}.csv.gz`), gz);
-    totalGz += gz.length;
-    files[r.cfg.logicalKey] = {
-      source, logicalKey: r.cfg.logicalKey, datasetId: r.resolvedId, title: r.title, modified: r.modified,
-      sourceUrl: r.url, rawBytes: raw.length, gzipBytes: gz.length, sha256Raw: sha256(raw),
-      rowCount, headers, archivedAt: new Date().toISOString()
-    };
+  // Publish the release directory only after every download and write succeeds.
+  if (probe) return download(dir);
+  fs.mkdirSync(path.dirname(dir), { recursive: true });
+  const staging = fs.mkdtempSync(dir + '.partial-');
+  try {
+    const result = await download(staging);
+    if (fs.existsSync(dir)) throw new Error('Archive already exists: ' + dir);
+    fs.renameSync(staging, dir);
+    console.log(`  archived ${result.datasets}/${result.expected} dataset(s) -> ${path.relative(ROOT, dir)}`);
+    return result;
+  } finally {
+    fs.rmSync(staging, { recursive: true, force: true });
   }
 
-  if (probe) { console.log(JSON.stringify(probed, null, 2)); return { source, key, status: 'probe' }; }
+  async function download(dir) {
+    const files = {};
+    const probed = [];
+    for (const r of active) {
+      process.stdout.write(`  downloading ${r.cfg.logicalKey}... `);
+      const raw = await get(r.url);
+      const text = raw.toString('utf8');
+      const headers = readHeader(text);
+      const rowCount = countDataRows(text);
+      console.log(`${(raw.length / 1048576).toFixed(1)} MB, ${rowCount} rows, ${headers.length} cols`);
 
-  // Row-count movement is reported, never enforced. We have no evidence-based
-  // anomaly threshold yet: the hospice universe legitimately moved 6852 -> 6669
-  // in one quarter.
-  const prior = priorRelease(source, key);
-  const deltas = [];
-  for (const [k, f] of Object.entries(files)) {
-    const p = prior && prior.files && prior.files[k];
-    if (!p || typeof p.rowCount !== 'number') { deltas.push(`${k}: ${f.rowCount} rows (no prior release)`); continue; }
-    const d = f.rowCount - p.rowCount;
-    const pct = p.rowCount ? (100 * d / p.rowCount) : 0;
-    deltas.push(`${k}: ${p.rowCount} -> ${f.rowCount} (${d >= 0 ? '+' : ''}${d}, ${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)`);
+      if (!rowCount) throw new Error('CMS returned no data rows for ' + r.cfg.logicalKey);
+      if (probe) { probed.push({ source, logicalKey: r.cfg.logicalKey, datasetId: r.resolvedId, title: r.title, modified: r.modified, rowCount, headers }); continue; }
+
+      const check = validateHeaders({ ...r.cfg, resolvedId: r.resolvedId }, headers);
+      if (!check.ok) { throw driftError({ ...r.cfg, resolvedId: r.resolvedId }, check); }
+
+      const gz = zlib.gzipSync(raw, { level: 9 });
+      fs.writeFileSync(path.join(dir, `${r.cfg.logicalKey}.csv.gz`), gz);
+      files[r.cfg.logicalKey] = {
+        source, logicalKey: r.cfg.logicalKey, datasetId: r.resolvedId, title: r.title, modified: r.modified,
+        sourceUrl: r.url, rawBytes: raw.length, gzipBytes: gz.length, sha256Raw: sha256(raw),
+        rowCount, headers, archivedAt: new Date().toISOString()
+      };
+    }
+
+    if (probe) { console.log(JSON.stringify(probed, null, 2)); return { source, key, status: 'probe' }; }
+
+    // Row-count movement is reported, never enforced. We have no evidence-based
+    // anomaly threshold yet: the hospice universe legitimately moved 6852 -> 6669
+    // in one quarter.
+    const prior = priorRelease(source, key);
+    const deltas = [];
+    for (const [k, f] of Object.entries(files)) {
+      const p = prior && prior.files && prior.files[k];
+      if (!p || typeof p.rowCount !== 'number') { deltas.push(`${k}: ${f.rowCount} rows (no prior release)`); continue; }
+      const d = f.rowCount - p.rowCount;
+      const pct = p.rowCount ? (100 * d / p.rowCount) : 0;
+      deltas.push(`${k}: ${p.rowCount} -> ${f.rowCount} (${d >= 0 ? '+' : ''}${d}, ${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)`);
+    }
+
+    const expectedCount = datasetsFor(reg, source).length;
+    const status = skipped.length ? 'incomplete' : 'complete';
+    fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify({
+      releaseKey: key,
+      source,
+      schemaVersion: 2,
+      capturedAt: new Date().toISOString(),
+      catalog: CATALOG,
+      datasetCount: Object.keys(files).length,
+      expectedDatasetCount: expectedCount,
+      status,
+      skipped: skipped.map((s) => ({ logicalKey: s.cfg.logicalKey, reason: String(s.skipped) })),
+      rowCountDeltas: deltas,
+      note: 'CMS overwrites these files in place. This snapshot is the only record of this release.',
+      files
+    }, null, 2));
+
+    for (const d of deltas) console.log(`    rows ${d}`);
+    if (skipped.length) for (const s of skipped) console.log(`    SKIPPED ${s.cfg.logicalKey}: ${String(s.skipped).split('\n')[0]}`);
+    // Never publish or reuse a partial release.
+    if (status === 'incomplete') {
+      throw new Error(`${source}: release ${key} captured only ${Object.keys(files).length}/${expectedCount} dataset(s).\n  `
+        + skipped.map((s) => `${s.cfg.logicalKey}: ${String(s.skipped).split('\n')[0]}`).join('\n  ')
+        + `\n  The incomplete release was not published.`);
+    }
+    return { source, key, status, datasets: Object.keys(files).length, expected: expectedCount, deltas, skipped: skipped.length };
   }
-
-  const expectedCount = datasetsFor(reg, source).length;
-  const status = skipped.length ? 'incomplete' : 'complete';
-  fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify({
-    releaseKey: key,
-    source,
-    schemaVersion: 2,
-    capturedAt: new Date().toISOString(),
-    catalog: CATALOG,
-    datasetCount: Object.keys(files).length,
-    expectedDatasetCount: expectedCount,
-    status,
-    skipped: skipped.map((s) => ({ logicalKey: s.cfg.logicalKey, reason: String(s.skipped) })),
-    rowCountDeltas: deltas,
-    note: 'CMS overwrites these files in place. This snapshot is the only record of this release.',
-    files
-  }, null, 2));
-
-  console.log(`  archived ${Object.keys(files).length}/${expectedCount} dataset(s) -> ${path.relative(ROOT, dir)} (${(totalGz / 1048576).toFixed(1)} MB gz) [${status}]`);
-  for (const d of deltas) console.log(`    rows ${d}`);
-  if (skipped.length) for (const s of skipped) console.log(`    SKIPPED ${s.cfg.logicalKey}: ${String(s.skipped).split('\n')[0]}`);
-  // An incomplete release is written (whatever was captured is still worth
-  // keeping) but must never report success. Otherwise CMS quietly dropping a
-  // dataset looks like a green run while that dataset's history stops.
-  if (status === 'incomplete') {
-    throw new Error(`${source}: release ${key} archived only ${Object.keys(files).length}/${expectedCount} dataset(s).\n  `
-      + skipped.map((s) => `${s.cfg.logicalKey}: ${String(s.skipped).split('\n')[0]}`).join('\n  ')
-      + `\n  The partial archive was kept at ${path.relative(ROOT, dir)}, but this run is NOT a success.`);
-  }
-  return { source, key, status, datasets: Object.keys(files).length, expected: expectedCount, deltas, skipped: skipped.length };
 }
 
 function priorRelease(source, currentKey) {
