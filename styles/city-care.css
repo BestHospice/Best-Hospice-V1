@@ -72,3 +72,54 @@
   #medicare-comparison .compare-table td:last-child { border-bottom:0; }
   #medicare-comparison .compare-table td[data-label]::before { content:attr(data-label); white-space:normal; text-align:left; color:#52665e; }
 }
+
+/* Inline callback on the seven hospice ad pages. */
+.city-direct .city-care-side, .city-request-layout {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(24px,5vw,72px);
+}
+.city-direct .city-care-side { gap:20px; margin-top:40px }
+.city-direct .city-care-intro { margin:auto 0; text-align:left }
+.city-direct .city-care-intro h1 { font-size:clamp(38px,4.3vw,56px); text-wrap:balance }
+.city-direct .city-care-summary { font-size:18px; line-height:1.6 }
+.city-assurance { margin:18px 0 4px; color:#235e50; font-size:14px; font-weight:600 }
+.city-callback { display:grid; gap:16px; padding:clamp(20px,2.4vw,32px); scroll-margin-top:20px }
+.city-callback h2 { margin:0 0 4px }
+.city-callback label, .city-callback summary { display:block; font:600 14px/1.45 'DM Sans',sans-serif; color:#183f38; margin:0; min-width:0 }
+.city-fields { display:grid; gap:12px; grid-template-columns:minmax(0,2fr) minmax(0,3fr) }
+.city-callback :is(input:not([type=checkbox]), select) {
+  display:block; box-sizing:border-box; width:100%; min-width:0; min-height:46px;
+  margin:6px 0 0; padding:10px; border:1px solid #b1c6bc; border-radius:10px;
+  background:#fff; color:#183f38; font:400 16px/1.4 'DM Sans',sans-serif;
+}
+.city-callback summary { display:list-item; color:#235e50; cursor:pointer; padding:6px 0 }
+.city-callback details[open] summary { margin-bottom:8px }
+.city-callback .city-permission { display:flex; align-items:flex-start; gap:10px; font-size:13px; font-weight:400; line-height:1.5 }
+.city-permission input { flex:none; width:20px; height:20px; margin:1px 0 }
+.city-callback a { color:#235e50; text-decoration:underline; text-underline-offset:2px }
+.city-callback button { display:flex; align-items:center; justify-content:center; gap:12px; padding:14px; border:0; border-radius:12px; background:#235e50; color:#fff; font:600 16px/1.4 'DM Sans',sans-serif; cursor:pointer }
+.city-callback button:hover { background:#183f38 }
+.city-callback button:disabled { opacity:.6; cursor:wait }
+.city-callback button:enabled + .city-fallback { display:none }
+.city-callback p.city-match-note:not(.city-eyebrow) { margin:0; font-size:13px; line-height:1.5; text-align:center }
+@media (max-width:850px) {
+  .city-request-layout { grid-template-columns:minmax(0,1fr); gap:8px; max-width:560px; margin:auto }
+  .city-direct .city-care-intro h1 { font-size:clamp(27px,7.4vw,34px); letter-spacing:-.7px; margin:6px 0 10px }
+  .city-direct .city-care-summary { font-size:15px; line-height:1.45 }
+  .city-direct .city-eyebrow { margin:0 }
+  .city-assurance { font-size:13px; margin:10px 0 0 }
+  .city-direct .city-call { display:inline-flex; min-height:40px; text-decoration:underline; border:0 }
+  .city-callback { padding:18px; gap:12px; border-radius:18px }
+  .city-callback h2 { margin:0; font-size:24px }
+  .city-fields { gap:8px; align-items:end }
+  .city-fields label { font-size:13px }
+  .city-callback details .city-fields { grid-template-columns:1fr }
+  .city-direct .city-care-side { grid-template-columns:1fr; margin-top:24px }
+  .patient-landing .page-shell:has(.city-direct) { padding:0 0 32px }
+  .patient-landing .page-shell:has(.city-direct) .hero { padding:0 18px; border:0 }
+  .patient-landing .page-shell:has(.city-direct) .hero-top { padding:8px 0; min-height:0 }
+  .patient-landing .page-shell:has(.city-direct) .brand-logo { max-height:48px; max-width:60vw }
+  .patient-landing .breadcrumb:has(+ .city-direct) { margin:10px auto 0; border:0; line-height:1.5 }
+  .city-direct { padding:14px 14px 30px }
+  .city-direct .city-care-intro { padding:0 4px }
+}
+@media(max-width:365px) { .city-fields { grid-template-columns:1fr } }

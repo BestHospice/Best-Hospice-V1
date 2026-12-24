@@ -11,6 +11,7 @@ for(const city of ['Phoenix','Tucson','Scottsdale','Chandler','Mesa','Glendale',
  const html=ctx.renderCityPage({serviceKey:'hospice-care',city,state:'az'});
  assert.equal((html.match(/src="\/attribution.js"/g)||[]).length,1);
  assert.ok(!html.includes('connect.facebook.net') && !html.includes('www.googletagmanager.com'));
+ const embedded = !['Tempe','Payson','Yuma'].includes(city);
  const directLink = html.indexOf('href="/search.html#search-form"');
  if (city === 'Tempe') {
    assert.equal(directLink, -1);
@@ -34,16 +35,32 @@ for(const city of ['Phoenix','Tucson','Scottsdale','Chandler','Mesa','Glendale',
    assert.ok(html.includes('href="tel:+12057391592" data-care-call'));
    assert.ok(!html.includes('A Phoenix or Tucson office'));
    assert.ok(guide.related.every(slug=>ctx.arizonaCareGuides[slug]));
-   assert.ok(directLink >= 0 && directLink < html.indexOf('class="city-zip-form"'), 'Direct request link precedes the ZIP option');
+   if (embedded) {
+     assert.equal(directLink, -1);
+     assert.match(html, /href="#search-form"/);
+     assert.equal((html.match(/<form /g)||[]).length,1);
+     assert.match(html, /action="\/search-results.html" method="post" data-city-request/);
+     assert.ok(html.includes('Looking for hospice care for a loved one <em>in '+city+'?'));
+     assert.ok(html.includes('src="/care-contact.js?v=3"'));
+     assert.match(html, /name="contactPhone"[^>]+required/);
+     assert.match(html, /name="timeline" required/);
+     assert.match(html, /name="consent" type="checkbox" required>/);
+     assert.doesNotMatch(html,/name="contact(Name|Email)"[^>]*required/);
+     assert.ok(!html.includes('city-zip-form'));
+   } else assert.ok(directLink >= 0 && directLink < html.indexOf('class="city-zip-form"'), 'Direct request link precedes the ZIP option');
  }
  assert.equal((html.match(/<h1[ >]/g)||[]).length,1);
  if(city==='Tempe')assert.ok(!html.includes('city-zip-form'));
- else{assert.ok(html.includes('class="seo-page patient-landing"'));assert.ok(html.includes('action="/search.html" method="get"'));assert.ok(html.includes('name="zip"'));assert.ok(html.includes('pattern="[0-9]{5}"'));assert.ok(html.includes('Hospice care in '+city));assert.ok(html.includes('id="city-care-guide"'));assert.ok(html.includes('/styles/city-care.css'));
+ else{assert.ok(html.includes('class="seo-page patient-landing"'));if(!embedded)assert.ok(html.includes('action="/search.html" method="get"'));assert.ok(html.includes('name="zip"'));assert.ok(html.includes('pattern="[0-9]{5}"'));if(!embedded)assert.ok(html.includes('Hospice care in '+city));assert.ok(html.includes('id="city-care-guide"'));assert.ok(html.includes('/styles/city-care.css'));
  if(process.argv.includes('--preview'))fs.writeFileSync('/tmp/city-'+city.toLowerCase()+'.html',html.replace(/<script\b[\s\S]*?<\/script>/g,'').replace(/<noscript>[\s\S]*?<\/noscript>/g,''));}
 }
 const search=fs.readFileSync('search.html','utf8');const snippet=search.slice(search.indexOf('      const incomingZip'),search.indexOf('    })();',search.indexOf('      const incomingZip')));
 assert.ok(search.includes('<form id="search-form" class="search" action="search-results.html" method="get">'));
 for(const [value,want]of [['85001','85001'],['02108','02108'],['850',''],['<script>','']]){const input={value:''};vm.runInNewContext(snippet,{window:{location:{search:'?zip='+encodeURIComponent(value)}},URLSearchParams,document:{getElementById:()=>input}});assert.equal(input.value,want);}
+assert.deepEqual(cityOptions(ctx.renderCityPage({serviceKey:'hospice-care',city:'Phoenix',state:'az'})),cityOptions(search));
+function cityOptions(markup) {
+  return [...markup.match(/<select[^>]*name="timeline"[\s\S]*?<\/select>/)[0].matchAll(/<option[^>]*>(.*?)<\/option>/g)].map(x=>x[1]);
+}
 assert.ok(search.includes('id="consent" name="consent" type="checkbox" required'));
 console.log('PASS: city targeting, single headings, ZIP handoff validation, consent unchanged and non-pilot isolation');
 

@@ -60,3 +60,43 @@ vm.runInNewContext(results.slice(results.indexOf('function confirmCoverageReques
   assert.match(status.textContent, /received your request/);
   console.log('PASS: three forms, phone-only validation, optional email, waitlist retry and confirmation');
 })().catch(error => { console.error(error); process.exitCode = 1; });
+
+// Exercise the real browser validation and handoff without loading a results page.
+for (const city of [false, true]) {
+  let destination, submit;
+  const button = {disabled: true};
+  const fields = {zip:'85001', timeline:'Within a month', contactPhone:'123', contactEmail:'', consent:'on'};
+  const form = {
+    hasAttribute: key => key === 'data-city-request' && city,
+    getAttribute: () => city ? '/search-results.html' : 'search-results.html',
+    querySelector: () => button,
+    addEventListener: (event, fn) => { if (event === 'submit') submit = fn; },
+    reportValidity: () => !phone.error && !email.error && !!fields.consent
+  };
+  const field = () => ({form, addEventListener() {}, setCustomValidity(v) { this.error = v; }});
+  const phone = field(), email = field();
+  phone.value = fields.contactPhone;
+  email.value = fields.contactEmail;
+  vm.runInNewContext(read('care-contact.js'), {
+    window:{location:{assign: url => {destination = url;}}},
+    document:{querySelector: selector => selector.includes('contactPhone') ? phone : email},
+    FormData: class { constructor(source) { assert.equal(source, form); return Object.entries(fields); } },
+    URLSearchParams
+  });
+  if (city) assert.equal(button.disabled, false);
+  const event = {preventDefault(){this.prevented = true;}, stopImmediatePropagation(){}};
+  submit(event);
+  assert.equal(destination, undefined);
+  phone.value = fields.contactPhone = '(602) 555-0100';
+  fields.consent = '';
+  submit(event);
+  assert.equal(destination, undefined);
+  fields.consent = 'on';
+  submit(event);
+  assert.ok(event.prevented);
+  const result = new URL(destination, 'https://example.test/hospice-care/phoenix-az');
+  assert.equal(result.pathname, '/search-results.html');
+  assert.equal(result.search, '');
+  assert.deepEqual(Object.fromEntries(new URLSearchParams(result.hash.slice('#request='.length))), fields);
+}
+console.log('PASS: city and standalone phone-only handoff, required consent and no contact query string');

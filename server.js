@@ -3100,7 +3100,7 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script src="/cookie-consent.js" defer></script>
-    <script src="/analytics-tracker.js?v=2" defer></script>
+    <script src="/analytics-tracker.js?v=3" defer></script>
     <script src="/attribution.js" defer></script>
     <script src="/marketing-consent-loader.js?v=2" defer></script>
     <title>${title}</title>
@@ -3125,7 +3125,7 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
     <script src="/abel-chat.js" defer></script>
     <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
   <link rel="stylesheet" href="/styles/site-theme.css?v=1">
-  ${patientLanding ? '<link rel="stylesheet" href="/styles/city-care.css?v=3">' : ''}
+  ${patientLanding ? '<link rel="stylesheet" href="/styles/city-care.css?v=4">' : ''}
 </head>
   <body class="seo-page${patientLanding ? ' patient-landing' : ''}">
     <div class="page-shell">
@@ -3183,6 +3183,54 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
   </html>`;
 }
 
+function renderCityRequest(city) {
+  return `
+    <div class="city-request-layout">
+      <div class="city-care-intro">
+        <p class="city-eyebrow">${escapeHtml(city.toUpperCase())}, ARIZONA</p>
+        <h1 id="city-care-title">Looking for hospice care for a loved one <em>in ${escapeHtml(city)}?</em></h1>
+        <p class="city-care-summary">You don’t have to figure this out alone. Tell us where and when care is needed, and we’ll help connect you with local hospice providers.</p>
+        <p class="city-assurance">Free for families · No obligation · No account required</p>
+        <a class="city-call" href="tel:+12057391592" data-care-call>Call Best Hospice <span>(205) 739-1592</span></a>
+      </div>
+      <form id="search-form" aria-labelledby="callback-title" class="city-callback city-care-card city-care-primary" action="/search-results.html" method="post" data-city-request>
+        <h2 id="callback-title">Request a free callback</h2>
+        <div class="city-fields">
+          <label>Care ZIP code
+            <input name="zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" placeholder="5-digit ZIP" autocomplete="postal-code" required>
+          </label>
+          <label>When is care needed?
+            <select name="timeline" required>
+              <option value="">Select timing</option>
+              <option>Urgently (within days)</option>
+              <option>Within 1-2 weeks</option>
+              <option>Within a month</option>
+              <option>Just researching</option>
+            </select>
+          </label>
+        </div>
+        <label>Callback number
+          <input name="contactPhone" type="tel" autocomplete="tel" maxlength="40" placeholder="(555) 123-4567" required>
+        </label>
+        <details>
+          <summary>Add your name and email (optional)</summary>
+          <div class="city-fields">
+            <label>Your name<input name="contactName" autocomplete="name" placeholder="First and last name"></label>
+            <label>Email address<input name="contactEmail" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com"></label>
+          </div>
+        </details>
+        <label class="city-permission">
+          <input name="consent" type="checkbox" required>
+          <span>I request contact from matched providers and agree to the <a href="/privacy.html">Privacy Policy</a>, <a href="/cookie-policy.html">Cookie Policy</a> and <a href="/terms.html">Terms of Service</a>.</span>
+        </label>
+        <button type="submit" disabled>Request a free callback <span aria-hidden="true">→</span></button>
+        <p class="city-fallback">If the form doesn’t load, <a href="tel:+12057391592" data-care-call>call Best Hospice</a>.</p>
+        <p class="city-match-note">We’ll show you whether we found a match. Each provider confirms coverage and availability.</p>
+      </form>
+      <script src="/care-contact.js?v=3" defer></script>
+    </div>`;
+}
+
 function renderCityPage({ serviceKey, city, state, providers = [] }) {
   const service = serviceConfig[serviceKey];
   const cityState = cityStateString(city, state);
@@ -3202,6 +3250,9 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
   });
   const guide = serviceKey === 'hospice-care' && arizonaCareGuides[placeSlug];
   const arizonaPilotCity = Boolean(guide);
+  const inlineRequest = arizonaPilotCity && [
+    'phoenix-az', 'tucson-az', 'scottsdale-az', 'chandler-az', 'mesa-az', 'glendale-az', 'fountain-hills-az'
+  ].includes(placeSlug);
   const title = guide ? guide.title : cityMeta.title;
   const description = guide
     ? guide.description || `Find hospice care in ${cityState}. Compare Medicare quality measures, check your ZIP and request a call from a local hospice. Free for families.` : cityMeta.description;
@@ -3216,7 +3267,7 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
       <h3>What to compare before you call</h3>
       <p>${hasComparison ? `Use the <a href="#medicare-comparison">Medicare comparison for ${escapeHtml(city)}</a> to ask` : 'Ask'} how often the team visits and how it supports families after hours. Published scores reflect past care. Ask each provider to confirm current availability, the care address and insurance coverage.</p>
       <p>Read about <a href="/guides/how-to-pay-for-hospice-care-arizona">paying for hospice in Arizona</a> or <a href="/guides/palliative-care-vs-hospice-arizona">the difference between palliative care and hospice</a>.</p>
-      <p><a href="/search.html#search-form">Request a call about care in ${escapeHtml(city)}</a>. The search is free for families. Providers may pay a subscription to participate.</p>
+      <p><a href="${inlineRequest ? '#search-form' : '/search.html#search-form'}">Request a call about care in ${escapeHtml(city)}</a>. The search is free for families. Providers may pay a subscription to participate.</p>
     </section>` : '';
   const breadcrumbItems = [
     { name: 'Home', url: `${CANONICAL_DOMAIN}/` },
@@ -3249,8 +3300,7 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
     )
     .join('');
 
-  const patientHero = arizonaPilotCity ? `
-    <section class="city-care-hero" aria-labelledby="city-care-title">
+  const zipIntro = `
       <div class="city-care-intro"><p class="city-eyebrow">FOR FAMILIES IN ${escapeHtml(city.toUpperCase())}, ARIZONA</p>
         <h1 id="city-care-title">Hospice care in ${escapeHtml(city)}.<br><em>A clearer next step.</em></h1>
         <p class="city-care-summary">Tell us where and when care is needed so nearby hospice providers can reach you. Free for families.</p>
@@ -3258,7 +3308,8 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
           <a class="city-call" href="tel:+12057391592" data-care-call>Call Best Hospice <span>(205) 739-1592</span></a>
         </div>
       </div>
-      <div class="city-care-deck">
+    `;
+  const zipPanel = `
         <div class="city-care-card city-care-primary">
           <span class="city-care-icon" aria-hidden="true">♡</span><p class="city-eyebrow">START HERE</p>
           <h2>Care starts<br>close to home.</h2>
@@ -3269,7 +3320,12 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
             <p id="city-zip-help">Next: tell us how to reach you and when care is needed. Entering a ZIP here does not send a request.</p>
           </form>
           <p class="city-care-free">Free for families · No account needed</p>
-        </div>
+        </div>`;
+  const patientHero = arizonaPilotCity ? `
+    <section class="city-care-hero${inlineRequest ? ' city-direct' : ''}" aria-labelledby="city-care-title">
+      ${inlineRequest ? renderCityRequest(city) : zipIntro}
+      <div class="${inlineRequest ? 'city-direct-guides' : 'city-care-deck'}">
+        ${inlineRequest ? '' : zipPanel}
         <div class="city-care-side">
           <a class="city-care-card" href="/guides/how-to-pay-for-hospice-care-arizona"><span class="city-eyebrow">UNDERSTAND THE COST</span><h2>More clarity.<br>Fewer unknowns.</h2><p>Learn about Medicare hospice coverage and questions to ask about costs.</p><span class="city-card-link">Explore payment options <span aria-hidden="true">→</span></span></a>
           <a class="city-care-card" href="#city-care-guide"><span class="city-eyebrow">TAKE YOUR TIME</span><h2>Know what to ask.</h2><p>Review local options and prepare for a conversation with a hospice team.</p><span class="city-card-link">Your ${escapeHtml(city)} care guide <span aria-hidden="true">→</span></span></a>
@@ -3345,7 +3401,7 @@ ${renderCmsLocationSection(serviceKey, placeSlug)}
           <section class="s-card featured">
             <h3>Need care now?</h3>
             <p>Request a callback from nearby providers. Free for families.</p>
-            <a class="btn-sidebar" href="/search.html">Start your search</a>
+            <a class="btn-sidebar" href="${inlineRequest ? '#search-form' : '/search.html'}">${inlineRequest ? 'Request a free callback' : 'Start your search'}</a>
           </section>
           <section class="s-card">
             <h3>Quick facts</h3>
@@ -4531,7 +4587,7 @@ app.post('/api/analytics/event', async (req, res) => {
       'page_exit',
       'click',
       'scroll',
-      'care_form_view', 'care_form_start', 'care_call_tap', 'google_ad_arrival',
+      'care_form_view', 'care_form_start', 'care_form_invalid', 'care_call_tap', 'google_ad_arrival',
       'coverage_saved', 'care_matched', 'care_duplicate', 'care_request_error',
       'ads_tag_queued', 'ads_tag_callback', 'ads_tag_error',
       'form_submit_initial',
@@ -5677,6 +5733,9 @@ app.get('/api/admin/funnel-stats', async (req, res) => {
                  session_id, COUNT(*) FILTER (WHERE event_type = 'page_view')::int AS views,
                  BOOL_OR(event_type = 'google_ad_arrival') AS paid,
                  BOOL_OR(event_type = 'care_form_view') AS opened,
+                 BOOL_OR(event_type = 'care_form_invalid') AS invalid,
+                 BOOL_OR(event_type = 'care_form_view' AND event_value = 'city') AS city_form,
+                 BOOL_OR(event_type = 'care_form_view' AND event_value = 'standalone') AS standalone_form,
                  BOOL_OR(event_type = 'care_form_start') AS started,
                  BOOL_OR(event_type = 'form_submit_initial') AS submitted,
                  BOOL_OR(event_type = 'care_matched') AS matched,
@@ -5692,7 +5751,12 @@ app.get('/api/admin/funnel-stats', async (req, res) => {
           WHERE created_at >= ${from} AND created_at <= ${to}
           GROUP BY 1, session_id
         )
-        SELECT week_start, paid, COUNT(*)::int AS sessions, SUM(views)::int AS pageviews,
+        SELECT week_start, paid,
+          CASE WHEN city_form AND standalone_form THEN 'both'
+               WHEN city_form THEN 'city'
+               WHEN standalone_form THEN 'standalone' END AS placement,
+          COUNT(*)::int AS sessions, SUM(views)::int AS pageviews,
+          COUNT(*) FILTER (WHERE invalid)::int AS "validationIssues",
           COUNT(*) FILTER (WHERE opened)::int AS "formViews",
           COUNT(*) FILTER (WHERE started)::int AS "formStarts",
           COUNT(*) FILTER (WHERE started AND NOT submitted)::int AS "noSubmit",
@@ -5706,7 +5770,7 @@ app.get('/api/admin/funnel-stats', async (req, res) => {
           COUNT(*) FILTER (WHERE tagged)::int AS tagged,
           COUNT(*) FILTER (WHERE callback)::int AS callbacks,
           COUNT(*) FILTER (WHERE blocked)::int AS "tagErrors"
-        FROM visits GROUP BY week_start, paid
+        FROM visits GROUP BY week_start, paid, placement
       `,
       prisma.$queryRaw`
         WITH requests AS (
@@ -5727,10 +5791,20 @@ app.get('/api/admin/funnel-stats', async (req, res) => {
       if (!weekMap.has(key)) weekMap.set(key, {weekStart: key, google: {}, leads: 0, accepted: 0, paidAccepted: 0, admits: 0});
       return weekMap.get(key);
     };
-    for (const {week_start, paid, ...counts} of eventRows) {
+    const addCounts = (target, counts) => {
+      for (const [key, value] of Object.entries(counts)) target[key] = (target[key] || 0) + Number(value);
+    };
+    for (const {week_start, paid, placement, ...counts} of eventRows) {
       const w = getWeek(week_start);
-      for (const [key, value] of Object.entries(counts)) w[key] = (w[key] || 0) + Number(value);
-      if (paid) w.google = counts;
+      addCounts(w, counts);
+      if (paid) addCounts(w.google, counts);
+      // Older views had no placement. Keep them in totals only.
+      if (placement) {
+        w.forms ||= {};
+        const group = w.forms[placement] ||= {google: {}};
+        addCounts(group, counts);
+        if (paid) addCounts(group.google, counts);
+      }
     }
     for (const {week_start, ...counts} of leadRows) Object.assign(getWeek(week_start), counts);
     const weeks = [...weekMap.values()].sort((a,b) => a.weekStart.localeCompare(b.weekStart))

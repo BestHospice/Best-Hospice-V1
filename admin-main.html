@@ -565,6 +565,14 @@
           </table>
         </div>
         <details>
+          <summary>Compare city and standalone forms</summary>
+          <p class="note">Only sessions with the updated tracking appear here. A view means the ZIP field came into view or someone interacted with the form. Validation issues count visits with a form error, even if corrected. The submission rate is submissions divided by views. A match does not confirm provider contact.</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Week of</th><th>Form seen</th><th>Views</th><th>Starts</th><th>Validation issues</th><th>Submitted</th><th>Submission rate</th><th>Matched</th><th>No coverage</th><th>Request errors</th></tr></thead>
+            <tbody id="care-placements"></tbody>
+          </table></div>
+        </details>
+        <details>
           <summary>Google conversion diagnostics</summary>
           <p class="note">These are browser signals for the visits selected above. A callback means the tag ran. Only Google Ads can confirm attribution. Load errors can include blocked scripts.</p>
           <div class="table-wrap"><table>
@@ -1410,6 +1418,19 @@
       };
       render(funnelBody, ['leads','accepted','paidAccepted','admits','admitRatePct'], false);
       render(document.getElementById('care-steps'), ['sessions','formViews','formStarts','noSubmit','formSubmits','matched','coverage','duplicates','errors','calls','formCompletes'], true);
+      const placements = {city:'City page', standalone:'Standalone', both:'Both'};
+      const formRows = rows.flatMap(w => Object.entries(placements).map(([key,label]) => {
+        const group = w.forms?.[key];
+        const data = careSource.value === 'google' ? group?.google : group;
+        if (!data?.formViews) return '';
+        const rate = (100 * data.formSubmits / data.formViews).toFixed(1) + '%';
+        const metrics = [data.formViews, data.formStarts, data.validationIssues, data.formSubmits,
+          data.matched, data.coverage, data.errors].map(v => fmtNum(v || 0));
+        metrics.splice(4, 0, rate);
+        return `<tr><td>${w.weekStart}</td><td>${label}</td>${metrics.map(v => `<td>${v}</td>`).join('')}</tr>`;
+      })).join('');
+      document.getElementById('care-placements').innerHTML = formRows ||
+        '<tr><td colspan="10">No measured form views for this selection yet.</td></tr>';
       render(document.getElementById('care-tags'), ['matched','tagged','callbacks','tagErrors'], true);
     }
 

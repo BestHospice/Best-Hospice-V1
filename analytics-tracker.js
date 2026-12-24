@@ -139,17 +139,51 @@
     postEvent({ eventType: 'page_view', eventValue: document.title.slice(0, 120) });
     if (googleAd) postEvent({ eventType: 'google_ad_arrival' });
 
-    const form = document.querySelector('form[action="search-results.html"]');
+    const form = document.querySelector('form[action="search-results.html"], form[data-city-request]');
     if (form) {
-      postEvent({ eventType: 'care_form_view' });
+      const placement = form.hasAttribute('data-city-request') ? 'city' : 'standalone';
+      const signal = eventType => postEvent({ eventType, eventValue: placement }, true);
+      let viewed = false;
       let entered = false;
+      let invalid = false;
+      let observer;
+      const view = () => {
+        if (viewed || window.bhhhConsentGranted === false) return;
+        viewed = true;
+        observer?.disconnect();
+        signal('care_form_view');
+      };
+      // Observe the first field, even if the rest of the form is below the fold.
+      const firstField = form.querySelector('input[name="zip"]') || form;
+      if (window.IntersectionObserver) {
+        observer = new window.IntersectionObserver(entries => {
+          if (entries.some(e => e.isIntersecting && e.intersectionRatio >= 0.5)) view();
+        }, {threshold: 0.5});
+        observer.observe(firstField);
+      } else {
+        const checkView = () => {
+          const rect = firstField.getBoundingClientRect();
+          if (rect.height && rect.bottom > 0 && rect.top < window.innerHeight) view();
+          if (viewed) window.removeEventListener('scroll', checkView);
+        };
+        window.addEventListener('scroll', checkView, {passive:true});
+        checkView();
+      }
       const start = () => {
-        if (entered) return;
+        if (entered || window.bhhhConsentGranted === false) return;
+        view();
         entered = true;
-        postEvent({ eventType: 'care_form_start' }, true);
+        signal('care_form_start');
       };
       form.addEventListener('input', start);
       form.addEventListener('change', start);
+      // One signal per form. Never send the value, error message or field name.
+      form.addEventListener('invalid', () => {
+        if (invalid || window.bhhhConsentGranted === false) return;
+        view();
+        invalid = true;
+        signal('care_form_invalid');
+      }, true);
       form.addEventListener('submit', () => {
         start();
         postEvent({ eventType: 'form_submit_initial', eventValue: form.id }, true);

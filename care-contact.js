@@ -1,4 +1,4 @@
-// Use the same validation on the three family forms, the results page and the API.
+// Use the same validation on the family forms, the results page and the API.
 function careContactError(phone, email) {
   const raw = typeof phone === 'string' ? phone.trim() : '';
   const digits = raw.replace(/[ ().-]/g, '');
@@ -21,6 +21,8 @@ if (typeof module !== 'undefined') {
   const phone = document.querySelector('input[name="contactPhone"]');
   const email = document.querySelector('input[name="contactEmail"]');
   if (phone && email) {
+    const form = phone.form;
+    const cityRequest = form.hasAttribute('data-city-request');
     const validate = () => {
       const phoneError = careContactError(phone.value);
       phone.setCustomValidity(phoneError);
@@ -28,20 +30,26 @@ if (typeof module !== 'undefined') {
     };
     phone.addEventListener('input', validate);
     email.addEventListener('input', validate);
-    phone.form.addEventListener('submit', event => {
+    email.addEventListener('invalid', () => {
+      const optional = email.closest('details');
+      if (optional) optional.open = true;
+    });
+    form.addEventListener('submit', event => {
       validate();
-      if (!phone.form.reportValidity()) {
+      if (!form.reportValidity()) {
         event.preventDefault();
         event.stopImmediatePropagation();
         return;
       }
       // Native validation runs first. Keep contact fields out of HTTP URLs.
       // The results document consumes and clears the fragment before any tags.
-      if (phone.form.getAttribute('action') === 'search-results.html') {
-        const fields = new URLSearchParams(new FormData(phone.form));
-        window.location.assign('search-results.html#request=' + fields.toString());
+      if (cityRequest || form.getAttribute('action') === 'search-results.html') {
         event.preventDefault();
+        const fields = new URLSearchParams(new FormData(form));
+        window.location.assign('/search-results.html#request=' + fields.toString());
       }
     }, true);
+    // Leave the call fallback visible if the script fails to load.
+    if (cityRequest) form.querySelector('button[type="submit"]').disabled = false;
   }
 }

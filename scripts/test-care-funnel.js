@@ -15,6 +15,7 @@ for (const heading of anchors) {
 }
 const server = read('server.js');
 const form = {};
+let visibility;
 const events = [];
 const handlers = {};
 const storage = new Map();
@@ -24,11 +25,23 @@ const location = {origin:'https://www.besthospice.com',pathname:'/search.html',s
 const calls = [];
 const window = {location,crypto:require('node:crypto').webcrypto,addEventListener(){},gtag:(...args)=>calls.push(args),fbq(){}};
 const document = { title:'Find care',referrer:'',addEventListener:(event,fn)=>handlers[event]=fn,
-  querySelector:()=>({id:'search-form',addEventListener:(event,fn)=>form[event]=fn}),
+  querySelector:()=>({id:'search-form',hasAttribute:()=>true,querySelector:()=>({}),addEventListener:(event,fn)=>form[event]=fn}),
   createElement:()=>({}),head:{appendChild(){}} };
 const context = {window,location,document,crypto:window.crypto,URL,URLSearchParams,localStorage:store,sessionStorage:store,
   navigator:{},fetch:(url,opts)=>{events.push(JSON.parse(opts.body));return Promise.resolve();}};
+window.IntersectionObserver = class {
+  constructor(fn){visibility=fn;}
+  observe(){}
+  disconnect(){}
+};
 vm.runInNewContext(read('analytics-tracker.js'),context);
+visibility([{isIntersecting:false,intersectionRatio:0}]);
+assert.ok(!events.some(x=>x.eventType==='care_form_view'));
+visibility([{isIntersecting:true,intersectionRatio:1}]);
+visibility([{isIntersecting:true,intersectionRatio:1}]);
+assert.equal(events.find(x=>x.eventType==='care_form_view').eventValue,'city');
+form.invalid();form.invalid();
+assert.equal(events.filter(x=>x.eventType==='care_form_invalid').length,1);
 vm.runInNewContext(read('marketing-consent-loader.js'),context);
 const config = calls.find(x=>x[0]==='config')[2];
 assert.equal(config.page_location,'https://www.besthospice.com/search.html?gclid=sample_123');
@@ -76,8 +89,8 @@ async function checkDatabase() {
         app:{get:(_,fn)=>route=fn},hasAdminAccess:()=>true,prisma:tx,console,
         ensureWebsiteEventsTable:noop,ensureLeadAdminStatusColumns:noop,ensureLeadAttributionColumns:noop
       });
-      for (const [id,names] of [['ad',['google_ad_arrival','care_form_view','care_form_start','care_form_start','form_submit_initial','care_matched','ads_tag_queued','ads_tag_callback']],['organic',['care_form_start','care_call_tap']]]) {
-        for(const eventType of names)await tx.websiteEvent.create({data:{id:require('node:crypto').randomUUID(),viewerId:id,sessionId:id,eventType,path:'/search.html',createdAt:ts}});
+      for (const [id,names] of [['ad',['google_ad_arrival','care_form_view','care_form_invalid','care_form_invalid','care_form_start','care_form_start','form_submit_initial','care_matched','ads_tag_queued','ads_tag_callback']],['organic',['care_form_view','care_form_start','care_call_tap']],['ad2',['google_ad_arrival','care_form_view']],['ad3',['google_ad_arrival','page_view']]]) {
+        for(const eventType of names)await tx.websiteEvent.create({data:{id:require('node:crypto').randomUUID(),viewerId:id,sessionId:id,eventType,eventValue:eventType==='care_form_view'?(id==='ad'?'city':'standalone'):null,path:id==='ad'?'/hospice-care/tucson-az':'/search.html',createdAt:ts}});
       }
       const lead=await tx.lead.create({data:{zip:'85268',submittedBy:'Self',lastChannel:'google_paid',createdAt:ts}});
       for (const providerId of ['one','two']) await tx.notificationJob.create({data:{leadId:lead.id,providerId,runAt:ts,payload:{notificationType:'initial'}}});
@@ -85,7 +98,12 @@ async function checkDatabase() {
       await route({query:{from:'2026-12-22',to:'2026-12-22'}},{json:r=>{result=r},status:()=>{throw Error('Route failed')}});
       const week=result.weeks[0];
       assert.equal(week.formStarts,2);assert.equal(week.formSubmits,1);assert.equal(week.noSubmit,1);
-      assert.equal(week.accepted,1);assert.equal(week.paidAccepted,1);assert.equal(week.google.sessions,1);
+      assert.equal(week.accepted,1);assert.equal(week.paidAccepted,1);assert.equal(week.google.sessions,3);
+      assert.equal(week.google.formViews,2);
+      assert.equal(week.forms.city.google.validationIssues,1);
+      assert.equal(week.forms.city.formSubmits,1);
+      assert.equal(week.forms.standalone.formViews,2);
+      assert.equal(week.forms.standalone.google.formViews,1);
       assert.equal(week.google.noSubmit,0);assert.equal(week.google.callbacks,1);assert.equal(week.google.calls,0);
       console.log('PASS: PostgreSQL weekly session counts, source separation and one request for two provider jobs');
       throw new Error('ROLLBACK_SYNTHETIC');
@@ -93,3 +111,34 @@ async function checkDatabase() {
   } finally {await prisma.$disconnect();}
 }
 checkDatabase().catch(e=>{console.error(e);process.exitCode=1;});
+
+// Check the actual admin filter and session-rate rendering for both form types.
+{
+  const elements = {};
+  const careSource = {value:'all', addEventListener(){}};
+  const cells = {formViews:4,formStarts:2,validationIssues:1,formSubmits:1,matched:1,coverage:0,errors:0};
+  const weeks = [{weekStart:'2026-12-21',forms:{
+    city:{...cells,google:{...cells,formViews:2}}, standalone:{...cells,google:{}}
+  }}];
+  const section = admin.slice(admin.indexOf('let funnelWeeks ='),admin.indexOf('function renderAdmitRates('));
+  const ui = {careSource, funnelBody:{}, fmtNum:String, weeks,
+    document:{getElementById:id=>elements[id] ||= {}}};
+  vm.runInNewContext(section+'; renderFunnel(weeks)',ui);
+  const placements = elements['care-placements'];
+  assert.match(placements.innerHTML,/City page.*25\.0%.*Standalone/);
+  careSource.value='google';
+  ui.renderFunnel(weeks);
+  assert.match(placements.innerHTML,/City page.*50\.0%/);
+  assert.doesNotMatch(placements.innerHTML,/Standalone/);
+  ui.renderFunnel([{weekStart:'2026-12-14'}]);
+  assert.match(placements.innerHTML,/No measured form views/);
+}
+{
+  let sent = false;
+  vm.runInNewContext(read('analytics-tracker.js'),{
+    window:{location,addEventListener(){}}, location, URLSearchParams,
+    localStorage:{getItem:()=> 'denied'}, fetch(){sent = true;}
+  });
+  assert.equal(sent,false);
+}
+console.log('PASS: admin form comparison, paid traffic filter, pre-launch weeks and declined consent');
