@@ -1,0 +1,94 @@
+'use strict';
+
+// Public Stripe catalog identifiers for Best Hospice Provider Subscription.
+// A previous Growth or enterprise price must never redirect a live checkout.
+const PARTNER = Object.freeze({
+  product: 'prod_TmVaTiqsfEh4TJ',
+  price: 'price_1SqKyRIOrlyEgeVa9HqrgkB3'
+});
+
+function checkoutBlock(provider, isInternalProvider) {
+  if (isInternalProvider(provider)) return 'Internal accounts cannot start a subscription.';
+  const status = String(provider.subscriptionStatus || '').trim().toLowerCase();
+  if (!['canceled', 'incomplete_expired'].includes(status) && (status || provider.stripeSubscriptionId)) {
+    return 'This location already has a subscription or pending payment. Check billing in your dashboard.';
+  }
+  return null;
+}
+
+function isPartnerPrice(price, sandboxPriceId = null) {
+  const sandbox = Boolean(sandboxPriceId);
+  if (!price || price.livemode !== !sandbox) return false;
+  if (sandbox ? price.id !== sandboxPriceId : (price.id !== PARTNER.price || price.product !== PARTNER.product)) return false;
+  return price.active === true && price.currency === 'usd' && price.unit_amount === 25000
+    && (price.unit_amount_decimal == null || Number(price.unit_amount_decimal) === 25000)
+    && price.billing_scheme === 'per_unit' && !price.transform_quantity && !price.custom_unit_amount
+    && price.recurring?.interval === 'month' && price.recurring.interval_count === 1
+    && price.recurring.usage_type === 'licensed' && !price.recurring.trial_period_days;
+}
+
+function createCheckoutHandler({ prisma, stripe, isInternalProvider, env = process.env }) {
+  return async function partnerCheckout(req, res) {
+    res.set('Cache-Control', 'no-store');
+    const { providerId = req.params.id, plan, email } = req.body || {};
+    if (!req.providerUserId) return res.status(401).json({ error: 'Please sign in again.' });
+    if (typeof providerId !== 'string' || !providerId.trim() || (req.params.id && req.params.id !== providerId)) {
+      return res.status(400).json({ error: 'Select one location to continue.' });
+    }
+    if (!['verified', 'partner'].includes(plan)) {
+      return res.status(400).json({ error: 'Choose the current Partner plan at $250 per month per location.' });
+    }
+    try {
+      // Even the legacy email URL requires a linked ID. An email cannot identify a location.
+      const link = await prisma.providerUserProvider.findUnique({
+        where: { providerUserId_providerId: { providerUserId: req.providerUserId, providerId } },
+        include: { provider: true }
+      });
+      const provider = link?.provider;
+      if (!provider || (email !== undefined && (typeof email !== 'string' ||
+          email.trim().toLowerCase() !== provider.email?.trim().toLowerCase()))) {
+        return res.status(403).json({ error: 'Check your account and selected location.' });
+      }
+      const blocked = checkoutBlock(provider, isInternalProvider);
+      if (blocked) return res.status(isInternalProvider(provider) ? 403 : 409).json({ error: blocked });
+      // Stripe sandboxes have different IDs. Keep the existing site's configuration
+      // names for those fixtures. In live mode only the verified catalog pair is valid.
+      const testing = /^(sk|rk)_test_/.test(env.STRIPE_SECRET_KEY || '');
+      const priceId = testing
+        ? env.STRIPE_PRICE_ID_PARTNER || env.STRIPE_PRICE_ID_VERIFIED || env.STRIPE_PRICE_ID_GROWTH || env.STRIPE_PRICE_ID
+        : PARTNER.price;
+      const unavailable = () => res.status(503).json({ error: 'Checkout is unavailable. Please contact provider support.' });
+      if (!stripe || !priceId || !env.STRIPE_SUCCESS_URL || !env.STRIPE_CANCEL_URL) return unavailable();
+      const price = await stripe.prices.retrieve(priceId);
+      if (!isPartnerPrice(price, testing ? priceId : null)) return unavailable();
+
+      const metadata = { providerId, plan: 'verified', planTier: 'verified' };
+      const customer = provider.stripeCustomerId;
+      if (customer) {
+        const subscriptions = await stripe.subscriptions.list({ customer, status: 'all', limit: 100 });
+        if (subscriptions.has_more || subscriptions.data.some(s => !['canceled', 'incomplete_expired'].includes(s.status))) {
+          return res.status(409).json({ error: 'Please check existing subscriptions in your dashboard before continuing.' });
+        }
+      }
+      // New customers are created by Stripe at subscription checkout. Retrying
+      // within this window returns the same session, including across tabs.
+      const session = await stripe.checkout.sessions.create({
+        mode: 'subscription',
+        client_reference_id: providerId,
+        ...(customer ? { customer } : { customer_email: provider.email || undefined }),
+        line_items: [{ price: priceId, quantity: 1 }],
+        success_url: env.STRIPE_SUCCESS_URL,
+        cancel_url: env.STRIPE_CANCEL_URL,
+        custom_text: { submit: { message: ('Partner membership for ' + provider.name + ' · ' + provider.address).slice(0, 300) } },
+        metadata, subscription_data: { metadata }
+      }, { idempotencyKey: ['partner', providerId, priceId, Math.floor(Date.now() / 1800000)].join(':') });
+      if (!session?.url || new URL(session.url).protocol !== 'https:') return unavailable();
+      return res.json({ ok: true, url: session.url });
+    } catch (err) {
+      console.error('Partner checkout failed', err?.type || 'checkout_error');
+      return res.status(502).json({ error: 'Could not open Stripe. Check your billing status before retrying.' });
+    }
+  };
+}
+
+module.exports = { checkoutBlock, createCheckoutHandler, isPartnerPrice };

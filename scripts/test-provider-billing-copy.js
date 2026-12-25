@@ -15,7 +15,7 @@
  * provider-intelligence.html and the field actually returned by
  * provider-funnel.js, so the copy cannot drift away from the product again.
  *
- * Copy-only guard: it asserts pricing and billing prose are untouched, and
+ * Copy-only guard: it checks the current per-location price, and
  * proves no forbidden metric promise reappears.
  *
  *   node scripts/test-provider-billing-copy.js
@@ -102,12 +102,17 @@ ok(/quality measures/i.test(ANALYTICS) && /ownership makeup/i.test(ANALYTICS),
 ok(!/all your referrals|every referral you receive/i.test(ANALYTICS),
    '3g. no claim to referral activity outside Best Hospice');
 
-// ============ 4. billing behavior and pricing prose untouched ===============
-section('4. no billing / pricing change');
+// ============ 4. single Partner price and billing terms ===============
+section('4. one plan per location');
 
 ok(/\$250/.test(BILLING), '4a. $250 Partner price intact');
 ok(/one Partner subscription/i.test(BILLING), '4b. single-tier statement intact');
-ok(/Enterprise pricing/i.test(BILLING), '4c. Enterprise pricing statement intact');
+const SALES = fs.readFileSync(path.join(ROOT, 'provider.html'), 'utf8');
+for (const page of [BILLING, SALES]) {
+  ok(!/enterprise|[15]0?locenterprise/i.test(page), '4c. archived plans are absent');
+  ok(/\$250[\s\S]{0,30}per month,? per location/i.test(page), '4c. monthly per-location price is explicit');
+  ok(/renew[s]? (automatically )?monthly|renew[s]? automatically every month/i.test(page), '4c. monthly renewal is clear');
+}
 ok(/flat monthly fee/i.test(BILLING), '4d. flat-fee statement intact');
 ok(/we take no commission on any admission/i.test(BILLING),
    '4e. no-commission statement intact');

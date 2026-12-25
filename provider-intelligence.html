@@ -317,6 +317,7 @@
       </nav>
 
       <p class="mi-lede">Review your referral activity and the public market information available for your location.</p>
+      <p><a href="provider-report.html">View and download your monthly executive report</a></p>
       <p><a href="provider-demo.html">Start here: take the provider portal walkthrough →</a> <span style="color:#4b5563;font-size:14px;">Learn each page with sample data.</span></p>
 
       <div class="mi-note">Market Intelligence is included with your Best Hospice provider subscription. There is nothing extra to buy.</div>
@@ -878,9 +879,17 @@
 
   async function callApi(path, method = 'GET', body) {
     const token = localStorage.getItem(tokenKey) || '';
-    if (!token) { window.location.href = 'provider-dashboard.html'; return; }
+    if (!token) {
+      window.location.replace(qualityFromReport() ? 'provider-dashboard.html?next=quality' : 'provider-dashboard.html');
+      throw new Error('Sign in to continue.');
+    }
     const headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
     const res = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+    if (res.status === 401 && qualityFromReport() && localStorage.getItem(tokenKey) === token) {
+      localStorage.removeItem(tokenKey);
+      window.location.replace('provider-dashboard.html?next=quality');
+      throw new Error('Please sign in again.');
+    }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'Request failed');
     // Every CMS response carries scope, including lazy tabs and empty datasets.
@@ -1682,6 +1691,22 @@
     if (collapse) collapse.addEventListener('click', () => INTEL_ACCORDION.close('quality', toggle));
   }
 
+  function qualityFromReport() {
+    return window.location?.hash === '#Quality' &&
+      new URLSearchParams(window.location.search).get('from') === 'report';
+  }
+
+  function openReportInsights() {
+    if (!qualityFromReport()) return;
+    INTEL_ACCORDION.open('quality');
+    const first = document.querySelector('#q-review .q-action') || document.querySelector('#q-strengths .q-action');
+    if (!first) return;
+    first.open = true;
+    const summary = first.querySelector('summary');
+    summary?.focus({preventScroll: true});
+    first.closest('li')?.scrollIntoView({block:'center', behavior:'instant'});
+  }
+
   async function loadCmsQuality(caps) {
     const statusEl = document.getElementById('q-status');
     const cap = (caps && caps.cmsQuality) || { status: 'not_applicable' };
@@ -1754,6 +1779,7 @@
     const sum = document.getElementById('q-summary');
     if (bits.length) { sum.textContent = bits.join(' \u00b7 '); sum.hidden = false; }
     document.getElementById('q-toggle').hidden = false;
+    openReportInsights();
   }
 
   // ---- CMS Competitors -----------------------------------------------------

@@ -103,7 +103,7 @@ function makeDom() {
   };
 }
 
-function loadRenderers(dom, apiImpl) {
+function loadRenderers(dom, apiImpl, location) {
   const names = ['QUALITY_MESSAGES', 'QUALITY_FALLBACK', 'QUALITY_ERROR', 'verdictChip', 'fmtNum',
                  'fmtValue', 'fmtPeriod', 'peerSplit', 'comparisonSentence', 'qualityMessage', 'renderQualityMetrics',
                  'renderQualityCms', 'renderQualityBench', 'renderQualityCahps',
@@ -116,7 +116,7 @@ function loadRenderers(dom, apiImpl) {
   const body = SCRIPT_BODY.slice(start, end);
   const fn = new Function('document', 'callApi', 'window',
     `${body}\nreturn { ${names.join(', ')} };`);
-  return fn(dom.document, apiImpl, { innerHeight: 800 });
+  return fn(dom.document, apiImpl, { innerHeight: 800, location });
 }
 
 // ---- synthetic fixture -----------------------------------------------------
@@ -334,13 +334,14 @@ section('release gate — the endpoint refuses to serve while OFF');
   // The gate must not be reachable as a per-request override.
   ok(!/req\.[a-zA-Z.]*CMS_QUALITY|query\.gate|headers\['x-quality/i.test(SRC),
      'G26. the gate cannot be flipped per request by a caller');
-  // Four CODE references and no more: the const declaration (which names both the
-  // binding and the env var), the capability, and the endpoint. A fifth would
-  // mean the gate had grown a second, untested consumer.
+  // The executive report must consult the same quality gate. No other consumers.
+  ok(SRC.includes("app.get('/api/provider/executive-report', requireProviderAuth,") &&
+     SRC.includes('quality: CMS_QUALITY_INTELLIGENCE_ENABLED ? buildProviderCmsQuality : null,'),
+     'The executive report uses the authenticated and gated quality service');
   const SRC_CODE = SRC.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   const gateRefs = (SRC_CODE.match(/CMS_QUALITY_INTELLIGENCE_ENABLED/g) || []).length;
-  ok(gateRefs === 4,
-     'G27. the gate has exactly three code consumers: its definition, the capability, the endpoint',
+  ok(gateRefs === 5,
+     'G27. the gate has only its definition, capability, quality endpoint and executive report',
      String(gateRefs));
   ok((SRC_CODE.match(/process\.env\.CMS_QUALITY_INTELLIGENCE_ENABLED/g) || []).length === 1,
      '   …and the environment variable is read in exactly ONE place');
@@ -454,6 +455,26 @@ let R, dom;
   ok(dom.els['q-toggle'].hidden === false, '29. the expand trigger becomes available');
   ok(dom.els['q-detail'].hidden === true,
      '30. …but the report stays COLLAPSED until the provider asks for it');
+
+  section('Executive report sign-in and quality guidance');
+  {
+    const reportScript = fs.readFileSync(path.join(ROOT, 'provider-report.js'), 'utf8');
+    const login = fs.readFileSync(path.join(ROOT, 'provider-dashboard.html'), 'utf8');
+    const link = new URL(reportScript.match(/href="(https:[^"]+next=quality)"/)[1]);
+    const route = new Function('location',login.slice(login.indexOf('const next ='),login.indexOf('const statusEl =')) + 'return returnPage;');
+    const location = new URL(route(link), link);
+    ok(location.pathname === '/provider-intelligence.html' && location.hash === '#Quality', 'Report login returns to Quality');
+    ok(route({search:'?next=https://example.invalid'}) === 'provider-dashboard-home.html', 'Unknown destinations stay on the dashboard');
+    const d = makeDom();
+    const guide = { open:false, querySelector:()=>null, closest:()=>null };
+    const lookup = d.document.querySelector;
+    d.document.querySelector = selector => selector === '#q-review .q-action' ? guide : lookup(selector);
+    const view = loadRenderers(d, async () => clone(RESOLVED), location);
+    view.initQualityAccordion();
+    await view.loadCmsQuality({cmsQuality:{status:'available'}});
+    ok(d.els['q-detail'].hidden === false && guide.open, 'The report link opens the first available explanation');
+    ok(d.els['q-toggle'].getAttribute('aria-expanded') === 'true', 'The toggle reflects the open panel');
+  }
 
   section('collapsed summary uses real CMS data');
   {

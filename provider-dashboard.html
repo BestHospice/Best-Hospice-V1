@@ -120,6 +120,10 @@
   </div>
   <script>
     const tokenKey = 'provider_jwt';
+    const next = new URLSearchParams(location.search).get('next');
+    const returnPage = next === 'checkout' ? 'provider.html#checkout'
+      : next === 'quality' ? 'provider-intelligence.html?from=report#Quality'
+      : next === 'report' ? 'provider-report.html' : 'provider-dashboard-home.html';
     const statusEl = document.getElementById('auth-status');
     const completeStatusEl = document.getElementById('complete-status');
     const loginStatusEl = document.getElementById('login-status');
@@ -215,7 +219,7 @@
         const data = await callApi('/api/provider-auth/complete', 'POST', { email, code, password, ...(enrollment || {}) });
         localStorage.setItem(tokenKey, data.token);
         setCompleteStatus('Signup complete.');
-        window.location.href = 'provider-dashboard-home.html';
+        window.location.href = returnPage;
       } catch (err) {
         setCompleteStatus(err.message);
         if (err.status === 'restart_required') {
@@ -236,7 +240,7 @@
         const data = await callApi('/api/provider-auth/login', 'POST', { email, password, providerId });
         localStorage.setItem(tokenKey, data.token);
         setLoginStatus('Logged in.');
-        window.location.href = 'provider-dashboard-home.html';
+        window.location.href = returnPage;
       } catch (err) {
         setLoginStatus(err.message);
       }
@@ -255,10 +259,11 @@
       setAuthTab('login');
       document.getElementById('signup-step1').classList.remove('hidden');
       document.getElementById('signup-step2').classList.add('hidden');
-      await loadProviders();
       if (localStorage.getItem(tokenKey)) {
-        window.location.href = 'provider-dashboard-home.html';
+        window.location.replace(returnPage);
+        return;
       }
+      await loadProviders();
     })();
 
     document.getElementById('show-signup').addEventListener('click', () => {

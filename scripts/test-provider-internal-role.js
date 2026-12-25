@@ -99,9 +99,11 @@ section('gate presence at each call site');
     [/where: \{ \.\.\.PUBLIC_PROVIDER_WHERE, id: \{ startsWith: frag \} \}/, 'F. /provider/:slug is public-only (404 for internal)'],
     [/function renderProviderSchema\(provider\) \{[\s\S]{0,300}if \(isInternalProvider\(provider\)\) return null;/, 'G. renderProviderSchema returns null for internal'],
     [/const schema = renderProviderSchema\(p\);\s*\n\s*if \(schema\) jsonLd\.push\(schema\);/, 'G. JSON-LD emitter drops nulls'],
-    [/if \(isInternalProvider\(provider\)\) \{\s*\n\s*return res\.status\(403\)[\s\S]{0,120}subscription/, 'H. Stripe checkout refuses internal accounts'],
-    [/\/api\/providers\/email\/checkout[\s\S]{0,900}if \(isInternalProvider\(provider\)\)/, 'H. BOTH checkout entry points are gated (id and email)']
+    ...['/api/providers/email/checkout', '/api/providers/:id/checkout', '/api/provider/billing']
+      .map(path => [new RegExp("app\\.post\\('" + path + "', requireProviderAuth, partnerCheckout\\)"), 'H. protected shared checkout for ' + path])
   ];
+  const { checkoutBlock } = require('../provider-checkout');
+  ok(Boolean(checkoutBlock({internalRole: 'cms_reference'}, isInternalProvider)), 'H. checkout refuses internal accounts');
   gates.forEach(([re, label], i) => ok(re.test(SRC), `${7 + i}. ${label}`));
     // The shared consumer-lead rule must keep internalRole first, for the same
     // reason the old raw SQL did: an internal account stays excluded even if

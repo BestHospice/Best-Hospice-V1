@@ -21,8 +21,8 @@
     .hidden { display:none !important; }
 
     /* ---- Platform switch: Operations | Market Intelligence ---- */
-    .plat-switch { display:flex; gap:6px; background:#eef2f7; border:1px solid #e2e8f0; border-radius:12px; padding:4px; width:max-content; max-width:100%; }
-    .plat-switch a { display:inline-block; padding:8px 16px; border-radius:9px; font-weight:700; font-size:14px; text-decoration:none; color:#475569; white-space:nowrap; }
+    .plat-switch { display:flex; flex-wrap:wrap; gap:6px; background:#eef2f7; border:1px solid #e2e8f0; border-radius:12px; padding:4px; width:max-content; max-width:100%; }
+    .plat-switch a { display:inline-block; padding:8px 16px; border-radius:9px; font-weight:700; font-size:14px; text-decoration:none; color:#475569; white-space:normal; }
     .plat-switch a[aria-current="page"] { background:#fff; color:#0f172a; box-shadow:0 1px 3px rgba(15,23,42,.12); }
     .plat-switch a:not([aria-current]):hover { color:#0f172a; }
     .notice { margin-top: 10px; border: 1px solid #e5e7eb; border-radius: 12px; background: #f8fafc; padding: 10px 12px; }
@@ -108,6 +108,7 @@
       <nav class="plat-switch" aria-label="Provider platform areas">
         <a href="provider-dashboard-home.html" aria-current="page">Operations</a>
         <a href="provider-intelligence.html">Referral Analytics &amp; Market Intelligence</a>
+        <a href="provider-report.html">Monthly executive report</a>
       </nav>
 
       <p><a href="provider-demo.html">Start here: take the provider portal walkthrough →</a> <span style="color:#4b5563;font-size:14px;">Learn each page with sample data.</span></p>
@@ -193,9 +194,9 @@
             </label>
             <label style="font-weight:700;">Monthly subscription:
               <select id="roi-monthly" style="margin-left:8px; padding:6px; border:1px solid #d1d5db; border-radius:8px;">
-                <!-- Relabelled on load from the rate the server reports, so an
-                     Enterprise subscriber does not see the Partner price. -->
-                <option value="250">$250 — Partner</option>
+                <!-- Relabelled on load from the rate the server reports, so a
+                     legacy subscriber does not see the Partner price. -->
+                <option value="250">$250 · Partner</option>
               </select>
             </label>
             <label style="font-weight:700;">Revenue per client per month:
@@ -247,7 +248,7 @@
         </div>
           <div style="margin-top:10px;">
             <button class="dash-btn" id="billing-manage" style="display:none;">Manage or Cancel Subscription</button>
-            <button class="dash-btn secondary" id="billing">View plans &amp; subscribe</button>
+            <button class="dash-btn secondary" id="billing">Review Partner membership</button>
             <span id="billing-msg" style="font-size:13px; margin-left:8px;"></span>
           </div>
           <details class="notice">
@@ -530,8 +531,7 @@
       if(!res.ok) throw new Error(data.error || 'Request failed');
       return data;
     }
-    // One Partner tier at a flat $250. Enterprise multi-location subscriptions
-    // are priced in Stripe and are not represented here.
+    // One Partner tier at $250 per month per location.
     function planToPrice(){
       return 250;
     }
@@ -859,7 +859,7 @@
       const manageBtn = document.getElementById('billing-manage');
       const subscribeBtn = document.getElementById('billing');
       if (manageBtn && subscribeBtn) {
-        const hasSub = Boolean(sub && sub.hasSubscription);
+        const hasSub = Boolean(sub && sub.hasSubscription && !['canceled','incomplete_expired'].includes(sub.status));
         manageBtn.style.display = hasSub ? 'inline-block' : 'none';
         subscribeBtn.style.display = hasSub ? 'none' : 'inline-block';
       }

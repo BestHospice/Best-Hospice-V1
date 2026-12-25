@@ -17,6 +17,7 @@ const cron = require('node-cron');
 const { runNewsletterPipeline, verifyUnsubscribeToken, loadSchedule: loadNewsletterSchedule, ensureNewsletterIssuesTable } = require('./newsletter-pipeline');
 const { resolveProviderCmsContext } = require('./cms-provider-resolver');
 const { buildProviderCmsMarket } = require('./cms-hospice-market');
+const { buildExecutiveReport } = require('./provider-executive-report');
 const { buildProviderCmsQuality } = require('./cms-hospice-quality');
 const { buildProviderCmsCompetitors } = require('./cms-hospice-competitors');
 const { buildProviderCmsCompetitorDetail } = require('./cms-hospice-competitor-detail');
@@ -237,12 +238,6 @@ const PROVIDER_PLAN_DEFAULT = 'active';
 // and never shown - every customer-facing surface says "Partner".
 const SINGLE_PLAN_TIER = 'verified';
 const normalizePlanTier = () => SINGLE_PLAN_TIER;
-const normalizeCheckoutPlan = (value) => {
-  const plan = String(value || '').trim().toLowerCase();
-  if (plan === '5locenterprise' || plan === 'enterprise' || plan === 'enterprise5' || plan === '5loc') return '5locenterprise';
-  if (plan === '10locenterprise' || plan === 'enterprise10' || plan === '10loc') return '10locenterprise';
-  return 'verified';
-};
 const normalizeCareType = (value) => {
   const type = String(value || '').trim().toLowerCase();
   if (type === 'hospice' || type === 'hospice-care') return 'hospice';
@@ -1318,8 +1313,7 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
       );
     };
 
-    // Stripe only sends the provider id on the checkout session, so later
-    // subscription events are resolved back through the stored ids.
+    // Older subscriptions lack location metadata. Retain their stored ID fallback.
     const providerIdForSubscription = async (subscription) => {
       const fromMetadata = subscription?.metadata?.providerId;
       if (fromMetadata) return fromMetadata;
@@ -2003,7 +1997,7 @@ const BLOCKED_STATIC_EXTENSIONS = new Set([
   '.tar',
   '.gz'
 ]);
-const BLOCKED_STATIC_BASENAMES = new Set(['.env', '.ds_store', 'readme.md']);
+const BLOCKED_STATIC_BASENAMES = new Set(['.env', '.ds_store', 'readme.md', 'provider-checkout.js', 'provider-executive-report.js']);
 const rootStatic = express.static(__dirname, {
   dotfiles: 'deny',
   fallthrough: true,
@@ -3793,57 +3787,11 @@ app.get('/api/providers', async (req, res) => {
   res.json(providers);
 });
 
-// Create a checkout session using provider email (case-insensitive)
-app.post('/api/providers/email/checkout', async (req, res) => {
-  if (!stripe || !process.env.STRIPE_SUCCESS_URL || !process.env.STRIPE_CANCEL_URL) {
-    return res.status(500).json({ error: 'Stripe is not fully configured.' });
-  }
-  const { email, plan } = req.body || {};
-  if (!email) return res.status(400).json({ error: 'Email is required' });
-  try {
-    const provider = await prisma.provider.findFirst({
-      where: { email: { equals: email, mode: 'insensitive' } }
-    });
-    if (!provider) return res.status(404).json({ error: 'Provider not found' });
-    // Same rule as /api/providers/:id/checkout: an internal account never enters
-    // real billing. Both checkout entry points must be gated, not just the one
-    // keyed on id.
-    if (isInternalProvider(provider)) {
-      return res.status(403).json({ error: 'Internal accounts cannot start a subscription.' });
-    }
-
-    const planPrices = {
-      // STRIPE_PRICE_ID_PARTNER is honoured if set, so the env var can be
-      // renamed later without a breaking deploy.
-      verified: process.env.STRIPE_PRICE_ID_PARTNER || process.env.STRIPE_PRICE_ID_VERIFIED || process.env.STRIPE_PRICE_ID_GROWTH,
-      '5locenterprise': process.env.STRIPE_PRICE_ID_5LOCEnterprise,
-      '10locenterprise': process.env.STRIPE_PRICE_ID_10LOCEnterprise
-    };
-    const normalizedPlan = normalizeCheckoutPlan(plan);
-    const priceId = planPrices[normalizedPlan] || process.env.STRIPE_PRICE_ID;
-    if (!priceId) {
-      return res.status(500).json({ error: 'Stripe price is not configured.' });
-    }
-
-    const customer = await stripe.customers.create({
-      email: provider.email,
-      name: provider.name
-    });
-
-    const session = await stripe.checkout.sessions.create({
-      mode: 'subscription',
-      customer: customer.id,
-      line_items: [{ price: priceId, quantity: 1 }],
-      success_url: process.env.STRIPE_SUCCESS_URL,
-      cancel_url: process.env.STRIPE_CANCEL_URL,
-      metadata: { providerId: provider.id, plan: normalizedPlan || 'verified' }
-    });
-    res.json({ url: session.url });
-  } catch (err) {
-    console.error('Email checkout session failed', err);
-    res.status(500).json({ error: 'Checkout session failed' });
-  }
-});
+const { checkoutBlock, createCheckoutHandler } = require('./provider-checkout');
+const partnerCheckout = createCheckoutHandler({ prisma, stripe, isInternalProvider });
+app.post('/api/providers/email/checkout', requireProviderAuth, partnerCheckout);
+app.post('/api/providers/:id/checkout', requireProviderAuth, partnerCheckout);
+app.post('/api/provider/billing', requireProviderAuth, partnerCheckout);
 
 app.get('/api/config/turnstile', (_req, res) => {
   if (!TURNSTILE_SITE_KEY) return res.status(500).json({ error: 'Turnstile site key not configured' });
@@ -3888,55 +3836,6 @@ app.get('/api/providers/secure', async (req, res) => {
   }
   const providers = await prisma.provider.findMany();
   res.json(providers);
-});
-
-app.post('/api/providers/:id/checkout', async (req, res) => {
-  if (!stripe || !process.env.STRIPE_SUCCESS_URL || !process.env.STRIPE_CANCEL_URL) {
-    return res.status(500).json({ error: 'Stripe is not fully configured.' });
-  }
-  const providerId = req.params.id;
-  const { plan } = req.body || {};
-  try {
-    const provider = await prisma.provider.findUnique({ where: { id: providerId } });
-    if (!provider) return res.status(404).json({ error: 'Provider not found' });
-    // Internal accounts never enter real billing. This gates only checkout
-    // initiation; Stripe webhook processing is deliberately untouched so events
-    // for existing real providers keep resolving normally.
-    if (isInternalProvider(provider)) {
-      return res.status(403).json({ error: 'Internal accounts cannot start a subscription.' });
-    }
-
-    const planPrices = {
-      // STRIPE_PRICE_ID_PARTNER is honoured if set, so the env var can be
-      // renamed later without a breaking deploy.
-      verified: process.env.STRIPE_PRICE_ID_PARTNER || process.env.STRIPE_PRICE_ID_VERIFIED || process.env.STRIPE_PRICE_ID_GROWTH,
-      '5locenterprise': process.env.STRIPE_PRICE_ID_5LOCEnterprise,
-      '10locenterprise': process.env.STRIPE_PRICE_ID_10LOCEnterprise
-    };
-    const normalizedPlan = normalizeCheckoutPlan(plan);
-    const priceId = planPrices[normalizedPlan] || process.env.STRIPE_PRICE_ID;
-    if (!priceId) {
-      return res.status(500).json({ error: 'Stripe price is not configured.' });
-    }
-
-    const customer = await stripe.customers.create({
-      email: provider.email,
-      name: provider.name
-    });
-
-    const session = await stripe.checkout.sessions.create({
-      mode: 'subscription',
-      customer: customer.id,
-      line_items: [{ price: priceId, quantity: 1 }],
-      success_url: process.env.STRIPE_SUCCESS_URL,
-      cancel_url: process.env.STRIPE_CANCEL_URL,
-      metadata: { providerId: provider.id, plan: normalizedPlan || 'verified' }
-    });
-    res.json({ url: session.url });
-  } catch (err) {
-    console.error('Create checkout session failed', err);
-    res.status(500).json({ error: 'Checkout session failed' });
-  }
 });
 
 app.post('/api/providers', async (req, res) => {
@@ -6397,6 +6296,24 @@ app.get('/api/provider-intelligence/my-market', requireProviderAuth, async (req,
   }
 });
 
+// Completed-month activity plus the latest available CMS snapshot for this location.
+app.get('/api/provider/executive-report', requireProviderAuth, async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  try {
+    const ctx = await getProviderContext(req.providerUserId);
+    if (!ctx) return res.status(401).json({ error: 'Please sign in again.' });
+    const report = await buildExecutiveReport(prisma, ctx.provider, {
+      quality: CMS_QUALITY_INTELLIGENCE_ENABLED ? buildProviderCmsQuality : null,
+      funnel: PROVIDER_FUNNEL_V1_ENABLED,
+      month: req.query.month
+    });
+    if (!report) return res.status(400).json({ error: 'Select a completed month in the past year.' });
+    res.json(report);
+  } catch {
+    res.status(500).json({ error: 'Report unavailable. Please try again.' });
+  }
+});
+
 // Provider CMS quality intelligence. Same isolation contract as my-market and
 // cms-context: the provider is resolved from the bearer token ONLY, and there is
 // no providerId in the path, query or body, so one provider cannot read another's
@@ -7479,8 +7396,10 @@ app.get('/api/provider/locations', requireProviderAuth, async (req, res) => {
     id: l.provider.id,
     name: l.provider.name,
     address: l.provider.address,
-    email: l.provider.email
+    email: l.provider.email,
+    checkoutBlock: checkoutBlock(l.provider, isInternalProvider)
   }));
+  res.set('Cache-Control', 'no-store');
   res.json({ providers, activeProviderId: user.activeProviderId });
 });
 
@@ -7872,43 +7791,6 @@ app.get('/api/provider-dashboard/metrics', requireProviderAuth, async (req, res)
   } catch (err) {
     console.error('Metrics failed', err);
     res.status(500).json({ error: 'Metrics failed' });
-  }
-});
-
-// Provider billing portal (Stripe checkout for selected plan)
-app.post('/api/provider/billing', requireProviderAuth, async (req, res) => {
-  if (!stripe || !process.env.STRIPE_SECRET_KEY) {
-    return res.status(500).json({ error: 'Billing is not configured yet.' });
-  }
-  try {
-    const ctx = await getProviderContext(req.providerUserId);
-    if (!ctx) return res.status(401).json({ error: 'Unauthorized' });
-    // One plan, so the amount the dashboard sends no longer selects a tier.
-    const planTier = SINGLE_PLAN_TIER;
-    const priceId = process.env.STRIPE_PRICE_ID_PARTNER || process.env.STRIPE_PRICE_ID_VERIFIED;
-    if (!priceId || !process.env.STRIPE_SUCCESS_URL || !process.env.STRIPE_CANCEL_URL) {
-      return res.status(500).json({ error: 'Stripe is not fully configured.' });
-    }
-
-    const customerEmail = ctx.provider?.providerLoginEmail || ctx.provider?.email || undefined;
-    const customer = await stripe.customers.create({
-      email: customerEmail,
-      name: ctx.provider?.name || undefined,
-      metadata: { providerId: ctx.providerId, planTier }
-    });
-
-    const session = await stripe.checkout.sessions.create({
-      mode: 'subscription',
-      customer: customer.id,
-      line_items: [{ price: priceId, quantity: 1 }],
-      success_url: process.env.STRIPE_SUCCESS_URL,
-      cancel_url: process.env.STRIPE_CANCEL_URL,
-      metadata: { providerId: ctx.providerId, planTier }
-    });
-    res.json({ ok: true, url: session.url });
-  } catch (err) {
-    console.error('Billing portal failed', err);
-    res.status(500).json({ error: 'Billing portal failed' });
   }
 });
 
