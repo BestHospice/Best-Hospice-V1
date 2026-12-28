@@ -3096,7 +3096,7 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
     <script src="/cookie-consent.js" defer></script>
     <script src="/analytics-tracker.js?v=3" defer></script>
     <script src="/attribution.js" defer></script>
-    <script src="/marketing-consent-loader.js?v=2" defer></script>
+    <script src="/marketing-consent-loader.js?v=3" defer></script>
     <title>${title}</title>
     <meta name="description" content="${description}" />
     ${noindex ? '<meta name="robots" content="noindex, follow" />' : ''}
@@ -3119,7 +3119,7 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
     <script src="/abel-chat.js" defer></script>
     <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
   <link rel="stylesheet" href="/styles/site-theme.css?v=1">
-  ${patientLanding ? '<link rel="stylesheet" href="/styles/city-care.css?v=4">' : ''}
+  ${patientLanding ? '<link rel="stylesheet" href="/styles/city-care.css?v=5">' : ''}
 </head>
   <body class="seo-page${patientLanding ? ' patient-landing' : ''}">
     <div class="page-shell">
@@ -3182,10 +3182,10 @@ function renderCityRequest(city) {
     <div class="city-request-layout">
       <div class="city-care-intro">
         <p class="city-eyebrow">${escapeHtml(city.toUpperCase())}, ARIZONA</p>
-        <h1 id="city-care-title">Looking for hospice care for a loved one <em>in ${escapeHtml(city)}?</em></h1>
+        <h1 id="city-care-title">Hospice care <em>in ${escapeHtml(city)}</em></h1>
         <p class="city-care-summary">You don’t have to figure this out alone. Tell us where and when care is needed, and we’ll help connect you with local hospice providers.</p>
-        <p class="city-assurance">Free for families · No obligation · No account required</p>
-        <a class="city-call" href="tel:+12057391592" data-care-call>Call Best Hospice <span>(205) 739-1592</span></a>
+        <p class="city-assurance">Free for families<span> · No obligation · No account required</span></p>
+        <a class="city-call" href="tel:+12057391592" data-care-call>Call <span class="city-call-name">Best Hospice</span> <span>(205) 739-1592</span></a>
       </div>
       <form id="search-form" aria-labelledby="callback-title" class="city-callback city-care-card city-care-primary" action="/search-results.html" method="post" data-city-request>
         <h2 id="callback-title">Request a free callback</h2>
@@ -3193,7 +3193,7 @@ function renderCityRequest(city) {
           <label>Care ZIP code
             <input name="zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" placeholder="5-digit ZIP" autocomplete="postal-code" required>
           </label>
-          <label>When is care needed?
+          <label>When needed?
             <select name="timeline" required>
               <option value="">Select timing</option>
               <option>Urgently (within days)</option>
@@ -3327,13 +3327,15 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
       </div>
       <div class="city-care-steps" aria-label="How finding care works"><p><strong>01 · Enter a ZIP</strong>Use the location where care will be provided, even if you live elsewhere.</p><p><strong>02 · Share your request</strong>Enter a phone number and choose when you need care. Email is optional.</p><p><strong>03 · Explore the next step</strong>We check partner matches. Coverage and acceptance must be confirmed with the provider.</p></div>
     </section>` : '';
-  const body = `
+  const cityBreadcrumb = `
     <div class="breadcrumb">
       <a href="/">Home</a><span>></span>
       <a href="/${serviceKey}">${service.name}</a><span>></span>
       <a href="/${serviceKey}/${(state || '').toLowerCase()}">${stateName}</a><span>></span>
       ${cityState}
-    </div>
+    </div>`;
+  const body = `
+    ${inlineRequest ? '' : cityBreadcrumb}
     ${arizonaPilotCity ? patientHero : `
     <section class="page-hero">
       <div class="hero-inner">
@@ -3352,6 +3354,7 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
       </div>
     </section>
     `}
+    ${inlineRequest ? cityBreadcrumb : ''}
     <main id="city-care-guide" class="page-wrap" style="position:relative;z-index:0;">
       <div class="two-col">
         <div class="left-col">

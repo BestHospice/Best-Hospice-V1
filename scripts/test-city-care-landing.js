@@ -40,7 +40,8 @@ for(const city of ['Phoenix','Tucson','Scottsdale','Chandler','Mesa','Glendale',
      assert.match(html, /href="#search-form"/);
      assert.equal((html.match(/<form /g)||[]).length,1);
      assert.match(html, /action="\/search-results.html" method="post" data-city-request/);
-     assert.ok(html.includes('Looking for hospice care for a loved one <em>in '+city+'?'));
+     assert.ok(html.includes('Hospice care <em>in '+city+'</em>'));
+     assert.ok(html.indexOf('data-city-request') < html.indexOf('class="city-care-side"'));
      assert.ok(html.includes('src="/care-contact.js?v=3"'));
      assert.match(html, /name="contactPhone"[^>]+required/);
      assert.match(html, /name="timeline" required/);

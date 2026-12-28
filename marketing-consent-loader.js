@@ -58,11 +58,21 @@
     window.dataLayer = window.dataLayer || [];
     window.gtag = window.gtag || function(){ window.dataLayer.push(arguments); };
 
-    const script = document.createElement('script');
-    script.async = true;
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GOOGLE_ADS_ID)}`;
-    script.onerror = () => diagnostic('ads_tag_error');
-    document.head.appendChild(script);
+    // Retry a failed script load once. Keep the original queue, configuration
+    // and transaction ID so a delayed load cannot enqueue a second conversion.
+    function fetchTag(retry) {
+      if (!hasConsent()) return;
+      const script = document.createElement('script');
+      script.async = true;
+      script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GOOGLE_ADS_ID)}`;
+      script.onerror = () => {
+        script.onerror = null;
+        if (retry) diagnostic('ads_tag_error');
+        else if (hasConsent()) window.setTimeout(() => fetchTag(true), 1500);
+      };
+      document.head.appendChild(script);
+    }
+    fetchTag(false);
 
     window.gtag('js', new Date());
     window.gtag('config', GOOGLE_ADS_ID, {
