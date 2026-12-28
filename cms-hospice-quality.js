@@ -135,7 +135,7 @@ const METHODOLOGY = Object.freeze({
  *                    facility, service area and peer set are all derived from
  *                    the database.
  */
-async function buildProviderCmsQuality(prisma, providerId) {
+async function buildProviderCmsQuality(prisma, providerId, { excludeCcns } = {}) {
   // Round trips 1-9. Also the single identity path: this resolves the provider
   // through cms-provider-resolver.js and fails closed on every unresolved state.
   const market = await buildProviderCmsMarket(prisma, providerId);
@@ -149,7 +149,10 @@ async function buildProviderCmsQuality(prisma, providerId) {
 
   const source = market.facility.source;
   const ownCcn = market.facility.ccn;
-  const peerCcns = market.competitors.map((c) => c.ccn);
+  // Only the executive view supplies a server-resolved set of linked certifications.
+  const peers = market.competitors.filter(c => !excludeCcns?.has(c.ccn));
+  const peerCcns = peers.map(c => c.ccn);
+  const sharedZips = peers.map(c => c.sharedZipCount);
 
   // Round trip 10. The newest release that actually HAS measurements, which is
   // not necessarily the newest release overall: the facility roster and the
@@ -227,21 +230,23 @@ async function buildProviderCmsQuality(prisma, providerId) {
       SELECT id FROM "CmsFacility" WHERE source = ${source} AND ccn = ${ownCcn}
     ),
     own_obs AS (
-      SELECT m."measureCode" AS code, m."valueNumeric" AS v
+      SELECT m."measureCode" AS code, m."valueNumeric" AS v, m."periodStart", m."periodEnd"
       FROM "CmsFacilityMeasure" m
       JOIN own_facility o ON o.id = m."facilityId"
       WHERE m.source = ${source} AND m."releaseId" = ${releaseId}
         AND m.suppressed = FALSE AND m."valueNumeric" IS NOT NULL
     ),
     peer_facility AS (
-      SELECT f.id
+      SELECT f.id, overlap.zips
       FROM "CmsFacility" f
+      JOIN unnest(${peerCcns}::text[], ${sharedZips}::int[]) AS overlap(ccn, zips)
+        ON overlap.ccn = f.ccn
       WHERE f.source = ${source}
-        AND f.ccn = ANY(${peerCcns}::text[])
+        AND overlap.zips >= 1
         AND f.ccn <> ${ownCcn}
     ),
     peer_obs AS (
-      SELECT m."measureCode" AS code, m."valueNumeric" AS v
+      SELECT m."measureCode" AS code, m."valueNumeric" AS v, p.zips, m."periodStart", m."periodEnd"
       FROM "CmsFacilityMeasure" m
       JOIN peer_facility p ON p.id = m."facilityId"
       WHERE m.source = ${source} AND m."releaseId" = ${releaseId}
@@ -250,6 +255,12 @@ async function buildProviderCmsQuality(prisma, providerId) {
     SELECT o.code                                                        AS measure_code,
            count(*)::int                                                 AS comparable_count,
            percentile_cont(0.5) WITHIN GROUP (ORDER BY p.v)               AS peer_median,
+           count(*) FILTER (WHERE p.zips >= 2)::int                       AS count_two,
+           percentile_cont(0.5) WITHIN GROUP (ORDER BY p.v)
+             FILTER (WHERE p.zips >= 2)                                   AS median_two,
+           count(*) FILTER (WHERE p.zips >= 5)::int                       AS count_five,
+           percentile_cont(0.5) WITHIN GROUP (ORDER BY p.v)
+             FILTER (WHERE p.zips >= 5)                                   AS median_five,
            min(p.v)                                                      AS peer_min,
            max(p.v)                                                      AS peer_max,
            count(*) FILTER (WHERE p.v < o.v)::int                         AS peers_lower,
@@ -257,6 +268,7 @@ async function buildProviderCmsQuality(prisma, providerId) {
            count(*) FILTER (WHERE p.v = o.v)::int                         AS peers_equal
     FROM own_obs o
     JOIN peer_obs p ON p.code = o.code
+      AND p."periodStart" = o."periodStart" AND p."periodEnd" = o."periodEnd"
     GROUP BY o.code, o.v
   `;
   const peerByCode = new Map(peerRows.map((r) => [r.measure_code, r]));
@@ -338,6 +350,21 @@ async function buildProviderCmsQuality(prisma, providerId) {
       equalToProvider: peersEqual
     };
     base.comparisonAllowed = true;
+    // Nested subsets of the same market. Withhold each small group's median
+    // independently, including when there are plenty of peers in the full group.
+    base.overlapChecks = [
+      [1, comparableCount, median],
+      [2, agg.count_two, agg.median_two],
+      [5, agg.count_five, agg.median_five]
+    ].map(([minSharedZips, count, middle]) => {
+      const n = Number(count);
+      const display = n >= MIN_COMPARABLE_PEERS && middle != null && Number.isFinite(Number(middle));
+      return {
+        minSharedZips, comparableCount: n,
+        median: display ? round2(Number(middle)) : null,
+        difference: display ? round2(value - Number(middle)) : null
+      };
+    });
     base.verdict = value > median ? VERDICT.ABOVE : value < median ? VERDICT.BELOW : VERDICT.AT;
     // Direction-aware, and the ONLY field that means "better". For a
     // lower-is-better measure the favourable peers are the ones ABOVE us.

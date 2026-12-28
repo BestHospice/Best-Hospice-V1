@@ -437,6 +437,37 @@ const DB = process.env.TEST_DATABASE_URL;
          String(q2.summary.comparedMeasureCount));
     }
 
+    section('shared ZIP sensitivity and reporting periods');
+    {
+      const check = async () => (await buildProviderCmsQuality(prisma, PROV))
+        .measures.find(m => m.measureCode === 'RECOMMEND_TBV');
+      const addZip = (id, zip) => prisma.$executeRaw`
+        INSERT INTO "CmsFacilityServiceArea" ("id","facilityId","source","zip",
+          "firstSeenReleaseId","lastSeenReleaseId","createdAt")
+        VALUES (${crypto.randomUUID()},${id},${SRC_NAME},${zip},${REL},${REL},NOW())`;
+      await measure(peerIds[5], 'RECOMMEND_TBV', 100);
+      await addZip(ownId, '90006');
+      for (const id of peerIds.slice(1)) {
+        for (const z of ['90002', '90003', '90004']) await addZip(id, z);
+      }
+      for (const id of peerIds.slice(2)) await addZip(id, '90006');
+      const [all, two, five] = (await check()).overlapChecks;
+      const accountView = await buildProviderCmsQuality(prisma, PROV, { excludeCcns: new Set([OWN, PEER[5]]) });
+      const filtered = accountView.measures.find(m => m.measureCode === 'RECOMMEND_TBV');
+      ok(filtered.peers.comparableCount === 5 && filtered.peers.median === 70 &&
+         filtered.overlapChecks[1].comparableCount === 4 && filtered.overlapChecks[1].median === null,
+         'The linked sibling leaves every benchmark before the minimum peer threshold is checked');
+      ok(all.comparableCount === 6 && all.median === 72.5 && all.difference === 15.5, 'original cohort preserved');
+      ok(two.comparableCount === 5 && two.median === 75 && two.difference === 13, 'two shared ZIPs has its own median');
+      ok(five.comparableCount === 4 && five.median === null && five.difference === null, 'small subset discloses only count');
+      await addZip(peerIds[1], '90006');
+      ok((await check()).overlapChecks[2].median === 75, 'five ZIP benchmark appears at five comparable peers');
+      await prisma.$executeRaw`UPDATE "CmsFacilityMeasure" SET "periodStart" = DATE '2022-01-01'
+        WHERE "facilityId" = ${peerIds[5]} AND "measureCode" = 'RECOMMEND_TBV'`;
+      const after = await check();
+      ok(after.peers.median === 70 && after.overlapChecks[2].median === null, 'period mismatch excluded at every threshold');
+    }
+
     section('fail-closed states');
     {
       await prisma.$executeRawUnsafe(

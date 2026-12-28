@@ -151,6 +151,8 @@
                   font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
     @media (max-width:760px) {
       .q-snapshot { grid-template-columns:minmax(0,1fr); }
+      .dash-card > div:first-child > div { min-width:0; max-width:100%; }
+      #provider-selector { margin-left:0!important; }
     }
 
     /* ---- Competitors (Phase B: landscape + list) ---- */
@@ -290,6 +292,10 @@
       .mi-toggle { display:inline-block; }
       .dash-shell { margin:14px auto; }
     }
+    .plat-switch { flex-wrap:wrap; }
+    .plat-switch a { white-space:normal; }
+    .plat-switch a[hidden] { display:none; }
+    #provider-selector { max-width:100%; min-height:44px; font-size:16px; }
   </style>
 <link rel="stylesheet" href="/styles/site-theme.css?v=1">
 </head>
@@ -312,6 +318,7 @@
       </div>
 
       <nav class="plat-switch" aria-label="Provider platform areas">
+        <a href="provider-overview.html" id="all-locations" hidden>All locations</a>
         <a href="provider-dashboard-home.html">Operations</a>
         <a href="provider-intelligence.html" aria-current="page">Market Intelligence</a>
       </nav>
@@ -876,6 +883,10 @@
 
 <script>
   const tokenKey = 'provider_jwt';
+    window.addEventListener('storage', event => {
+      if (!event.key || [tokenKey, 'bhActiveLocation'].includes(event.key)) window.location.reload();
+    });
+    window.addEventListener('pageshow', event => { if (event.persisted) window.location.reload(); });
 
   async function callApi(path, method = 'GET', body) {
     const token = localStorage.getItem(tokenKey) || '';
@@ -885,9 +896,9 @@
     }
     const headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
     const res = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
-    if (res.status === 401 && qualityFromReport() && localStorage.getItem(tokenKey) === token) {
+    if (res.status === 401 && localStorage.getItem(tokenKey) === token) {
       localStorage.removeItem(tokenKey);
-      window.location.replace('provider-dashboard.html?next=quality');
+      window.location.replace(qualityFromReport() ? 'provider-dashboard.html?next=quality&expired=1' : 'provider-dashboard.html?expired=1');
       throw new Error('Please sign in again.');
     }
     const data = await res.json().catch(() => ({}));
@@ -3069,6 +3080,7 @@
       const data = await callApi('/api/provider/locations');
       const list = data.providers || [];
       if (list.length <= 1) return;
+      document.getElementById('all-locations').hidden = false;
       const wrap = document.getElementById('provider-switcher');
       const sel = document.getElementById('provider-selector');
       sel.innerHTML = '';
@@ -3081,8 +3093,18 @@
       });
       wrap.classList.remove('hidden');
       sel.addEventListener('change', async () => {
-        await callApi('/api/provider/select', 'POST', { providerId: sel.value });
-        window.location.reload();
+        sel.disabled = true;
+        try {
+          await callApi('/api/provider/select', 'POST', { providerId: sel.value });
+          localStorage.setItem('bhActiveLocation', sel.value);
+          window.location.reload();
+        } catch {
+          sel.value = data.activeProviderId;
+          sel.disabled = false;
+          const status = document.getElementById('mi-status');
+          status.hidden = false;
+          status.textContent = 'Could not switch locations. Please refresh and try again.';
+        }
       });
     } catch (_err) { /* switcher is optional */ }
   }

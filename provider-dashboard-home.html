@@ -84,6 +84,11 @@
     .tm-banner.tm-approved { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
     .tm-banner.tm-denied { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
     .tm-quote { border-left: 3px solid #0f766e; padding: 8px 14px; color: #374151; font-style: italic; background: #f8fafc; border-radius: 0 8px 8px 0; }
+    .plat-switch { flex-wrap:wrap; }
+    .plat-switch a { white-space:normal; }
+    .plat-switch a[hidden] { display:none; }
+    #provider-selector,#add-location-target { max-width:100%; font-size:16px; min-height:44px; }
+    @media(max-width:660px){.dash-card > div:first-child{flex-wrap:wrap}.dash-card > div:first-child > div{min-width:0;max-width:100%}#provider-selector{margin-left:0!important}}
   </style><link rel="stylesheet" href="/styles/site-theme.css?v=1">
 </head>
 <body>
@@ -105,15 +110,18 @@
         <button class="dash-btn" id="logout">Log out</button>
       </div>
 
+      <p hidden id="load-error" role="alert">We couldn’t load all your dashboard data. <a href="provider-dashboard-home.html">Try again</a></p>
       <nav class="plat-switch" aria-label="Provider platform areas">
+        <a href="provider-overview.html" id="all-locations" hidden>All locations</a>
         <a href="provider-dashboard-home.html" aria-current="page">Operations</a>
         <a href="provider-intelligence.html">Referral Analytics &amp; Market Intelligence</a>
         <a href="provider-report.html">Monthly executive report</a>
       </nav>
 
       <p><a href="provider-demo.html">Start here: take the provider portal walkthrough →</a> <span style="color:#4b5563;font-size:14px;">Learn each page with sample data.</span></p>
-      <details id="add-location" hidden style="margin:12px 0;">
-        <summary style="cursor:pointer;font-weight:700;">Add a location</summary>
+      <p id="location-help" hidden>Need another office? <a href="mailto:providers@besthospice.com?subject=Provider%20location%20access">Ask us to check its login email</a>.</p>
+      <details id="add-location" hidden style="margin:12px 0;background:#edf2e7;border-radius:14px;padding:16px;">
+        <summary style="cursor:pointer;font-weight:700;" id="add-location-summary">Add a location</summary>
         <p>Verify the configured login mailbox for each location you add. A new code replaces any previous code.</p>
         <label for="add-location-target">Location</label>
         <select id="add-location-target"></select>
@@ -431,6 +439,7 @@
         associatedId = id;
         complete.textContent = 'Switch to added location';
         await request('/api/provider/select', { providerId: id });
+        localStorage.setItem?.('bhActiveLocation', id);
         window.location.reload();
       }
       start.onclick = async () => {
@@ -472,10 +481,23 @@
           target.appendChild(option);
         }
         root.hidden = !target.options.length;
+        if (!root.hidden) {
+          const n = target.options.length;
+          document.getElementById('add-location-summary').textContent =
+            n === 1 ? 'Verify one more location for this account' : 'Verify additional locations (' + n + ')';
+        }
+        if (!root.hidden && window.location.hash === '#add-location') {
+          root.open = true;
+          target.focus();
+        }
       } catch (_) { root.hidden = true; }
     })();
 
     const tokenKey = 'provider_jwt';
+    window.addEventListener('storage', event => {
+      if (!event.key || [tokenKey, 'bhActiveLocation'].includes(event.key)) window.location.reload();
+    });
+    window.addEventListener('pageshow', event => { if (event.persisted) window.location.reload(); });
     const statusEl = document.getElementById('status');
     const leadStatusOptions = [
       { value: 'new', label: 'Received' },
@@ -522,11 +544,16 @@
     async function callApi(path, method='GET', body){
       const token = localStorage.getItem(tokenKey) || '';
       if(!token){
-        window.location.href = 'provider-dashboard.html';
-        return;
+        window.location.replace('provider-dashboard.html');
+        throw new Error('Please sign in.');
       }
       const headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
       const res = await fetch(path, { method, headers, body: body ? JSON.stringify(body): undefined });
+      if (res.status === 401 && localStorage.getItem(tokenKey) === token) {
+        localStorage.removeItem(tokenKey);
+        window.location.replace('provider-dashboard.html?expired=1');
+        throw new Error('Please sign in again.');
+      }
       const data = await res.json().catch(()=>({}));
       if(!res.ok) throw new Error(data.error || 'Request failed');
       return data;
@@ -580,8 +607,7 @@
         setStatus('');
       }catch(err){
         setStatus(err.message);
-        localStorage.removeItem(tokenKey);
-        window.location.href = 'provider-dashboard.html';
+        document.getElementById('load-error').hidden = false;
       }
     }
 
@@ -775,10 +801,11 @@
           providersList.forEach(p=>{
             const opt = document.createElement('option');
             opt.value = p.id;
-            opt.textContent = p.name;
+            opt.textContent = [p.name,p.city,p.state].filter(Boolean).join(' · ');
             if(p.id === activeProviderId) opt.selected = true;
             sel.appendChild(opt);
           });
+          document.getElementById('all-locations').hidden = false;
           selWrap.classList.remove('hidden');
         } else {
           selWrap.classList.add('hidden');
@@ -787,6 +814,7 @@
         await loadLeadKPIs();
         loadJobSeekers().catch(() => {});
       }catch(err){
+        document.getElementById('load-error').hidden = false;
         setStatus(err.message);
       }
     }
@@ -794,12 +822,16 @@
     document.getElementById('provider-selector').addEventListener('change', async (e)=>{
       const newId = e.target.value;
       if(!newId) return;
+      const selector = e.target;
+      selector.disabled = true;
       try{
         await callApi('/api/provider/select','POST',{ providerId:newId });
-        activeProviderId = newId;
-        await loadMetrics();
-        await loadLeadKPIs();
-      }catch(err){
+        localStorage.setItem('bhActiveLocation', newId);
+        window.location.reload();
+      } catch(err) {
+        selector.value = activeProviderId;
+        selector.disabled = false;
+        document.getElementById('load-error').hidden = false;
         setStatus(err.message);
       }
     });
@@ -1209,6 +1241,7 @@
       if (window.innerWidth <= 860) nav.classList.add('collapsed');
     })();
 
+    if (location.hash === '#add-location') document.getElementById('location-help').hidden = false;
     loadLocations();
   </script>
   <footer class="site-footer">

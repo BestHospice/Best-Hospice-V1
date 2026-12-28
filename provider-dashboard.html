@@ -7,117 +7,70 @@
     <meta name="robots" content="noindex, follow" />
   <!-- provider sign-in: not a consumer search destination -->
 <link rel="canonical" href="https://www.besthospice.com/provider-dashboard.html" />
-<link rel="stylesheet" href="styles-modern.css?v=15" />
-  <link rel="stylesheet" href="/styles/main.css" />
-  <script src="abel-chat.js" defer></script>
-  <style>
-    body { background: #f3f6fb; }
-    .dash-shell { max-width: 920px; margin: 24px auto; padding: 0 16px; }
-    .dash-card { background:#fff; border:1px solid #e5e7eb; border-radius:16px; padding:20px; box-shadow:0 12px 24px rgba(15,23,42,0.08); display:grid; gap:16px; }
-    .dash-row { display:grid; gap:12px; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); align-items:end; }
-    .dash-input { width:100%; padding:10px; border:1px solid #d1d5db; border-radius:10px; }
-    .dash-label { font-weight:700; font-size:14px; margin-bottom:4px; display:block; }
-    .dash-btn { background: linear-gradient(135deg, #0f766e, #0b4f6c); color:#fff; padding:10px 14px; border:none; border-radius:10px; cursor:pointer; font-weight:700; }
-    .dash-btn.secondary { background:#fff; color:#0f766e; border:1px solid rgba(15,118,110,0.35); }
-    .status { color:#dc2626; }
-    .hidden { display:none !important; }
-    .dash-logo { height: 72px; width: auto; object-fit: contain; }
-    .dash-sub { margin: -8px 0 0; color: #4b5563; }
-    .auth-tabs { display: flex; gap: 8px; }
-    .auth-tabs .dash-btn { flex: 1; }
-    .auth-tabs .dash-btn.active { background: linear-gradient(135deg, #0f766e, #0b4f6c); color: #fff; border-color: transparent; }
-    .field-group { display: grid; gap: 6px; }
-    .field-group + .field-group { margin-top: 12px; }
-    .hint { margin: 2px 0 0; color: #6b7280; font-size: 13px; line-height: 1.45; }
-    .steps { margin: 0 0 14px 18px; color: #4b5563; display: grid; gap: 5px; font-size: 14px; }
-    .pw-row { display: flex; gap: 8px; }
-    .pw-row .dash-input { flex: 1; }
-    .pw-toggle { padding: 8px 12px; }
-    .auth-submit { margin-top: 14px; justify-self: start; }
-    .fine { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid #f1f5f9; color: #6b7280; font-size: 12.5px; line-height: 1.55; }
-    .fine strong { color: #475569; }
-    /* footer links were clipping at both edges instead of wrapping */
-    .site-footer .footer-links { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: center; }
-  </style><link rel="stylesheet" href="/styles/site-theme.css?v=1">
+<link rel="stylesheet" href="/styles/site-theme.css?v=1">
+<link rel="stylesheet" href="/styles/provider-access.css">
 </head>
 <body>
-  <div class="dash-shell">
-    <div class="dash-card">
-      <img src="BestHospiceandHomeHealthNew.png" alt="Best Hospice and Home Health and Best Home Health logo" class="dash-logo">
-      <h1>Provider Dashboard</h1>
-      <p class="dash-sub">Sign in to see the leads we've sent you, your coverage, and your billing.</p>
-
-      <div class="auth-tabs">
-        <button class="dash-btn secondary" id="show-login">Log in</button>
-        <button class="dash-btn secondary" id="show-signup">First time? Create account</button>
+  <header><a href="/"><img src="BestHospiceandHomeHealthNew.png" alt="Best Hospice and Home Health"></a><a href="provider-tools.html">Provider tools</a></header>
+  <main class="access">
+    <aside>
+      <div class="kicker">Provider portal</div>
+      <h1>Welcome back.</h1>
+      <p id="intro">Sign in once to see your locations, review referrals and compare your CMS results with nearby hospices.</p>
+      <a href="provider-demo.html">Take a tour of the dashboard →</a>
+    </aside>
+    <section class="paper" aria-label="Provider access">
+      <div class="tabs">
+        <button type="button" class="active" id="show-login" aria-pressed="true">Sign in</button>
+        <button type="button" id="show-signup" aria-pressed="false">Create account</button>
       </div>
-
-      <div class="field-group">
-        <label class="dash-label" for="provider-select">Your provider listing</label>
-        <input id="provider-search" class="dash-input" type="text" placeholder="Type to search by name">
-        <select id="provider-select" class="dash-input"></select>
-        <p class="hint">Pick the listing you represent. Type above to narrow the list.</p>
-      </div>
-
-      <div id="login-section" class="hidden">
-        <div class="field-group">
-          <label class="dash-label" for="login-email">Email</label>
-          <input id="login-email" class="dash-input" type="email" placeholder="you@business.com">
+      <form id="login-section" method="post">
+        <label for="login-email">Work email</label>
+        <input id="login-email" type="email" autocomplete="username" placeholder="you@hospice.org" required>
+        <label for="login-password">Password</label>
+        <div class="password">
+          <input id="login-password" type="password" autocomplete="current-password" required>
+          <button type="button" aria-controls="login-password" id="toggle-login-pass">Show</button>
         </div>
-        <div class="field-group">
-          <label class="dash-label" for="login-password">Password</label>
-          <div class="pw-row">
-            <input id="login-password" class="dash-input" type="password" placeholder="Password">
-            <button type="button" id="toggle-login-pass" class="dash-btn secondary pw-toggle">&#128065;</button>
-          </div>
-        </div>
-        <button class="dash-btn auth-submit" id="login">Log in</button>
-        <p id="login-status" class="status"></p>
-        <p class="hint">Multiple locations under one email? You'll choose which location after logging in.</p>
-      </div>
-
+        <button class="primary" id="login">Sign in <span aria-hidden="true">→</span></button>
+        <p id="login-status" role="status" class="status"></p>
+        <button id="retry" type="button" class="link" hidden>Retry saved session</button>
+      </form>
       <div id="signup-section" class="hidden">
-        <ol class="steps">
-          <li>Pick your listing above.</li>
-          <li>Enter the provider login email on that listing.</li>
-          <li>We'll email you a one-time code &mdash; paste it below and set a password.</li>
-        </ol>
-
-        <div id="signup-step1">
-          <div class="field-group">
-            <label class="dash-label" for="signup-email">Provider login email</label>
-            <input id="signup-email" class="dash-input" type="email" placeholder="login email for your listing">
-            <p class="hint">This must match the login email on your listing to receive a code.</p>
+        <form id="signup-step1" method="post">
+          <label for="provider-search">Find your first location</label>
+          <input id="provider-search" type="search" placeholder="Search by provider name">
+          <label for="provider-select">Provider listing</label>
+          <select id="provider-select" required></select>
+          <label for="signup-email">Provider login email</label>
+          <input id="signup-email" type="email" autocomplete="email" required>
+          <p class="hint">Use the email registered for this listing. You can verify more locations after signing in.</p>
+          <button class="primary" id="signup-start">Send verification code <span aria-hidden="true">→</span></button>
+          <p id="auth-status" class="status" role="status"></p>
+          <button id="retry-list" type="button" hidden>Reload listings</button>
+        </form>
+        <form id="signup-step2" class="hidden" method="post">
+          <p class="hint">Check your inbox for a six-digit code. It expires in 20 minutes.</p>
+          <label for="complete-email">Provider login email</label>
+          <input id="complete-email" type="email" readonly autocomplete="username">
+          <label for="token">Verification code</label>
+          <input id="token" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+          <label for="password">Create a password</label>
+          <div class="password">
+            <input id="password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required>
+            <button type="button" aria-controls="password" id="toggle-pass">Show</button>
           </div>
-          <button class="dash-btn auth-submit" id="signup-start">Send signup code</button>
-          <p id="auth-status" class="status"></p>
-        </div>
-
-        <div id="signup-step2" class="hidden">
-          <div class="field-group">
-            <label class="dash-label" for="complete-email">Provider login email</label>
-            <input id="complete-email" class="dash-input" type="email" placeholder="login email for your listing">
-          </div>
-          <div class="field-group">
-            <label class="dash-label" for="token">Code from your email</label>
-            <input id="token" class="dash-input" type="text" placeholder="Paste code from your email">
-          </div>
-          <div class="field-group">
-            <label class="dash-label" for="password">Create a password</label>
-            <div class="pw-row">
-              <input id="password" class="dash-input" type="password" placeholder="Minimum 8 characters">
-              <button type="button" id="toggle-pass" class="dash-btn secondary pw-toggle">&#128065;</button>
-            </div>
-          </div>
-          <button class="dash-btn auth-submit" id="complete-signup">Complete signup</button>
-          <p id="complete-status" class="status"></p>
-          <button type="button" class="dash-btn secondary" id="resend-code">Request a new code</button>
-        </div>
-
+          <button class="primary" id="complete-signup">Create account <span aria-hidden="true">→</span></button>
+          <p id="complete-status" role="status" class="status"></p>
+          <button type="button" class="link" id="resend-code">Request a new code</button>
+        </form>
         <p class="fine"><strong>SMS &amp; Email Notice.</strong> By joining as a provider, you agree to receive text messages and emails from Best Hospice and Home Health related to hospice, palliative and home care coordination. Message &amp; data rates may apply. Message frequency varies. Reply STOP to opt out, and HELP for help.</p>
       </div>
-    </div>
-  </div>
+      <p class="help">Forgot your password or missing a location? <a href="mailto:providers@besthospice.com?subject=Provider%20access%20help">Contact support</a></p>
+      <noscript>Enable JavaScript to use the provider portal.</noscript>
+    </section>
+  </main>
+  <footer><a href="provider-demo.html">Dashboard walkthrough</a><span><a href="privacy.html">Privacy</a> <a href="terms.html">Terms</a></span></footer>
   <script>
     const tokenKey = 'provider_jwt';
     const next = new URLSearchParams(location.search).get('next');
@@ -127,6 +80,10 @@
     const statusEl = document.getElementById('auth-status');
     const completeStatusEl = document.getElementById('complete-status');
     const loginStatusEl = document.getElementById('login-status');
+    const el = id => document.getElementById(id);
+    const destination = count => (count > 1 && next !== 'checkout') || next === 'overview'
+      ? 'provider-overview.html' + (['report','quality'].includes(next) ? '?next=' + next : '')
+      : returnPage;
     let providers = [];
     let enrollment = null;
 
@@ -137,34 +94,39 @@
     async function callApi(path, method = 'GET', body) {
       const token = localStorage.getItem(tokenKey) || '';
       const headers = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = 'Bearer ' + token;
+      if (token && path === '/api/provider/locations') headers['Authorization'] = 'Bearer ' + token;
       const res = await fetch(path, {
         method,
         headers,
         body: body ? JSON.stringify(body) : undefined
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) { const err = new Error(data.error || 'Request failed'); err.status = data.status; throw err; }
+      if (!res.ok) { const err = new Error(data.error || 'Request failed'); err.status = data.status; err.http = res.status; throw err; }
       return data;
     }
 
     async function loadProviders() {
+      el('retry-list').hidden = true;
+      setStatus('Loading listings…');
       try {
         // Account-selection bootstrap, not the public directory: an internal
         // (internalRole) account is hidden publicly but must stay selectable
         // here so its operator can reach the dashboard.
         const data = await callApi('/api/provider-auth/providers');
-        providers = data.providers || [];
+        if (!data.providers?.length) throw new Error('Unable to load listings.');
+        providers = data.providers;
+        setStatus('');
         renderProviderOptions();
       } catch (err) {
-        setStatus(err.message);
+        setStatus('Could not load listings. Please try again.');
+        el('retry-list').hidden = false;
       }
     }
 
     function renderProviderOptions() {
       const sel = document.getElementById('provider-select');
       const term = (document.getElementById('provider-search').value || '').toLowerCase();
-      sel.innerHTML = '';
+      sel.replaceChildren(new Option('Choose a location', ''));
       providers
         .filter(p => !term || p.name.toLowerCase().includes(term))
         .forEach((p) => {
@@ -173,13 +135,24 @@
           opt.textContent = p.name;
           sel.appendChild(opt);
         });
+      if (sel.options.length === 1) sel.options[0].text = 'No matching listings';
     }
 
     function getSelectedProviderId() {
       return document.getElementById('provider-select').value || '';
     }
 
-    document.getElementById('signup-start').addEventListener('click', async () => {
+    function submit(id, action) {
+      el(id).addEventListener('submit', async event => {
+        event.preventDefault();
+        const button = el(id).querySelector('.primary');
+        if (button.disabled) return;
+        button.disabled = el('show-login').disabled = el('show-signup').disabled = el('resend-code').disabled = true;
+        try { await action(); }
+        finally { button.disabled = el('show-login').disabled = el('show-signup').disabled = el('resend-code').disabled = false; }
+      });
+    }
+    submit('signup-step1', async () => {
       setStatus('Sending code...');
       try {
         const providerEmail = document.getElementById('signup-email').value.trim();
@@ -190,14 +163,15 @@
           enrollment = null;
           setAuthTab('login');
           document.getElementById('login-email').value = providerEmail;
-          setLoginStatus(data.message);
+          setLoginStatus('You already have an account. Sign in to verify another location.');
           return;
         }
         enrollment = { providerId, challengeId: data.challengeId };
         setStatus(data.message || 'Check your email for the signup code.');
         document.getElementById('signup-step1').classList.add('hidden');
         document.getElementById('signup-step2').classList.remove('hidden');
-        document.getElementById('complete-email').value = providerEmail;
+        el('complete-email').value = providerEmail;
+        el('token').focus();
       } catch (err) {
         setStatus(err.message);
       }
@@ -205,18 +179,21 @@
 
     document.getElementById('resend-code').addEventListener('click', () => {
       enrollment = null;
+      el('signup-step2').reset();
+      setCompleteStatus('');
       document.getElementById('signup-step1').classList.remove('hidden');
       document.getElementById('signup-step2').classList.add('hidden');
       setStatus('Confirm the provider and email above, then send a new code. Please allow 60 seconds between requests.');
     });
 
-    document.getElementById('complete-signup').addEventListener('click', async () => {
+    submit('signup-step2', async () => {
       setCompleteStatus('Completing signup...');
       try {
         const email = document.getElementById('complete-email').value.trim() || document.getElementById('signup-email').value.trim();
         const code = document.getElementById('token').value.trim();
-        const password = document.getElementById('password').value.trim();
+        const password = el('password').value;
         const data = await callApi('/api/provider-auth/complete', 'POST', { email, code, password, ...(enrollment || {}) });
+        if (!data.token) throw new Error('Unable to confirm your session. Try again.');
         localStorage.setItem(tokenKey, data.token);
         setCompleteStatus('Signup complete.');
         window.location.href = returnPage;
@@ -225,81 +202,78 @@
         if (err.status === 'restart_required') {
           enrollment = null;
           document.getElementById('signup-step1').classList.remove('hidden');
+          el('signup-step2').classList.add('hidden');
+          el('signup-step2').reset();
           setStatus(err.message);
         }
       }
     });
 
-    document.getElementById('login').addEventListener('click', async () => {
+    submit('login-section', async () => {
       setLoginStatus('Logging in...');
       try {
         const email = document.getElementById('login-email').value.trim();
-        const password = document.getElementById('login-password').value.trim();
-        const providerId = getSelectedProviderId();
-        if (!providerId) throw new Error('Please select a provider');
-        const data = await callApi('/api/provider-auth/login', 'POST', { email, password, providerId });
+        const password = el('login-password').value;
+        const data = await callApi('/api/provider-auth/login', 'POST', { email, password });
+        if (!data.token) throw new Error('Unable to confirm your session. Try again.');
         localStorage.setItem(tokenKey, data.token);
-        setLoginStatus('Logged in.');
-        window.location.href = returnPage;
+        window.location.replace(destination(data.locationCount));
       } catch (err) {
-        setLoginStatus(err.message);
+        setLoginStatus(err.http === 429 ? 'Too many attempts. Please wait before trying again.' : err.http ? err.message : 'Unable to sign in. Check your connection and allow site storage.');
       }
     });
 
     function setAuthTab(which) {
       const signup = which === 'signup';
+      el('show-login').setAttribute('aria-pressed', String(!signup));
+      el('show-signup').setAttribute('aria-pressed', String(signup));
+      document.querySelector('h1').textContent = signup ? 'Set up your portal.' : 'Welcome back.';
+      el('intro').textContent = signup ? 'Choose one location to get started. We’ll send a code to its registered email.' : originalIntro;
+      if (signup && !providers.length) loadProviders();
       document.getElementById('signup-section').classList.toggle('hidden', !signup);
       document.getElementById('login-section').classList.toggle('hidden', signup);
       document.getElementById('show-signup').classList.toggle('active', signup);
       document.getElementById('show-login').classList.toggle('active', !signup);
     }
 
-    // Default view: log in (most visitors already have an account)
-    (async () => {
-      setAuthTab('login');
-      document.getElementById('signup-step1').classList.remove('hidden');
-      document.getElementById('signup-step2').classList.add('hidden');
-      if (localStorage.getItem(tokenKey)) {
-        window.location.replace(returnPage);
-        return;
+    const originalIntro = el('intro').textContent;
+    el('show-signup').onclick = () => setAuthTab('signup');
+    el('show-login').onclick = () => setAuthTab('login');
+    el('provider-search').oninput = renderProviderOptions;
+    el('retry-list').onclick = loadProviders;
+    document.querySelectorAll('.password button').forEach(button => {
+      button.onclick = () => {
+        const field = el(button.getAttribute('aria-controls'));
+        field.type = field.type === 'password' ? 'text' : 'password';
+        button.textContent = field.type === 'password' ? 'Show' : 'Hide';
+      };
+    });
+    async function resume() {
+      const token = localStorage.getItem(tokenKey);
+      if (!token) return;
+      el('retry').hidden = true;
+      el('login').disabled = el('show-signup').disabled = true;
+      setLoginStatus('Checking your session…');
+      try {
+        const data = await callApi('/api/provider/locations');
+        if (localStorage.getItem(tokenKey) !== token) return;
+        if (!data.providers?.length) return setLoginStatus('No linked locations. Contact support to restore access.');
+        window.location.replace(destination(data.providers.length));
+      } catch (err) {
+        if (err.http === 401 && localStorage.getItem(tokenKey) === token) {
+          localStorage.removeItem(tokenKey);
+          setLoginStatus('Your session expired. Please sign in again.');
+        } else {
+          setLoginStatus('We could not check your session. Retry or sign in again.');
+          el('retry').hidden = false;
+        }
+      } finally {
+        el('login').disabled = el('show-signup').disabled = false;
       }
-      await loadProviders();
-    })();
-
-    document.getElementById('show-signup').addEventListener('click', () => {
-      setAuthTab('signup');
-      document.getElementById('signup-step1').classList.remove('hidden');
-      document.getElementById('signup-step2').classList.add('hidden');
-    });
-    document.getElementById('show-login').addEventListener('click', () => {
-      setAuthTab('login');
-      document.getElementById('signup-step2').classList.add('hidden');
-    });
-
-  // Toggle password visibility
-  document.getElementById('toggle-pass').addEventListener('click', () => {
-    const field = document.getElementById('password');
-    field.type = field.type === 'password' ? 'text' : 'password';
-  });
-  document.getElementById('toggle-login-pass').addEventListener('click', () => {
-    const field = document.getElementById('login-password');
-    field.type = field.type === 'password' ? 'text' : 'password';
-  });
-
-  document.getElementById('provider-search').addEventListener('input', renderProviderOptions);
+    }
+    el('retry').onclick = resume;
+    if (new URLSearchParams(location.search).has('expired')) setLoginStatus('Your session expired. Please sign in again.');
+    resume().catch(() => setLoginStatus('Allow site storage to sign in.'));
   </script>
-  <footer class="site-footer">
-    <div class="footer-inner">
-      <div class="footer-brand">Best Hospice and Home Health</div>
-      <div class="footer-meta">Contact: providers@besthospice.com • United States</div>
-      <div class="footer-links">
-        <a href="privacy.html">Privacy Policy</a>
-          <a href="cookie-policy.html">Cookie Policy</a>
-        <a href="terms.html">Terms of Service</a>
-        <a href="refund-policy.html">Refund & Cancellation Policy</a>
-        <a href="provider-billing.html">Provider Billing</a>
-      </div>
-    </div>
-  </footer>
 </body>
 </html>

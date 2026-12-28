@@ -340,8 +340,13 @@ section('release gate — the endpoint refuses to serve while OFF');
      'The executive report uses the authenticated and gated quality service');
   const SRC_CODE = SRC.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   const gateRefs = (SRC_CODE.match(/CMS_QUALITY_INTELLIGENCE_ENABLED/g) || []).length;
-  ok(gateRefs === 5,
-     'G27. the gate has only its definition, capability, quality endpoint and executive report',
+  const overviewRoute = SRC.match(/app\.get\('\/api\/provider\/overview'[\s\S]*?\n\}\);/)?.[0];
+  ok(overviewRoute?.includes('requireProviderAuth') &&
+     overviewRoute.includes('buildPortfolio(prisma, req.providerUserId') &&
+     overviewRoute.includes('quality: CMS_QUALITY_INTELLIGENCE_ENABLED ? buildProviderCmsQuality : null,'),
+     'Executive overview uses authenticated account links and the same gate');
+  ok(gateRefs === 6,
+     'G27. the gate has only its definition, capability, quality endpoint, executive report and overview',
      String(gateRefs));
   ok((SRC_CODE.match(/process\.env\.CMS_QUALITY_INTELLIGENCE_ENABLED/g) || []).length === 1,
      '   …and the environment variable is read in exactly ONE place');

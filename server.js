@@ -17,6 +17,7 @@ const cron = require('node-cron');
 const { runNewsletterPipeline, verifyUnsubscribeToken, loadSchedule: loadNewsletterSchedule, ensureNewsletterIssuesTable } = require('./newsletter-pipeline');
 const { resolveProviderCmsContext } = require('./cms-provider-resolver');
 const { buildProviderCmsMarket } = require('./cms-hospice-market');
+const { buildPortfolio } = require('./provider-portfolio');
 const { buildExecutiveReport } = require('./provider-executive-report');
 const { buildProviderCmsQuality } = require('./cms-hospice-quality');
 const { buildProviderCmsCompetitors } = require('./cms-hospice-competitors');
@@ -1997,7 +1998,7 @@ const BLOCKED_STATIC_EXTENSIONS = new Set([
   '.tar',
   '.gz'
 ]);
-const BLOCKED_STATIC_BASENAMES = new Set(['.env', '.ds_store', 'readme.md', 'provider-checkout.js', 'provider-executive-report.js']);
+const BLOCKED_STATIC_BASENAMES = new Set(['.env', '.ds_store', 'readme.md', 'provider-checkout.js', 'provider-executive-report.js', 'provider-portfolio.js']);
 const rootStatic = express.static(__dirname, {
   dotfiles: 'deny',
   fallthrough: true,
@@ -7294,27 +7295,31 @@ app.post('/api/provider-auth/add-location/complete', requireProviderAuth, authRa
 
 // Provider auth: login
 app.post('/api/provider-auth/login', authRateLimit, async (req, res) => {
+  res.set('Cache-Control', 'no-store');
   const { email, password, providerId } = req.body || {};
-  if (!email || !password || !providerId) return res.status(400).json({ error: 'Provider, email and password required' });
-  const normEmail = String(email).trim().toLowerCase();
+  if (typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) {
+    return res.status(400).json({ error: 'Enter your email and password.' });
+  }
   try {
     const user = await prisma.providerUser.findUnique({
-      where: { email: normEmail },
-      include: { links: { include: { provider: true } } }
+      where: { email: email.trim().toLowerCase() },
+      select: { id: true, passwordHash: true, activeProviderId: true,
+        links: { select: { providerId: true }, orderBy: { createdAt: 'asc' } } }
     });
-    if (!user) return res.status(401).json({ error: 'Invalid credentials' });
-    const ok = await bcrypt.compare(String(password), user.passwordHash);
-    if (!ok) return res.status(401).json({ error: 'Invalid credentials' });
-    const linked = user.links.find((l) => l.providerId === providerId);
-    if (!linked) return res.status(403).json({ error: 'Email is not linked to that provider' });
-    const token = jwt.sign({ sub: user.id }, PROVIDER_JWT_SECRET, { expiresIn: '7d' });
-    // pick an active provider if none set
-    if (!user.activeProviderId) {
-      await prisma.providerUser.update({ where: { id: user.id }, data: { activeProviderId: providerId } });
-    } else if (user.activeProviderId !== providerId) {
-      await prisma.providerUser.update({ where: { id: user.id }, data: { activeProviderId: providerId } });
+    if (!user?.passwordHash || !await bcrypt.compare(password, user.passwordHash)) {
+      return res.status(401).json({ error: 'Check your email and password and try again.' });
     }
-    res.json({ ok: true, token });
+    // Older clients still supply a listing. Never accept an unlinked selection.
+    const ids = user.links.map(l => l.providerId);
+    if (!ids.length || (providerId !== undefined && !ids.includes(providerId))) {
+      return res.status(403).json({ error: 'This account has no access to that location. Please contact support.' });
+    }
+    const active = providerId ?? (ids.includes(user.activeProviderId) ? user.activeProviderId : ids[0]);
+    if (active !== user.activeProviderId) {
+      await prisma.providerUser.update({ where: { id: user.id }, data: { activeProviderId: active } });
+    }
+    const token = jwt.sign({ sub: user.id }, PROVIDER_JWT_SECRET, { expiresIn: '7d' });
+    res.json({ ok: true, token, locationCount: ids.length });
   } catch (err) {
     console.error('Login failed', err);
     res.status(500).json({ error: 'Login failed' });
@@ -7340,8 +7345,8 @@ app.get('/api/public/providers', async (_req, res) => {
 // ACCOUNT-SELECTION BOOTSTRAP for the provider dashboard. NOT a public directory.
 //
 // Deliberately unauthenticated, and it cannot be otherwise: provider-dashboard.html
-// needs a providerId to send to /api/provider-auth/signup-start and
-// /api/provider-auth/login, so the list must be fetchable before any credential
+// needs a providerId for /api/provider-auth/signup-start, so the list
+// must be fetchable before any credential
 // exists. Authenticating it would make first-time signup impossible.
 //
 // It therefore returns the strict minimum the <select> renders - id and name, and
@@ -7388,6 +7393,21 @@ app.get('/api/search/providers', async (_req, res) => {
   }
 });
 
+// Scope comes only from current account links. Viewing a group never switches the active office.
+app.get('/api/provider/overview', requireProviderAuth, async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  try {
+    const data = await buildPortfolio(prisma, req.providerUserId, {
+      quality: CMS_QUALITY_INTELLIGENCE_ENABLED ? buildProviderCmsQuality : null,
+      funnel: PROVIDER_FUNNEL_V1_ENABLED
+    });
+    if (!data) return res.status(403).json({ error: 'No linked locations. Contact support for help.' });
+    res.json(data);
+  } catch {
+    res.status(503).json({ error: 'We could not load your locations. Please try again.' });
+  }
+});
+
 // List provider locations for logged-in user
 app.get('/api/provider/locations', requireProviderAuth, async (req, res) => {
   const user = await prisma.providerUser.findUnique({
@@ -7399,6 +7419,7 @@ app.get('/api/provider/locations', requireProviderAuth, async (req, res) => {
     id: l.provider.id,
     name: l.provider.name,
     address: l.provider.address,
+    city: l.provider.city, state: l.provider.state,
     email: l.provider.email,
     checkoutBlock: checkoutBlock(l.provider, isInternalProvider)
   }));

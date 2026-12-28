@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>All locations | Best Hospice and Home Health</title>
+  <link rel="stylesheet" href="/styles/site-theme.css?v=1">
+  <link rel="stylesheet" href="/styles/provider-access.css">
+  <script defer src="provider-overview.js"></script>
+</head>
+<body>
+  <header><a href="/"><img src="BestHospiceandHomeHealthNew.png" alt="Best Hospice and Home Health"></a>
+    <button id="logout" class="link">Sign out</button></header>
+  <main>
+    <div class="kicker">Executive overview</div>
+    <div class="row"><h1>All locations</h1><a href="provider-dashboard-home.html#add-location">Manage locations</a></div>
+    <p id="status" role="status">Loading your locations…</p>
+    <button class="link" id="retry" hidden>Try again</button>
+    <div id="overview" hidden>
+      <div id="summary"></div>
+      <section class="paper briefing" id="brief" hidden></section>
+      <section id="offices">
+        <h2 id="office-title">Your locations</h2>
+        <p class="hint" id="cohort"></p>
+        <div id="locations"></div>
+      </section>
+      <section id="quality">
+        <h2>CMS comparisons</h2>
+        <p class="hint" id="method"></p>
+        <div id="scores"></div>
+      </section>
+    </div>
+  </main>
+  <footer><span>Missing a location? <a href="mailto:providers@besthospice.com?subject=Location%20access">Contact support</a></span>
+    <a href="provider-demo.html">Dashboard walkthrough</a></footer>
+</body>
+</html>
