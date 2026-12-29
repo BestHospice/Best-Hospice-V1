@@ -18,13 +18,24 @@
   <link rel="stylesheet" href="/styles-modern.css" />
   <link rel="stylesheet" href="/styles/main.css" />
 
-  <script src="/abel-chat.js" defer></script>
-  <script src="/cookie-consent.js" defer></script>
-  <script src="/analytics-tracker.js?v=2" defer></script>
+  <script src="/abel-chat.js?v=2" defer></script>
+  <script src="/cookie-consent.js?v=2" defer></script>
+  <script src="/analytics-tracker.js?v=3" defer></script>
   <script src="/attribution.js" defer></script>
-  <script src="/marketing-consent-loader.js?v=2" defer></script>
+  <script src="/marketing-consent-loader.js?v=3" defer></script>
 <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "Article", "headline": "Who Pays for Hospice in Arizona? Medicare and AHCCCS", "description": "Find out who pays for hospice at home or in a facility in Arizona, what Medicare and AHCCCS may cover and which costs to ask about before you enroll.", "url": "https://www.besthospice.com/guides/how-to-pay-for-hospice-care-arizona", "dateModified": "2026-12-21", "publisher": {"@type": "Organization", "name": "Best Hospice and Home Health", "url": "https://www.besthospice.com"}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does Medicare pay for all hospice costs?", "acceptedAnswer": {"@type": "Answer", "text": "Medicare covers the hospice benefit for eligible patients, but room and board generally is not covered. You may pay up to $5 per outpatient prescription for pain and symptom management and 5% of the Medicare-approved amount for inpatient respite care. Ask about services outside the hospice plan of care."}}, {"@type": "Question", "name": "What happens if I have Medicare Advantage?", "acceptedAnswer": {"@type": "Answer", "text": "Original Medicare pays for your Medicare hospice benefit even if you remain enrolled in a Medicare Advantage plan. Ask your hospice and plan how unrelated care and any supplemental benefits will be covered."}}, {"@type": "Question", "name": "Does AHCCCS or ALTCS cover hospice?", "acceptedAnswer": {"@type": "Answer", "text": "AHCCCS covers hospice for eligible members under its hospice policies. ALTCS is its long-term care program. Coverage depends on eligibility, enrollment and coordination with any Medicare benefit. Ask the plan and hospice to explain covered services and any separate facility costs."}}, {"@type": "Question", "name": "What if I do not have insurance?", "acceptedAnswer": {"@type": "Answer", "text": "Ask the hospice about financial assistance and a written estimate. A social worker can help you explore benefit eligibility. Assistance and availability vary by provider."}}]}]</script>
 <link rel="stylesheet" href="/styles/site-theme.css?v=1">
+<style>
+  .cost-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px 20px; margin-top:16px }
+  .cost-actions a { display:inline-flex; align-items:center; justify-content:center; min-height:48px; font-size:16px; color:#235e50; font-weight:600; text-underline-offset:4px }
+  .cost-actions a:first-child { color:#fff; background:#235e50; border-radius:14px; padding:10px 18px; text-decoration:none }
+  .cost-actions a:first-child:hover { background:#183f38 }
+  @media(max-width:600px) {
+    .cost-actions { flex-direction:column; align-items:stretch; gap:2px }
+    body .hero .hero-body { padding-top:14px }
+    body .hero .hero-text h1 { font-size:clamp(28px,7vw,34px); line-height:1.15 }
+  }
+</style>
 </head>
 <body>
   <div class="page-shell">
@@ -41,14 +52,19 @@
       <div class="hero-body" style="grid-template-columns:1fr;">
         <div class="hero-text">
           <h1>Who Pays for Hospice in Arizona? Medicare and AHCCCS</h1>
-          <p class="tagline">Find out who pays for hospice at home or in a facility in Arizona, what Medicare and AHCCCS may cover and which costs to ask about before you enroll.</p>
+          <p class="tagline">Use this guide to compare costs. If you need care soon, you can also ask a local hospice what’s covered and when visits could start.</p>
+          <div class="cost-actions">
+            <a href="/search.html#search-form">Request a free callback</a>
+            <a href="tel:+12057391592" data-care-call>Call Best Hospice at (205) 739-1592</a>
+          </div>
+          <div data-care-cookies></div>
         </div>
       </div>
     </header>
 
     <main><section id="answer" class="card" style="padding:22px; margin-top:16px;"><h2>Does insurance cover hospice care?</h2>
         <p>Medicare Part A covers hospice for eligible patients in Arizona. AHCCCS, VA benefits or private insurance may also help, depending on your eligibility and coverage. Start by identifying your payer and asking the hospice for a written explanation of covered care and any costs you would pay.</p>
-        <p><a href="/search.html#search-form">Request a call about hospice care</a> or <a href="tel:+12057391592" data-care-call>call Best Hospice at (205) 739-1592</a>.</p>
+        <div data-care-tools></div>
         <p><small>Updated December 21, 2026. Your care team and insurer can confirm your individual costs.</small></p>
         </section>
       <section id="contents" class="card" style="padding:22px; margin-top:16px;"><h2>In this guide</h2>
