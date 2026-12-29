@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Enter a ZIP code to compare hospices using Medicare caregiver surveys. See recommendation scores, star ratings and questions to ask. Free for families.">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://www.besthospice.com/compare-hospices.html">
+<title>Compare Hospices by ZIP Code | Best Hospice and Home Health</title>
+<link rel="stylesheet" href="/styles/family-comparison.css">
+<script src="/family-comparison.js" defer></script>
+</head>
+<body>
+<header><a href="/" class="brand"><svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 17s-6-3.8-6-7.3a3.5 3.5 0 0 1 6-2.4 3.5 3.5 0 0 1 6 2.4C22 13.2 16 17 16 17Z"/><path d="M5 18v5l6 4h10l6-4v-5M5 20l6 3h10l6-3M12 23l-2-4M20 23l2-4"/></svg><span>Best Hospice<small>and home health</small></span></a><a href="/search.html">Find care →</a></header>
+<main>
+<section class="hero">
+  <div class="label">For families &nbsp; · &nbsp; Medicare data</div>
+  <h1>Compare hospices <em>near you.</em></h1>
+  <p>How did other families feel about their care? See which hospices Medicare lists for your ZIP code and compare caregiver survey results.</p>
+  <svg class="land" viewBox="0 0 420 224" fill="none" aria-hidden="true">
+    <circle cx="258" cy="82" r="57" fill="#efdaa8"/>
+    <path d="M11 150 76 99 109 112 156 66 179 78 195 72 262 119 318 88 404 156V179H11Z" fill="#dce5d4"/>
+    <path d="M12 154Q83 110 138 119T239 132Q300 93 354 126L407 160V180H12Z" fill="#b3c9b3"/>
+    <path d="M12 172Q82 125 164 144T309 143L404 134V181Q312 210 224 188T12 172" fill="#7c9f87"/>
+    <path d="M27 180Q112 155 183 170T387 181M41 193Q126 168 183 185T341 197" stroke="#496f5e" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M300 148v-35l28-23 29 23v35z" fill="#fcfaef"/><path d="m293 117 35-30 36 30" stroke="#325e50" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+    <path fill="#d69569" d="M323 125h11v23h-11z"/><path d="M308 117h7v9h-7zm34 0h7v9h-7z" fill="#91b4a2"/>
+    <g fill="#3e6b57"><path d="M77 70 54 125H65L45 161H109L88 125H99Z"/><path d="M114 100 99 134H107L91 159H137L121 134H129Z"/><path d="M380 74 362 118H371L354 154H408L390 118H398Z"/></g>
+    <path d="M77 145v25m37-26v18m266-23v23" stroke="#325e50" stroke-width="5" stroke-linecap="round"/>
+    <path d="M108 48q10-3 17 7 5-10 18-10m11-17q7-2 13 4 4-7 12-7" stroke="#6e8d78" stroke-width="2.6" stroke-linecap="round"/>
+  </svg>
+</section>
+<form class="lookup" id="lookup" method="post" action="/api/public/hospice-comparison" hidden>
+  <label for="zip">Where is care needed?<span>Free to compare. No one will be contacted.</span></label>
+  <input type="text" id="zip" required inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}" maxlength="5" placeholder="ZIP code" aria-label="Five-digit care ZIP code" aria-describedby="notice">
+  <button class="cta" type="submit">Compare &nbsp; →</button>
+</form>
+<noscript><p>Enable JavaScript to compare by ZIP code, or visit <a href="https://www.medicare.gov/care-compare/">Medicare Care Compare</a>.</p></noscript>
+<p id="notice" role="status"></p>
+<section class="panel" id="comparison" aria-labelledby="resultsTitle" hidden>
+  <h2 id="resultsTitle" tabindex="-1"></h2>
+  <p id="explain"></p>
+  <div id="pick" class="pair" hidden>
+    <label><span class="label">Hospice A</span><select id="left"></select></label>
+    <label><span class="label">Hospice B</span><select id="right"></select></label>
+  </div>
+  <div id="results" class="pair" aria-live="polite" aria-atomic="true"></div>
+  <template id="card"><article class="score">
+    <h3></h3><small class="office"></small>
+    <div class="metric"><strong></strong><small>Would definitely recommend</small></div>
+    <div class="metric"><strong></strong><small>Caregiver survey rating</small></div>
+  </article></template>
+  <p id="missing" class="hint" hidden>A missing score doesn’t tell you whether the care was good or bad. Ask how the team would support your family.</p>
+  <p id="periods" class="periods"></p>
+  <details id="directory">
+    <summary id="listTitle">Browse all hospices</summary>
+    <label for="filter">Find a hospice by name or office city</label>
+    <input type="search" id="filter" autocomplete="off" placeholder="Search this list">
+    <span id="visibleCount" role="status"></span>
+    <table><caption>Office addresses can be outside the ZIP served. Choose A or B to change the pair above.</caption>
+      <thead><tr><th scope="col">Hospice</th><th scope="col">Survey stars</th><th scope="col">Would recommend</th></tr></thead>
+      <tbody id="offices"></tbody>
+    </table>
+  </details>
+</section>
+<section id="intro" class="how">
+  <h2>What to look for</h2>
+  <div class="steps">
+    <article><span class="label">01 &nbsp; Coverage</span><h3>Who serves your area?</h3><p>Use the ZIP where the person needs care. An office in another town may still serve the neighborhood. Confirm the address and availability directly.</p></article>
+    <article><span class="label">02 &nbsp; Caregiver experience</span><h3>Would families recommend it?</h3><p>Compare the percentage of caregivers who said they would definitely recommend the hospice, alongside its overall survey star rating.</p></article>
+    <article><span class="label">03 &nbsp; Your priorities</span><h3>What would help at home?</h3><p>Ask each team who answers overnight calls, how visits are scheduled and what support your family can expect between visits.</p></article>
+  </div>
+</section>
+<div class="actions">
+  <p>Ready to request a call? We’ll check for participating providers separately. Comparing a hospice here doesn’t select it for a care request.</p>
+  <a id="care" class="cta" href="/search.html#search-form">Find care near you &nbsp; →</a>
+</div>
+<section class="tip" id="tip" hidden><h2>One question to ask both teams</h2><p>“If we need help late on a Friday night, who answers the call and how soon could someone visit?”</p></section>
+<section class="about">
+  <details id="notes"><summary>How to read the scores</summary>
+    <p>The percentage is Medicare’s adjusted result for caregivers who said they would definitely recommend the hospice. Stars summarize several aspects of the caregiver experience, including communication and support. The reporting periods can differ.</p>
+    <p>These are historical results, not a guarantee of care today. Small differences may not be meaningful. An unavailable score can reflect too few surveys. Locations sharing a Medicare certification share results.</p>
+    <p>We use the Centers for Medicare &amp; Medicaid Services (CMS) <a href="https://data.cms.gov/provider-data/dataset/95rg-2usp">service ZIP file</a> and <a href="https://data.cms.gov/provider-data/dataset/gxki-hrr8">caregiver survey data</a>. For more information, see the <a href="https://www.cms.gov/medicare/quality/hospice/cahpsr-hospice-survey">hospice survey guide</a>.</p>
+  </details>
+  <details><summary>Can I request care from either hospice?</summary>
+    <p>This directory includes Medicare records for hospices that may not participate in Best Hospice. Compare them for free, then contact your preferred team directly through <a href="https://www.medicare.gov/care-compare/">Medicare Care Compare</a> or use our separate care request form to check for participating providers. You decide whether to submit that form.</p>
+    <p>Best Hospice and Home Health is independent of Medicare and CMS. Payments do not influence the order of this list.</p>
+  </details>
+</section>
+</main>
+<footer><a href="/">Best Hospice and Home Health</a><a href="/privacy.html">Privacy</a><a href="/provider-tools.html">Provider tools →</a></footer>
+</body>
+</html>

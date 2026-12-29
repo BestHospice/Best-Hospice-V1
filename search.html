@@ -2,8 +2,8 @@
 <html lang="en">
 <head><meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Find Hospice, Palliative &amp; Home Care Near You — Free &amp; Commission-Free | BestHospice.com</title>
-    <meta name="description" content="Search partner hospice, palliative, and home care providers near you by ZIP code. Compare local options instantly — 100% free for families, no referral fees." />
+  <title>Request Hospice, Palliative or Home Care Contact | Best Hospice</title>
+    <meta name="description" content="Request a call from participating hospice, palliative or home care providers near you. Free for families. Coverage varies by ZIP code." />
   <link rel="canonical" href="https://www.besthospice.com/search.html" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,7 +22,7 @@
       "@context": "https://schema.org",
       "@type": "WebPage",
       "name": "Find Hospice, Palliative & Home Care Providers Near You",
-      "description": "Search hospice and home care providers by ZIP code. View nearby listings, map results, and contact providers instantly. Free for families.",
+      "description": "Request a call from participating care providers by ZIP code. Free for families.",
       "url": "https://www.besthospice.com/search.html",
       "isPartOf": { "@type": "WebSite", "url": "https://www.besthospice.com" },
       "breadcrumb": {
@@ -56,7 +56,7 @@
           "name": "How do I find hospice care near me?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Enter your ZIP code on BestHospice.com to instantly view partner hospice and home care providers in your area. Results are free and require no account."
+            "text": "Enter the ZIP code where care is needed, when you need help and a callback number. With your permission, we notify matching providers. Each team confirms whether it can help."
           }
         },
         {
@@ -64,7 +64,7 @@
           "name": "Is it free to search for hospice providers?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes, the search is completely free for families. Providers pay to be listed so families always search at no cost."
+            "text": "Yes. Families can explore care options and request contact for free, without an account. Providers can subscribe to dashboard tools and a directory listing."
           }
         },
         {
@@ -170,7 +170,7 @@ body.search-page .care-trust { text-align:center; font-size:12px; margin:0; }
         <div style="display:grid; gap:12px;">
           <div>
             <p style="margin:0 0 4px; font-weight:600;">How do I find hospice care near me?</p>
-            <p style="margin:0; line-height:1.6;">Enter your ZIP code above to instantly view partner hospice providers in your area — free, with no account required. Results show providers within 60 miles of your ZIP code.</p>
+            <p style="margin:0; line-height:1.6;">Enter the ZIP code where care is needed, when you need help and a callback number. With your permission, we notify matching providers. Each team confirms whether it can help.</p>
           </div>
           <div>
             <p style="margin:0 0 4px; font-weight:600;">What is hospice home care?</p>
@@ -182,7 +182,7 @@ body.search-page .care-trust { text-align:center; font-size:12px; margin:0; }
           </div>
           <div>
             <p style="margin:0 0 4px; font-weight:600;">Is it free to search for providers?</p>
-            <p style="margin:0; line-height:1.6;">Yes — completely free for families. Providers pay to be listed, so families always search at no cost and with no referral fees.</p>
+            <p style="margin:0; line-height:1.6;">Yes. Families can explore care options and request contact for free, without an account. Providers can subscribe to dashboard tools and a directory listing.</p>
           </div>
           <div>
             <p style="margin:0 0 4px; font-weight:600;">Does Medicare cover hospice and palliative care?</p>
@@ -208,9 +208,13 @@ body.search-page .care-trust { text-align:center; font-size:12px; margin:0; }
   <script>
     (() => {
       // ZIP handoff only: never submit, grant consent, or select providers here.
-      const incomingZip = new URLSearchParams(window.location.search).get('zip') || '';
+      const incomingZip = new URLSearchParams(window.location.search).get('zip') ||
+        /^#care-zip=([0-9]{5})$/.exec(window.location.hash || '')?.[1] || '';
       const zipInput = document.getElementById('zip');
       if (zipInput && /^[0-9]{5}$/.test(incomingZip)) zipInput.value = incomingZip;
+      if (/^#care-zip=[0-9]{5}$/.test(window.location.hash || '')) {
+        window.history.replaceState(null, '', '#search-form');
+      }
     })();
   </script>
 </body>

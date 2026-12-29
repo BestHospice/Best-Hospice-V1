@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Compare hospice care in $city, $state | Best Hospice preview</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+:root{--ink:#173f37;--green:#235c4e;--line:#d9e2d6;--muted:#506a62;--light:#eff4eb}
+body{background:#f7f8f2;color:var(--ink);font:16px/1.55 'DM Sans','Helvetica Neue',Arial,sans-serif;margin:0}
+header,main,footer{width:min(100% - 44px,1000px);margin:auto}
+header,.brand,.actions,footer{display:flex;align-items:center;justify-content:space-between;gap:16px}
+header{padding:23px 0;border-bottom:1px solid var(--line)}
+.brand{gap:9px;font:23px Georgia,serif;text-decoration:none}
+.brand svg{width:39px;height:39px;color:var(--green)}
+.brand small,.label{display:block;letter-spacing:2px;font:600 10px/1.5 Arial,sans-serif;text-transform:uppercase}
+.brand small{font-size:9px;margin-top:4px;letter-spacing:2.3px}
+.tag{background:#e6eee1;border-radius:40px;padding:7px 14px;letter-spacing:1.4px}
+a{color:var(--green);text-underline-offset:4px}
+a:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #a66520;outline-offset:4px}
+.hero{position:relative;padding:42px 0 32px;isolation:isolate}
+h1,h2,h3,p{margin:0}
+h1,h2,h3,strong{font-weight:400;font-family:Georgia,serif}
+h1{font-size:clamp(42px,5.2vw,66px);line-height:1.04;letter-spacing:-.045em;margin:14px 0 17px}
+em{color:#567961;display:block}
+p{color:var(--muted)}
+.hero p{max-width:58%}
+.land{width:38%;position:absolute;right:0;bottom:35px;z-index:-1}
+.panel{border-radius:26px;background:white;box-shadow:0 12px 40px #193d2c09;border:1px solid var(--line);padding:30px 34px}
+h2{font-size:30px;letter-spacing:-.7px;line-height:1.2}
+.panel>p{margin:6px 0 22px;font-size:14px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+label{display:block;color:var(--green)}
+select{font:inherit;color:var(--ink);border:1px solid #b8caba;border-radius:13px;width:100%;height:48px;padding:0 28px 0 12px;background:white;cursor:pointer;text-overflow:ellipsis;margin:7px 0 0}
+.score{margin-top:14px;border-radius:16px;background:#f2f5ee;text-align:center;padding:18px 12px}
+h3{display:flex;align-items:center;justify-content:center;font-size:23px;line-height:1.18;letter-spacing:-.5px;text-wrap:balance;overflow-wrap:anywhere}
+.score small,th small{display:block;color:var(--muted);font:400 13px/1.5 Arial,sans-serif;margin:5px 0 0}
+.metric{border-top:1px solid #d7e1d5;padding-top:14px;margin:14px 6px 0}
+strong{display:block;font-size:34px;line-height:1.2;font-variant-numeric:tabular-nums}
+.stars{font:20px/1 Arial;color:#966315;display:inline-block;letter-spacing:2px;margin-right:8px}
+.startext{font:500 16px Arial;white-space:nowrap}
+.unavailable{font:500 16px/1.4 Arial;color:#566a62}
+details{border-top:1px solid var(--line);margin-top:19px}
+details+details{margin-top:0}
+summary{font-weight:500;cursor:pointer;padding:16px 0;list-style:none;color:var(--green)}
+summary::after{content:'+';float:right;font:22px/1 Georgia}
+details[open]>summary::after{content:'−'}
+summary::-webkit-details-marker{display:none}
+details p{font-size:14px;margin-bottom:12px;max-width:78ch}
+details:last-of-type:not([open]){margin-bottom:-13px}
+table{border-collapse:collapse;font-size:14px;width:100%;text-align:left;table-layout:fixed;margin-bottom:12px}
+th,td{border-top:1px solid var(--line);padding:10px 5px;overflow-wrap:anywhere}
+th{font-weight:500;width:46%}
+th+th,th+th+th{width:27%}
+caption{text-align:left;color:var(--muted);margin-bottom:12px}
+.actions{padding:26px 0}
+.actions p{max-width:545px;font-size:14px}
+.cta{background:var(--green);color:white;padding:14px 22px;border-radius:30px;text-decoration:none;white-space:nowrap;font-weight:500}
+.cta:hover{background:#143e34}
+.tip{padding:25px 30px;border-radius:20px;background:#e8eee1;margin-bottom:30px}
+.tip h2{font-size:26px;margin-bottom:8px}
+footer{border-top:1px solid var(--line);padding:20px 0 36px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+@media(max-width:740px){
+header,main,footer{width:calc(100% - 30px)}
+header{padding:16px 0}
+.brand{font-size:19px;gap:5px}
+.brand small{font-size:7px}
+.brand svg{width:32px}
+.tag{font-size:9px;padding:6px 10px}
+.hero{padding:28px 2px 22px}
+.hero p{max-width:none;font-size:15px}
+h1{font-size:clamp(34px,9vw,50px);line-height:1.08}
+em{position:relative}.land{width:30%;height:1.25em;bottom:0}
+.panel{padding:21px 13px;border-radius:20px}
+h2{font-size:25px}
+.panel>p{font-size:14px;margin:7px 0 16px}
+.pair{gap:8px}
+select{font-size:16px;padding:0 3px;height:44px}
+.score{padding:16px 6px;margin-top:9px;border-radius:12px}
+h3{font-size:19px}
+.score small{font-size:12px;line-height:1.35}
+.metric{margin:12px 0 0;padding-top:12px}
+.stars{display:block;margin:0 0 4px;font-size:17px}
+.startext,.unavailable{font-size:14px}
+strong{font-size:29px}
+summary{font-size:14px}
+.actions{flex-direction:column;align-items:stretch;padding:20px 3px}
+.cta{text-align:center}
+.tip{padding:19px}
+.tip p{font-size:15px}
+th,td{font-size:12px;padding:9px 2px}
+th{width:43%}th+th,th+th+th{width:28.5%}
+}
+@media(min-width:741px) and (max-width:1050px){.land{width:32%}}
+@media(max-width:365px){.land{display:none}.tag{letter-spacing:.6px}.label{letter-spacing:1px}}
+</style>
+</head>
+<body>
+<header><a href="https://www.besthospice.com/" class="brand">$mark<span>Best Hospice<small>and home health</small></span></a><span class="label tag">Preview</span></header>
+<main>
+<section class="hero">
+<div class="label">$city &nbsp; / &nbsp; $state</div>
+<h1>Compare hospice care<em>in $city.
+<svg class="land" aria-hidden="true" viewBox="0 0 380 200" fill="none">
+<circle cx="224" cy="79" r="53" fill="#f0d8ad"/>
+<path d="M2 144 49 118 83 114 110 95 132 100 160 74 183 82 213 102 246 103 274 84 318 111 370 132V172H2Z" fill="#dae4d3"/>
+<path d="M4 147 81 129 111 132 159 114 203 126 245 113 293 125 337 113 378 128V171H4Z" fill="#afc4ab"/>
+<path d="M2 165Q65 132 152 150T333 140L378 132V165Q270 205 160 176T2 165" fill="#75967e"/>
+<g stroke="#386854" stroke-linecap="round"><path d="M305 160V51M305 112Q282 111 282 92V80M305 94Q328 94 328 75V67" stroke-width="12"/><path d="M84 160V109M84 141Q70 141 70 130V123M84 135Q97 135 97 125V118" stroke-width="7"/></g>
+<path d="M14 170Q69 143 156 163T370 166" stroke="#456e56" stroke-width="3"/>
+</svg>
+</em></h1>
+<p>How did other families feel about their care? Compare Medicare survey results for hospices with offices in $city.</p>
+</section>
+<section class="panel" aria-labelledby="choose">
+<h2 id="choose">Explore two hospices</h2>
+<p>Choose from $count local offices. We start with the first two alphabetically that have both scores.</p>
+<div id="pick" class="pair" hidden>
+<label><span class="label">Hospice A</span><select id="left">$options</select></label>
+<label><span class="label">Hospice B</span><select id="right">$options</select></label>
+</div>
+<div id="results" class="pair" aria-live="polite" aria-atomic="true"></div>
+<template id="card"><article class="score">
+<h3></h3><small></small>
+<div class="metric"><strong></strong><small>Would definitely recommend</small></div>
+<div class="metric"><strong></strong><small>Caregiver survey rating</small></div>
+</article></template>
+<details open id="notes"><summary>What do the scores mean?</summary>
+<p>The percentage is Medicare’s adjusted survey result for caregivers who said they would definitely recommend the hospice. Stars summarize several parts of the caregiver experience, including communication and support. The two scores can tell different stories.</p>
+<p>“Unavailable” means Medicare did not publish a score here. A missing score is not a low score. Some offices share a Medicare certification and its results.</p>
+<p>From the $release CMS hospice files. Recommendation scores cover $rec. Stars cover $stars. <a href="https://www.cms.gov/medicare/quality/hospice/cahpsr-hospice-survey">Read about the Medicare survey</a>.</p>
+</details>
+<details open id="directory"><summary>See all $count offices in $city</summary>
+<table><caption>In alphabetical order. These historical results do not confirm current availability.</caption>
+<thead><tr><th scope="col">Hospice</th><th scope="col">Survey stars</th><th scope="col">Would recommend</th></tr></thead>
+<tbody>$rows</tbody></table></details>
+</section>
+<div class="actions">
+<p>These are public Medicare records. When you request care, we check your ZIP code for participating providers. The two offices you compare here may be different from the providers who receive your request.</p>
+<a class="cta" href="https://www.besthospice.com/hospice-care/$slug#search-form">Find care near you &nbsp; →</a>
+</div>
+<section class="tip"><h2>Before you call</h2><p>$intro</p></section>
+</main>
+<footer><span>Best Hospice and Home Health · Free for families</span><a href="https://www.besthospice.com/provider-tools.html">Explore provider tools →</a></footer>
+<script>
+const get = id => document.getElementById(id);
+const choices = [get('left'), get('right')];
+const records = Array.from(document.querySelectorAll('tbody tr'));
+const metrics = ['h3','.metric:nth-of-type(1)','.metric:nth-of-type(2)'];
+function align() {
+  for (const selector of metrics) {
+    const cells = [...get('results').querySelectorAll(selector)];
+    cells.forEach(el => el.style.minHeight = '');
+    const height = Math.max(...cells.map(el => el.offsetHeight));
+    cells.forEach(el => el.style.minHeight = height+'px');
+  }
+}
+function compare() {
+  const cards = choices.map((choice, i) => {
+    for (const option of choice.options) option.disabled = option.value === choices[1-i].value;
+    const [heading,stars,percent] = records[Number(choice.value)].cells;
+    const card = get('card').content.firstElementChild.cloneNode(true);
+    card.querySelector('h3').textContent = heading.firstChild.textContent;
+    card.querySelector('small').textContent = heading.lastChild.textContent;
+    const [value,rating] = card.querySelectorAll('strong');
+    value.textContent = percent.textContent;
+    if (value.textContent === 'Unavailable') value.className = 'unavailable';
+    const n = Number(stars.textContent.split('/')[0]);
+    if (Number.isInteger(n)) {
+      const icon = document.createElement('span');
+      icon.className = 'stars';
+      icon.setAttribute('aria-hidden','true');
+      icon.textContent = '★'.repeat(n)+'☆'.repeat(5-n);
+      const text = document.createElement('span');
+      text.className = 'startext';
+      text.textContent = n+' of 5';
+      rating.append(icon,text);
+    } else {
+      rating.className = 'unavailable';
+      rating.textContent = 'Unavailable';
+    }
+    return card;
+  });
+  get('results').replaceChildren(...cards);
+  align();
+}
+get('left').value = '$first';
+get('right').value = '$second';
+choices.forEach(choice => choice.addEventListener('change', compare));
+get('pick').hidden = false;
+compare();
+get('notes').open = get('directory').open = false;
+window.addEventListener('resize',align);
+</script>
+</body></html>

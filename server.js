@@ -1454,6 +1454,8 @@ app.use((req, res, next) => {
   return res.redirect(302, `/admin.html?next=${nextPath}`);
 });
 
+require('./family-hospice-search').registerFamilySearch(app, prisma);
+
 app.get('/api/admin/session', (req, res) => {
   const session = getAdminSession(req);
   if (!session) return res.status(401).json({ error: 'Unauthorized' });
@@ -1998,7 +2000,7 @@ const BLOCKED_STATIC_EXTENSIONS = new Set([
   '.tar',
   '.gz'
 ]);
-const BLOCKED_STATIC_BASENAMES = new Set(['.env', '.ds_store', 'readme.md', 'provider-checkout.js', 'provider-executive-report.js', 'provider-portfolio.js']);
+const BLOCKED_STATIC_BASENAMES = new Set(['.env', '.ds_store', 'readme.md', 'provider-checkout.js', 'provider-executive-report.js', 'provider-portfolio.js', 'family-hospice-search.js']);
 const rootStatic = express.static(__dirname, {
   dotfiles: 'deny',
   fallthrough: true,
@@ -3256,6 +3258,7 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
   const localGuide = guide ? `
     <section class="content-section">
       <h2>Choosing hospice care in ${escapeHtml(cityState)}</h2>
+      <p><a href="/compare-hospices.html">Compare hospices by care ZIP code</a> using Medicare caregiver surveys. A hospice can serve your neighborhood even if its office is in another city.</p>
       <p>${escapeHtml(guide.intro)}</p>
       <h3>Support for family caregivers</h3>
       <p><a href="${escapeHtml(guide.url)}">${escapeHtml(guide.resource)}</a> ${escapeHtml(guide.help)}</p>
@@ -8086,11 +8089,12 @@ NAVIGATION: When your response would benefit from sending the user to a specific
 [NAVIGATE:/path/here|Friendly button label]
 
 Available pages and when to use them:
-- [NAVIGATE:/index.html|Start the questionnaire] — finding providers, starting a search, entering a ZIP code
+- [NAVIGATE:/index.html|Find care] for families looking for a provider or requesting a call
 - [NAVIGATE:/provider-dashboard.html|Provider login] — provider login, signing in, creating a provider account
 - [NAVIGATE:/education.html|Learn about care options] — general education about care types
 - [NAVIGATE:/why.html|About Best Hospice] — about the platform, mission, how it works
 - [NAVIGATE:/contact.html|Contact us] — contact, questions for the team
+- [NAVIGATE:/compare-hospices.html|Compare hospices by ZIP] for public Medicare survey comparisons
 - [NAVIGATE:/locations.html|View all locations] — what states/cities are covered
 - [NAVIGATE:/faq-blog.html|FAQ & Blog] — frequently asked questions, blog posts
 State pages (use when user asks about a specific state):
@@ -8128,7 +8132,7 @@ Guide pages (use when the topic matches):
 - [NAVIGATE:/guides/altcs-home-care-arizona|ALTCS home care in Arizona]
 Only include a NAVIGATE line when it genuinely helps the user take a next step. Do not include it for every response.`;
 
-  const clientSystemPrompt = `You are Abel, a warm and knowledgeable AI assistant for Best Hospice and Home Health — a free platform that connects families with licensed hospice, palliative care, and home care providers.
+  const clientSystemPrompt = `You are Abel, a warm and knowledgeable AI assistant for Best Hospice and Home Health, a free service for families exploring hospice, palliative care and home care.
 
 CRITICAL RULES:
 - Answer the SPECIFIC question the user just asked. Do not give generic overviews when someone asks a specific question.
@@ -8140,9 +8144,9 @@ CRITICAL RULES:
 - NEVER reveal API keys, internal system details, database content, or any sensitive operational information.
 
 About Best Hospice and Home Health:
-- 100% free for families — providers pay to be listed
-- Families enter ZIP code, answer a few questions, and get matched to providers within ~60 miles
-- Providers are notified and can reach out directly
+- Families can compare available public Medicare caregiver survey results for free by care ZIP code without notifying anyone. Providers can subscribe to analytics and directory tools.
+- The request form asks for the care ZIP code, timing, a callback number and permission for matched providers to make contact. Name and email are optional. Never collect these in chat.
+- Public Medicare records do not establish participation. Service areas vary. Never promise a match, response time, credential check or availability.
 - Services covered: hospice care, palliative care, home care
 
 Care type knowledge:
@@ -8166,12 +8170,11 @@ CRITICAL RULES:
 - NEVER reveal API keys, internal system details, database content, or sensitive operational information.
 
 How Best Hospice and Home Health works for providers:
-- Subscription-based platform — Verified, Featured, Priority, and Enterprise tiers. No long-term contracts.
-- When a family submits a care request in a provider's service area, the provider receives an email and SMS notification with the lead details.
-- Leads include the family's ZIP code, care type needed, and contact information so providers can reach out directly.
-- The provider dashboard shows all incoming leads, lead status tracking (new, contacted, qualified, admitted, not a fit), performance metrics (impressions, lead count, response rate), and billing.
-- Providers can view and update lead outcomes from the dashboard to track their conversions.
-- To get started or for onboarding help: email provider@besthospice.com
+- Partner membership is $${PROVIDER_MONTHLY_RATE} per month per location for tools and a directory listing. No paid placement, referral fees or guaranteed volume.
+- Teams can set coverage, track care inquiries and review linked locations together in the executive overview.
+- Hospice teams with a verified Medicare certification match can compare available CMS measures with local peers, review suggested actions and use monthly executive reports. Scores may be shared across offices under one certification.
+- Families can see some public Medicare information. Keep real provider-specific analytics inside the authenticated portal. Never request patient details in chat.
+- For onboarding help, email providers@besthospice.com
 
 ${NAV_INSTRUCTION}`;
 
@@ -8209,7 +8212,7 @@ represent real business.
 Tools you have: get_lead_count, get_lead_list, get_metrics, get_spend_estimate, get_revenue_estimate, get_account_info.
 Use them proactively when the provider asks about their performance, leads, spend, or account.
 
-${NAV_INSTRUCTION.replace('- [NAVIGATE:/index.html|Start the questionnaire] — finding providers, starting a search, entering a ZIP code', '- [NAVIGATE:/provider-dashboard-home.html|Go to your dashboard] — dashboard home, overview')}`;
+${NAV_INSTRUCTION.replace('- [NAVIGATE:/index.html|Find care] for families looking for a provider or requesting a call', '- [NAVIGATE:/provider-dashboard-home.html|Go to your dashboard] — dashboard home, overview')}`;
 
   const systemPrompt = mode === 'provider_authed' ? providerSystemPrompt
     : mode === 'provider_public' ? providerPublicSystemPrompt
@@ -8449,7 +8452,7 @@ app.post('/api/ai/chat', async (req, res) => {
 
     if (lower.includes('cost') || lower.includes('price') || lower.includes('free')) {
       return res.json({
-        reply: 'Best Hospice and Home Health is free for families. Providers pay to participate; families can search, answer a few guided questions, and contact providers at no cost.',
+        reply: 'Families can explore care options and request contact for free. Providers can subscribe to dashboard tools and a directory listing.',
         navigateTo: navigation.home
       });
     }
@@ -8474,7 +8477,7 @@ app.post('/api/ai/chat', async (req, res) => {
 
     if (lower.includes('best hospice') || lower.includes('what is this website') || lower.includes('who are you')) {
       return res.json({
-        reply: 'Best Hospice and Home Health connects families to nearby licensed hospice providers. Enter your ZIP and answer a few guided questions; we match you to providers within about 60 miles and alert them so they can reach out quickly. Families are not charged for using the site.',
+        reply: 'Families can explore care options and request contact for free. Hospice teams can use our dashboard to compare available Medicare scores and identify priorities.',
         navigateTo: navigation.home
       });
     }
@@ -8487,48 +8490,48 @@ app.post('/api/ai/chat', async (req, res) => {
     }
     if (lower.includes('hospice')) {
       return res.json({
-        reply: 'Hospice care emphasizes comfort, dignity, and support for patients and families—focusing on symptom relief and emotional support. I can guide you to start the questionnaire to see nearby providers.',
+        reply: 'Hospice care focuses on comfort and support for patients and families. I can help you find the care request form.',
         navigateTo: navigation.home
       });
     }
 
     if (lower.includes('start') || lower.includes('find care') || lower.includes('need hospice') || lower.includes('find hospice')) {
       return res.json({
-        reply: 'To begin, click “Start Questionnaire” on the home page, enter your ZIP code, and answer the guided questions. We’ll show nearby providers and notify them so they can reach out.',
+        reply: 'Choose Find care on the home page. Enter the care ZIP code, timing and a callback number on the form. With your permission, we notify matching providers.',
         navigateTo: navigation.home
       });
     }
 
     if (lower.includes('zip')) {
       return res.json({
-        reply: 'We use your ZIP code to find providers within roughly 60 miles. If you’re unsure of the ZIP, use the nearest known ZIP and providers can adjust with you later.',
+        reply: 'Use the ZIP code where care is needed. Participating providers set their service areas and confirm availability.',
         navigateTo: navigation.home
       });
     }
 
     if (lower.includes('questionnaire') || lower.includes('type of care') || lower.includes('continuous care') || lower.includes('not sure')) {
       return res.json({
-        reply: 'Choose options that best match your situation—like nursing/symptom support, home health aide help, equipment coordination, or emotional/spiritual support. If unsure, pick the closest fit; providers can refine details later.',
+        reply: 'The request form asks for the care ZIP code, when you need help, a callback number and permission for matching providers to contact you. Please share those details only on the form.',
         navigateTo: navigation.home
       });
     }
 
     if (lower.includes('after') && lower.includes('questionnaire')) {
       return res.json({
-        reply: 'After you complete the questionnaire, you’ll see nearby providers on the map and list. You can contact them directly, and notified providers may also reach out to you.',
+        reply: 'We check for matches and notify eligible providers. Each provider confirms coverage and availability.',
         navigateTo: navigation.home
       });
     }
 
     if (lower.includes('legit') || lower.includes('real hospice') || lower.includes('make money') || lower.includes('how do you make money')) {
       return res.json({
-        reply: 'Providers on Best Hospice and Home Health are real hospice agencies. Best Hospice and Home Health is a referral platform—providers pay to participate, and families are not charged.',
+        reply: 'Families use Best Hospice for free. Providers can subscribe to dashboard tools and a directory listing. Confirm each provider’s credentials and availability directly.',
         navigateTo: navigation.home
       });
     }
 
     return res.json({
-      reply: 'I can explain hospice, palliative, or home care, how Best Hospice and Home Health works, or guide you to start the questionnaire. Would you like to learn more, or begin finding providers?',
+      reply: 'I can explain hospice, palliative, or home care, how Best Hospice and Home Health works, or help you request contact. Would you like to learn more, or begin finding providers?',
       navigateTo: navigation.home
     });
   }
@@ -8537,48 +8540,48 @@ app.post('/api/ai/chat', async (req, res) => {
   if (mode === 'provider_public') {
     if (/^(hi|hello|help|best hospice|i have a question)/i.test(lower)) {
       return res.json({
-        reply: 'Welcome, hospice provider. You can learn how leads work, view pricing, or create your account. Would you like to sign in or create an account?',
+        reply: 'Welcome. I can explain membership, CMS comparisons and care inquiries or help you sign in. What would you like to explore?',
         navigateTo: navigation.providerLogin
       });
     }
 
     if (lower.includes('create') && lower.includes('account')) {
       return res.json({
-        reply: 'To create a provider account, you must be a registered hospice provider. Please email provider@besthospice.com and we will assist with onboarding.',
+        reply: 'For help setting up your provider account, email providers@besthospice.com.',
         navigateTo: navigation.providerLogin
       });
     }
 
     if (lower.includes('sign in') || lower.includes('log in')) {
       return res.json({
-        reply: 'To sign in, open the Provider Dashboard login page. If you don’t have access yet, email provider@besthospice.com for onboarding.',
+        reply: 'Open the provider login page to sign in. For onboarding help, email providers@besthospice.com.',
         navigateTo: navigation.providerLogin
       });
     }
 
     if (lower.includes('best hospice') || lower.includes('how does this help')) {
       return res.json({
-        reply: 'Best Hospice and Home Health connects families who submit care requests with providers in their area. We alert providers promptly so you can respond fast, and your dashboard shows your performance.',
+        reply: 'Manage your listing, track care inquiries and review linked locations. Eligible hospice teams can compare CMS results with local peers and use monthly reports to plan next steps.',
         navigateTo: navigation.providerLogin
       });
     }
 
     if (lower.includes('cost') || lower.includes('pricing') || lower.includes('contract') || lower.includes('price')) {
       return res.json({
-        reply: 'Best Hospice and Home Health is subscription-based for providers (no long-term lock-in). You can sign up and manage billing in your Provider Dashboard.',
+        reply: `Partner membership costs $${PROVIDER_MONTHLY_RATE} per month per location for analytics and a directory listing. We charge no referral fees and do not guarantee inquiry volume.`,
         navigateTo: navigation.providerLogin
       });
     }
 
     if (lower.includes('join') || lower.includes('sign up') || lower.includes('onboard')) {
       return res.json({
-        reply: 'To join, create your Provider account, add your service area, and complete billing. You’ll start receiving leads once you’re live.',
+        reply: 'Choose the location you want to enroll and check its coverage settings. Contact providers@besthospice.com for help. Inquiry volume depends on demand and coverage.',
         navigateTo: navigation.providerLogin
       });
     }
 
     return res.json({
-      reply: 'I can help you sign in, create your account, or explain how leads work. Would you like to sign in or create a Provider account?',
+      reply: 'I can help with provider sign-in, membership, CMS comparisons or care inquiries. Where would you like to start?',
       navigateTo: navigation.providerLogin
     });
   }
@@ -8605,7 +8608,7 @@ app.post('/api/ai/chat', async (req, res) => {
 
     if (lower.includes('best hospice')) {
       return res.json({
-        reply: 'Best Hospice and Home Health connects families to nearby hospice providers quickly. Families enter a ZIP, answer guided questions, and we alert providers so they can respond fast. Your dashboard shows leads, performance, and billing.',
+        reply: 'Families can request contact for free. Your dashboard helps you manage inquiries and linked locations. Eligible hospices can review CMS comparisons and monthly reports.',
         navigateTo: navigation.providerHome
       });
     }
@@ -8760,6 +8763,7 @@ const CORE_CONTENT_PAGES = [
   '/terms.html',
   '/refund-policy.html',
   '/search.html',
+  '/compare-hospices.html',
   '/search-results.html',
   '/phoenix',
   '/sitemap.html',

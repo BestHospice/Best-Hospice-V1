@@ -1,0 +1,30 @@
+name: Public website accuracy
+on:
+  push:
+    branches: [main]
+    paths:
+      - '*.html'
+      - 'server.js'
+      - 'provider-*.js'
+      - 'care-contact.js'
+      - 'family-*.js'
+      - 'homepage-preview.js'
+      - 'scripts/test-family-comparison.js'
+      - 'scripts/test-public-offering.js'
+      - 'scripts/test-provider-billing-copy.js'
+      - '.github/workflows/public-offering.yml'
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: node scripts/test-public-offering.js
+      - run: node scripts/test-provider-billing-copy.js
+      - run: node --test scripts/test-family-comparison.js

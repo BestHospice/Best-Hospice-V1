@@ -2,21 +2,23 @@
 (() => {
   const cards = [...document.querySelectorAll('.destination')];
   const tabs = [...document.querySelectorAll('[data-go]')];
-  const names = ['Find care', 'Provider insights', 'The demo', 'Who we are', 'FAQs'];
+  const names = tabs.map(tab => tab.textContent.trim());
   let current = 0;
   function select(index) {
     current = (index + cards.length) % cards.length;
     const narrow = window.innerWidth <= 700;
     cards.forEach((card, i) => {
       let distance = (i - current + cards.length) % cards.length;
-      if (distance > 2) distance -= cards.length;
+      if (distance > cards.length / 2) distance -= cards.length;
       const active = distance === 0;
       card.classList.toggle('active', active);
       card.style.setProperty('--x', `${distance * (narrow ? 235 : 285)}px`);
       card.style.setProperty('--y', `${Math.abs(distance) * 23}px`);
       card.style.setProperty('--scale', String(1 - Math.abs(distance) * .13));
       card.style.setProperty('--z', String(5 - Math.abs(distance)));
-      card.style.setProperty('--opacity', active ? '1' : '.85');
+      card.style.setProperty('--opacity', active ? '1' : Math.abs(distance) > 2 ? '0' : '.85');
+      card.inert = Math.abs(distance) > 2;
+      card.querySelector('button').tabIndex = active ? 0 : -1;
       card.querySelector('button').setAttribute('aria-pressed', String(active));
       const link = card.querySelector('a');
       link.tabIndex = active ? 0 : -1;
@@ -24,7 +26,7 @@
     });
     tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === current)));
     const position = document.getElementById('position');
-    position.replaceChildren(document.createTextNode(`0${current + 1} / 05 `));
+    position.replaceChildren(document.createTextNode(`${String(current + 1).padStart(2,'0')} / ${String(cards.length).padStart(2,'0')} `));
     const label = document.createElement('span'); label.textContent = names[current]; position.append(label);
   }
   document.documentElement.classList.add('enhanced');
