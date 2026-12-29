@@ -24,6 +24,18 @@ assert.equal(contactState('Not provided',null,'85001'),'needs_verification');
 const requests = [{id:'r',zip:'96813',contactEmail:'me@me.com',createdAt:old}];
 assert.equal(buildAttentionQueue({requests,now})[0].contactState,'known_test');
 assert.equal(buildAttentionQueue({requests,now})[0].ageDays,9);
+const {requestAgeAt}=require('../admin-attention');
+const ageAt=requestAgeAt(Date.parse('2026-12-29T20:00:00Z'));
+for(const [day,expected] of [[0,'immediate'],[3,'immediate'],[4,'confirm'],[7,'confirm'],[8,'historical'],[60,'historical']]) {
+  const createdAt=new Date(Date.parse('2026-12-29T05:00:00Z')-day*86400000);
+  assert.deepEqual(ageAt(createdAt),{ageDays:day,ageBand:expected});
+}
+assert.equal(ageAt('2026-12-26T04:59:59Z').ageBand,'confirm');
+assert.equal(ageAt('2026-12-22T04:59:59Z').ageBand,'historical');
+assert.equal(ageAt('invalid').ageBand,'unknown');
+assert.equal(requestAgeAt(Date.parse('2026-03-10T04:01:00Z'))('2026-03-06T05:01:00Z').ageDays,4);
+assert.equal(requestAgeAt(Date.parse('2026-11-04T04:59:00Z'))('2026-10-31T04:00:00Z').ageDays,3);
+assert.equal(queue(lead())[0].ageBand,undefined);
 const fs = require('fs');
 const page=fs.readFileSync('admin-main.html','utf8');
 for (const match of page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)) if(match[1].trim()) new Function(match[1]);

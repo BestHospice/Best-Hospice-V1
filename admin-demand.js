@@ -2,7 +2,7 @@
 
 // This report only reads existing records. Contact keys exist in memory for this
 // calculation and never appear in the API result, query string or logs.
-const { contactState } = require('./admin-attention');
+const { contactState, requestAgeAt } = require('./admin-attention');
 const { matchesCareScope, careContactError } = require('./care-contact');
 const { isProviderEligibleForConsumerLead, CONSUMER_LEAD_ELIGIBLE_WHERE } = require('./consumer-lead-eligibility');
 const DAY = 86400000;
@@ -80,6 +80,7 @@ function estimate(zip, providers, lookup) {
 
 function buildDemand({requests, leads, providers, days, now, lookup = require('zipcodes').lookup}) {
   const since = now - days*DAY;
+  const ageAt = requestAgeAt(now);
   const totals = {submissions:0,tests:0,invalid:0,repeats:0,flagged:0,later:0,review:0,gap:0};
   const byZip = new Map();
   for (const r of requests) {
@@ -118,8 +119,10 @@ function buildDemand({requests, leads, providers, days, now, lookup = require('z
       // visible separately. Never infer that anyone received care.
       const status = after(data.sent) ? 'later' : area.counts?.[last.type]===0 ? 'gap' : 'review';
       totals[status]++;
-      const id = status+'/'+last.type;
-      if (!segments.has(id)) segments.set(id,{status,type:last.type,total:0,recent:0,urgent:0,paid:0,organic:0,other:0,latest:0});
+      // Classify each distinct contact, never the whole ZIP by its newest request.
+      const {ageBand} = ageAt(last.at);
+      const id = status+'/'+last.type+'/'+ageBand;
+      if (!segments.has(id)) segments.set(id,{status,ageBand,type:last.type,total:0,recent:0,urgent:0,paid:0,organic:0,other:0,latest:0});
       const s = segments.get(id);
       s.total++;
       s[last.source]++;

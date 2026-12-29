@@ -243,7 +243,7 @@
   </style>
   <script src="/admin-auth.js" defer></script>
 <link rel="stylesheet" href="/styles/site-theme.css?v=1">
-<link rel="stylesheet" href="/styles/admin-demand.css?v=1">
+<link rel="stylesheet" href="/styles/admin-demand.css?v=2">
 <link rel="stylesheet" href="/styles/admin-workspace.css?v=1">
 </head>
 <body>
@@ -291,10 +291,10 @@
           </div>
           <section class="ov-queue" aria-labelledby="ov-queue-heading">
             <div class="ov-top"><h3 id="ov-queue-heading">Needs attention</h3><button type="button" data-queue="all">View all →</button></div>
-            <p>All dates · Known tests excluded</p>
+            <p>Open reviews · Known tests excluded</p>
             <button type="button" data-queue="notification"><span>Notification problems</span><b>…</b></button>
             <button type="button" data-queue="routing"><span>Routing reviews</span><b>…</b></button>
-            <button type="button" data-queue="unmatched"><span>Unmatched requests</span><b>…</b></button>
+            <button type="button" data-queue="unmatched"><span>Unmatched requests · 0–7 days</span><b>…</b></button>
             <button type="button" data-queue="followup"><span>Follow-ups due</span><b>…</b></button>
             <small id="ov-queue-time" role="status">Checking the queue…</small>
           </section>
@@ -313,10 +313,15 @@
 
       <div class="card">
         <h2>Needs attention</h2>
-        <p class="note">All-time review queue, independent of the Overview date filter. Reviewing an item does not send a message or change a referral.</p>
+        <p class="note">Unmatched requests move to Historical demand after 7 days. Other tasks keep their own timelines. Opening a record does not send a message.</p>
         <div class="task-tools">
           <label for="attention-filter">Show</label>
-          <select id="attention-filter"><option value="all">All attention items</option><option value="notification">Notification problems</option><option value="unmatched">Unmatched requests</option><option value="followup">Follow-up due</option><option value="routing">Routing review</option></select>
+          <select id="attention-filter"><option value="all">All current tasks</option><option value="notification">Notification problems</option><optgroup label="Unmatched requests">
+            <option value="unmatched">Unmatched · 0–7 days</option>
+            <option value="immediate">Immediate outreach · 0–3 days</option>
+            <option value="confirm">Confirm need · 4–7 days</option>
+            <option value="historical">Historical demand · 8+ days</option>
+          </optgroup><option value="followup">Follow-up due</option><option value="routing">Routing review</option></select>
           <label><input type="checkbox" id="attention-tests"> Include known test requests</label>
           <button class="button" id="attention-refresh" type="button">Refresh queue</button>
         </div>
@@ -329,16 +334,19 @@
         <div class="ud-header">
           <div><p class="ud-kicker">Provider outreach</p>
             <h3>Where families need more options</h3>
-            <p>Start with the ZIP codes where the most people recently requested care without a match.</p>
+            <p>Review recent requests first. Use older requests to decide where to recruit providers.</p>
           </div>
           <button class="ud-btn" data-refresh type="button">Refresh</button>
         </div>
-        <div class="ud-controls">
-          <label>Look back<select data-days><option value="30">30 days</option><option value="90" selected>90 days</option><option value="180">180 days</option><option value="365">365 days</option></select></label>
-          <label>Care requested<select data-service><option value="all">All care types</option><option value="hospice">Hospice</option><option value="palliative">Palliative care</option><option value="home">Home care</option><option value="unspecified">Unspecified</option></select></label>
-          <label>State<select data-state><option value="">All states</option></select></label>
-          <label>Find an area<input type="search" data-query placeholder="City or ZIP" autocomplete="off"></label>
-        </div>
+        <details class="ud-filters">
+          <summary>Filters <span data-filter-label>90 days · All care types</span></summary>
+          <div class="ud-controls">
+            <label>Look back<select data-days><option value="30">30 days</option><option value="90" selected>90 days</option><option value="180">180 days</option><option value="365">365 days</option></select></label>
+            <label>Care requested<select data-service><option value="all">All care types</option><option value="hospice">Hospice</option><option value="palliative">Palliative care</option><option value="home">Home care</option><option value="unspecified">Unspecified</option></select></label>
+            <label>State<select data-state><option value="">All states</option></select></label>
+            <label>Find an area<input type="search" data-query placeholder="City or ZIP" autocomplete="off"></label>
+          </div>
+        </details>
         <p data-status role="status"></p>
         <section data-content hidden>
           <div class="ud-tabs" role="group" aria-label="Demand categories">
@@ -347,19 +355,25 @@
             <button type="button" data-tab="later" aria-pressed="false">Later matches <span></span></button>
           </div>
           <p data-explainer></p>
-          <div class="ud-stats" data-stats></div>
+          <div class="ud-ages" role="group" aria-label="Filter distinct contacts by age of latest request">
+            <button type="button" data-age="all" aria-pressed="true"><span>All ages</span><strong></strong><small>Distinct contacts</small></button>
+            <button type="button" data-age="immediate" class="age-immediate" aria-pressed="false"><span>0–3 days</span><strong></strong><small>Immediate outreach</small></button>
+            <button type="button" data-age="confirm" class="age-confirm" aria-pressed="false"><span>4–7 days</span><strong></strong><small>Confirm need</small></button>
+            <button type="button" data-age="historical" class="age-historical" aria-pressed="false"><span>8+ days</span><strong></strong><small>Historical demand</small></button>
+          </div>
+          <p data-stats role="status"></p>
           <div class="ud-feature" data-feature></div>
           <div class="ud-caption"><h4 data-title>Outreach priorities</h4><span data-count></span></div>
           <div data-list></div>
           <button type="button" class="ud-btn" data-more hidden>Show more ZIPs</button>
           <details class="ud-notes">
             <summary>How the ranking works and what we excluded</summary>
-            <p>ZIP codes are ranked by distinct contacts in the last 30 days, then the selected period, then the most recent request. Repeat phone numbers or emails within each ZIP count once, using the newest request. A shared contact may represent multiple people. One contact in two ZIPs counts in each.</p>
+            <p>Age is based on Eastern calendar dates. ZIPs are ranked by distinct contacts at 0–3 days, then 4–7 days, then by demand in 30 days, demand in the selected period and latest request date. Repeat phone numbers or emails within each ZIP count once, using the newest request. A shared contact may represent multiple people. One contact in two ZIPs counts in each.</p>
             <p>We use saved unmatched requests only. A search, ZIP check or ad click never counts. “Unspecified” includes older records and people who chose all care types. Urgent counts include only requests marked urgent within the last seven days. Confirm the current need separately.</p>
             <p>Coverage uses the current provider list, notification preferences, service type, explicit ZIP lists and approximate ZIP centers. Check live coverage before recruiting. A participating location may have changed since the request. A notification does not confirm contact or admission.</p>
             <p data-removed></p>
           </details>
-          <p class="ud-foot">For individual follow-up, open <button data-attention class="ud-link" type="button">Needs attention</button>. This report contains no family names, phone numbers or emails.</p>
+          <p class="ud-foot">Review <button data-attention class="ud-link" type="button">unmatched requests by age</button> in Needs attention. The queue lists individual submissions across all ZIPs and care types.</p>
         </section>
       </div>
 
@@ -944,7 +958,7 @@
 
       <div class="card">
         <h2>New Territory Outreach</h2>
-        <p class="note">These requests had no participating provider match at the time of submission. Check current needs before following up.</p>
+        <p class="note">These requests had no provider match when submitted. Use requests 8 days or older only for provider recruitment.</p>
         <div class="stat-row terr-stats" id="terr-stat-row" style="display:none;">
           <div class="stat-box"><div class="val" id="terr-stat-total">&mdash;</div><div class="lbl">Total Requests</div></div>
           <div class="stat-box"><div class="val" id="terr-stat-zips">&mdash;</div><div class="lbl">Unique ZIPs</div></div>
@@ -1094,7 +1108,7 @@
     </div>
   </div>
 
-  <script src="/admin-demand-view.js?v=1"></script>
+  <script src="/admin-demand-view.js?v=2"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     const loginCard = document.getElementById('login-card');
@@ -2061,10 +2075,18 @@
         const el=document.createElement('span');el.textContent=value;axis.append(el);
       }
     }
+    const requestAges = {immediate:'Immediate outreach · 0–3 days',confirm:'Confirm need · 4–7 days',historical:'Historical demand · 8+ days'};
+    function ageBadge(band) {
+      const badge=document.createElement('span');
+      badge.className='request-age age-'+band;
+      badge.textContent=requestAges[band]||'Check date';
+      return badge;
+    }
+    const isCurrentItem = item => item.kind!=='unmatched'||item.ageBand!=='historical';
     let summaryVersion=0;
     function renderQueueSummary(data) {
       const counts=data.counts||{notification:0,routing:0,unmatched:0,followup:0};
-      if(!data.counts)for(const row of data.items)if(row.contactState!=='known_test')counts[row.kind]++;
+      if(!data.counts)for(const row of data.items)if(row.contactState!=='known_test' && isCurrentItem(row))counts[row.kind]++;
       document.querySelectorAll('.ov-queue button[data-queue] b').forEach(el=>{
         const n=counts[el.parentElement.dataset.queue];
         el.textContent=fmtNum(n);el.classList.toggle('has-items',n>0);
@@ -3109,7 +3131,8 @@
           const row=tbody.insertRow();
           row.id='territory-'+r.id;
           const cell=value=>{const td=row.insertCell();td.textContent=value||'Not provided';return td;};
-          cell(fmtDateTime(r.createdAt));
+          const dateCell=cell(fmtDateTime(r.createdAt));
+          dateCell.append(document.createElement('br'),ageBadge(r.ageBand));
           cell(r.zip);
           cell(CHANNEL_LABELS[r.firstChannel] || 'No source recorded');
           const email=cell(r.contactEmail);
@@ -3168,9 +3191,10 @@
           const data = await res.json();
           allRequests = data.requests || [];
           loadingEl.style.display = 'none';
-          if (allRequests.length) { refreshStats(); statRow.style.display = 'flex'; }
+          refreshStats(); statRow.style.display = allRequests.length?'flex':'none';
           renderTable(allRequests);
         } catch (err) {
+          loadingEl.style.display = 'block';
           loadingEl.textContent = 'Could not load data. ' + (err.message || '');
         }
       };
@@ -3601,15 +3625,32 @@
         if (!data) return;
         root.replaceChildren();
         const hidden = data.items.filter(i => i.contactState === 'known_test').length;
-        const rows = data.items.filter(i => (tests.checked || i.contactState !== 'known_test') && (filter.value === 'all' || i.kind === filter.value));
-        status.textContent = rows.length + ' items shown. ' + hidden + ' known test items excluded by default. Checked ' + new Date(data.checkedAt).toLocaleString() + (data.limited ? '. Limited to the newest 1,000 records per source.' : '.');
+        const visible = data.items.filter(i=>tests.checked || i.contactState!=='known_test');
+        const history = visible.filter(i=>!isCurrentItem(i)).length;
+        const rows = visible.filter(i=>{
+          if (Object.hasOwn(requestAges,filter.value)) return i.kind==='unmatched' && i.ageBand===filter.value;
+          return isCurrentItem(i) && (filter.value==='all'||filter.value===i.kind);
+        });
+        status.textContent = rows.length + (rows.length===1?' item':' items') + ' shown. ' + (hidden&&!tests.checked?hidden+' known test items excluded. ':'') + 'Checked ' + new Date(data.checkedAt).toLocaleString() + (data.limited ? '. Limited to the newest 1,000 records per source.' : '.');
+        if (filter.value==='historical') status.textContent+=' For provider recruitment only.';
+        if (history && ['all','unmatched'].includes(filter.value)) {
+          const link=text('button','View historical demand ('+history+')',status);
+          link.type='button';
+          link.className='history-link';
+          link.addEventListener('click',()=>{filter.value='historical';render();filter.focus();});
+        }
         if (!rows.length) text('p', 'No items match this view.', root);
         for (const item of rows) {
           const card = document.createElement('article'); card.className = 'lead-detail'; card.style.marginBottom = '12px';
+          if (item.kind==='unmatched') card.append(ageBadge(item.ageBand));
           text('h3', labels[item.kind] + ' · ZIP ' + item.zip, card);
-          text('p', 'Received ' + new Date(item.createdAt).toLocaleDateString() + ' · ' + item.ageDays + ' days old' + (item.provider ? ' · ' + item.provider : ''), card);
+          text('p', 'Received ' + new Date(item.createdAt).toLocaleDateString('en-US',{timeZone:'America/New_York'}) + ' · ' + (item.ageDays==null?'Check date':item.ageDays===1?'1 day old':item.ageDays+' days old') + (item.provider ? ' · ' + item.provider : ''), card);
           text('p', item.reason, card);
           text('p', 'Next step: ' + item.next, card);
+          if (item.ageBand==='historical') {
+            root.appendChild(card);
+            continue;
+          }
           if (item.contactState !== 'available') text('p', item.contactState === 'known_test' ? 'Known Hawaii test request. Do not use for provider outreach.' : 'Contact information needs verification before outreach.', card);
           const details = document.createElement('details');
           text('summary', 'Contact and record details', details);
@@ -3641,18 +3682,28 @@
         finally { clearTimeout(timer); refresh.disabled = false; }
       }
       filter.addEventListener('change', render); tests.addEventListener('change', render); refresh.addEventListener('click', load);
-      window.__adminPanelInit['Needs attention'] = load;
-      for(const b of document.querySelectorAll('[data-queue]')) b.addEventListener('click',()=>{
-        filter.value=b.dataset.queue;
+      let selectedQueue;
+      window.__adminPanelInit['Needs attention'] = ()=>{
+        filter.value=selectedQueue||'all';
+        selectedQueue=null;
         tests.checked=false;
+        return load();
+      };
+      function openQueue(selected) {
+        selectedQueue=selected;
         window.__adminOpenPanel('Needs attention');
-      });
+      }
+      window.__openUnmatched=openQueue;
+      for(const b of document.querySelectorAll('[data-queue]')) b.addEventListener('click',()=>openQueue(b.dataset.queue));
     })();
 
     // Register before navigation restores the last selected panel.
     window.__adminPanelInit['Unserved demand'] = () => {
       const panel = document.getElementById('demand-panel');
-      if (window.AdminDemand) window.AdminDemand.mount(panel);
+      if (window.AdminDemand) {
+        window.AdminDemand.mount(panel);
+        window.__adminPanelInit['Unserved demand']=()=>panel.querySelector('[data-refresh]').click();
+      }
       else panel.querySelector('[data-status]').textContent = 'Unable to load the report. Reload this page to try again.';
     };
 
@@ -3891,8 +3942,8 @@
         const label=labels[i];
         const panelInit=window.__adminPanelInit?.[label];
         // The queue changes after status edits or a new request during this session.
-        const refreshQueue = label==='Needs attention' || label==='Overview';
-        if(panelInit && (!initialised[label] || refreshQueue || targetRecord?.panel===label)){
+        const refreshOnOpen = label==='Needs attention' || label==='Overview' || label==='Unserved demand' || label==='Territory';
+        if(panelInit && (!initialised[label] || refreshOnOpen || targetRecord?.panel===label)){
           initialised[label]=true;
           try { panelInit(); } catch(err){ console.error('Panel init failed: '+label,err); }
         }

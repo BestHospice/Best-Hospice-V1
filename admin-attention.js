@@ -1,5 +1,28 @@
 'use strict';
 const DAY = 86400000;
+// Count Eastern calendar dates, including across midnight and daylight-saving changes.
+const eastern = new Intl.DateTimeFormat('en-US', {
+  timeZone:'America/New_York', year:'numeric', month:'numeric', day:'numeric'
+});
+function calendarDay(time) {
+  const parts = Object.fromEntries(eastern.formatToParts(time).map(p=>[p.type,p.value]));
+  return Date.UTC(+parts.year, +parts.month-1, +parts.day) / DAY;
+}
+function requestAgeAt(now) {
+  const today = calendarDay(now);
+  return createdAt => {
+    const time = +new Date(createdAt);
+    if (createdAt == null || !Number.isFinite(time) || time > now) return {ageDays:null,ageBand:'unknown'};
+    const ageDays = today - calendarDay(time);
+    return {ageDays,ageBand:ageDays<=3?'immediate':ageDays<=7?'confirm':'historical'};
+  };
+}
+const guidance = {
+  immediate:'Review prior contact and confirm the request is still open. Prioritize outreach if help is still needed.',
+  confirm:'Check earlier replies. Confirm the family still needs help before contacting providers.',
+  historical:'Use this ZIP for provider recruitment only. Do not contact the family based on this old request.',
+  unknown:'Check the request date before deciding whether to follow up.'
+};
 // Deliberately narrow: ZIP alone never identifies a test or an invalid request.
 function contactState(email, phone, zip) {
   const e = String(email || '').trim().toLowerCase();
@@ -10,10 +33,15 @@ function contactState(email, phone, zip) {
 function buildAttentionQueue({ requests = [], leads = [], jobs = [], now = Date.now() }) {
   const items = [];
   const add = (row) => items.push({ ...row, ageDays: Math.max(0, Math.floor((now - new Date(row.createdAt).getTime()) / DAY)) });
-  for (const r of requests) add({ id: `request:${r.id}`, recordId: r.id, kind: 'unmatched', zip: r.zip, createdAt: r.createdAt,
-    contactState: contactState(r.contactEmail, r.contactPhone, r.zip), email: r.contactEmail, phone: r.contactPhone,
-    reason: 'No provider match was recorded when this request was submitted.',
-    next: 'Confirm the person still needs help and the care type before researching nearby providers.', panel: 'Territory' });
+  const ageAt = requestAgeAt(now);
+  for (const r of requests) {
+    const age = ageAt(r.createdAt);
+    const state = contactState(r.contactEmail, r.contactPhone, r.zip);
+    items.push({ id: 'request:'+r.id, recordId:r.id, kind:'unmatched', zip:r.zip, createdAt:r.createdAt,
+      ...age, contactState:state, email:r.contactEmail, phone:r.contactPhone,
+      reason:'No provider match was recorded when this request was submitted.',
+      next:state==='known_test'?'Test request only. Skip outreach.':guidance[age.ageBand], panel:'Territory' });
+  }
   for (const l of leads) {
     if (['admitted', 'bad_lead'].includes(l.adminStatus)) continue;
     const base = { recordId: l.id, zip: l.zip, createdAt: l.createdAt, email: l.clientEmail, phone: l.clientPhone,
@@ -51,4 +79,4 @@ function buildAttentionQueue({ requests = [], leads = [], jobs = [], now = Date.
   const priority = { notification: 0, routing: 1, unmatched: 2, followup: 3 };
   return items.sort((a,b) => priority[a.kind]-priority[b.kind] || new Date(b.createdAt)-new Date(a.createdAt));
 }
-module.exports = { buildAttentionQueue, contactState };
+module.exports = { buildAttentionQueue, contactState, requestAgeAt };

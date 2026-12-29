@@ -18,9 +18,7 @@
 #demand-panel .ud-tabs button {border-radius:24px; font-size:13px; padding:7px 11px}
 #demand-panel .ud-tabs span {margin-left:5px; font-variant-numeric:tabular-nums}
 #demand-panel .ud-tabs button[aria-pressed=true] {background:#18584b; color:white; border-color:#18584b}
-#demand-panel .ud-stats {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:18px 0 12px}
-#demand-panel .ud-stat {display:flex; flex-direction:column; justify-content:space-between; font-size:13px; color:#48605b; background:#f3f6f2; border-radius:12px; padding:14px}
-#demand-panel .ud-stat strong {display:block; color:var(--ink); font:normal 32px Georgia,serif; margin-top:5px}
+#demand-panel .ud-ages {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:18px 0 12px}
 #demand-panel .ud-feature {padding:18px 20px; background:#153f38; color:white; border-radius:14px}
 #demand-panel .ud-feature small {color:#c5e5cb}
 #demand-panel .ud-feature strong {display:block; font:normal 24px/1.2 Georgia,serif; margin:5px 0}
@@ -53,7 +51,7 @@
 #demand-panel .ud-empty {padding:22px 0}
 @container (max-width:650px) {
   #demand-panel .ud-header {align-items:start}
-  #demand-panel .ud-controls, #demand-panel .ud-stats {grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px}
+  #demand-panel .ud-controls, #demand-panel .ud-ages {grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px}
   #demand-panel :is(input,select) {font-size:16px; padding:7px}
   #demand-panel .ud-row summary {grid-template-columns:26px minmax(0,1fr) auto; gap:8px; padding:13px 0}
   #demand-panel .ud-place {grid-column:2/4; padding-right:26px; grid-row:1}
@@ -61,7 +59,6 @@
   #demand-panel .ud-volume {grid-column:2}
   #demand-panel .ud-row summary .ud-recency strong, #demand-panel .ud-row summary .ud-volume strong {font-size:13px}
   #demand-panel .ud-recency {text-align:right}
-  #demand-panel .ud-stat {padding:11px}
   #demand-panel .ud-tabs button {font-size:12px; padding:6px 10px}
   #demand-panel .ud-feature {padding:15px}
 }
@@ -74,4 +71,48 @@
   #demand-panel .ud-recency {grid-column:2/-1; text-align:left; display:flex; gap:8px; align-items:baseline; flex-wrap:wrap}
   #demand-panel .ud-tabs {display:grid}
   #demand-panel .ud-tabs button {display:flex; justify-content:space-between; align-items:center; padding:8px 15px}
+}
+
+/* Keep the label and date range visible independently of color. */
+.age-immediate {--tone:#1c6945;--tint:#e4f4e8}
+.age-confirm {--tone:#88520a;--tint:#fff1d5}
+.age-historical {--tone:#506070;--tint:#eef1f4}
+#demand-panel .ud-ages button {
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;
+  gap:5px;min-width:0;padding:12px;text-align:left;border:1px solid transparent;
+  background:var(--tint,#e9f1ed);color:var(--tone,#153f38);border-radius:13px;
+}
+#demand-panel .ud-ages button:hover {border-color:currentColor}
+#demand-panel .ud-ages button[aria-pressed=true] {box-shadow:inset 0 0 0 2px currentColor}
+#demand-panel .ud-ages span {font-weight:650;font-size:13px}
+#demand-panel .ud-ages strong {font:normal 32px/1 Georgia,serif}
+#demand-panel .ud-ages small {font-size:13px;line-height:1.3}
+#demand-panel [data-stats] {margin:0 0 13px;font-size:13px}
+#demand-panel .ud-feature[data-priority=historical] {background:#344f54}
+#demand-panel .age-badges {display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+#dashboard .request-age, #demand-panel .ud-row summary .request-age {
+  display:inline-block;background:var(--tint,#eee);color:var(--tone,#345);
+  font:600 12px/1.35 system-ui,sans-serif;border-radius:8px;padding:4px 7px;white-space:normal
+}
+#attention-items .request-age {margin-bottom:10px}
+#dashboard #attention-status .history-link {
+  margin-left:6px;border:none;text-decoration:underline;text-underline-offset:3px;color:#18584b;
+  background:none;font:inherit;cursor:pointer;padding:5px 0
+}
+#dashboard #terr-table-wrap .request-age {margin-top:5px}
+@container(max-width:420px){
+  #demand-panel .ud-ages button {padding:10px;gap:4px}
+  #demand-panel .ud-ages small {font-size:12px}
+}
+#demand-panel .ud-filters {margin:15px 0 8px;border-block:1px solid var(--rule);padding:10px 0}
+#demand-panel .ud-filters summary {color:#18584b}
+#demand-panel [data-filter-label] {font-weight:400;color:var(--sub);font-size:13px;margin-left:5px;overflow-wrap:anywhere}
+#demand-panel .ud-controls {margin-top:12px}
+@container(max-width:420px){
+  #demand-panel .ud-header {display:flex;align-items:center}
+  #demand-panel .ud-header h3 {font-size:21px}
+  #demand-panel .ud-header p:not(.ud-kicker) {display:none}
+  #demand-panel .ud-header button {font-size:13px;padding:6px 10px}
+  #demand-panel .ud-tabs {margin-top:10px;gap:5px}
+  #demand-panel .ud-tabs button {padding:5px 12px;min-height:38px}
 }

@@ -53,6 +53,28 @@ assert.equal(rank(data.areas,{state:'NY'}).rows.length,0);
 assert.equal(rank(data.areas,{service:'hospice',query:'aTlanTa'}).rows.length,1);
 assert.equal(rank(data.areas,{tab:'review',query:'99999'}).rows[0].counts,null);
 assert.equal(buildDemand({requests:[],leads:[],providers:[],now,days:30}).areas.length,0);
+// One ZIP can contain all three age bands. Count a repeat only in its newest band.
+const mixed = buildDemand({requests:[
+  request('2025550220','30303',18),request('2025550220','30303',3),
+  request('2025550221','30303',4),request('2025550222','30303',7),
+  request('2025550223','30303',8),request('2025550224','30303',28),
+  request('2025550225','35205',5),request('2025550226','35205',6),request('2025550227','35205',4)
+],leads:[],providers:[],now,days:90});
+const all=rank(mixed.areas);
+assert.equal(all.rows[0].zip,'30303');
+assert.deepEqual(all.rows[0].byAge,{immediate:1,confirm:2,historical:2});
+assert.deepEqual(all.ageTotals,{immediate:1,confirm:5,historical:2});
+assert.equal(mixed.totals.repeats,1);
+const history=rank(mixed.areas,{age:'historical'});
+assert.equal(history.rows.length,1);
+assert.equal(history.rows[0].latest,+at(8));
+assert.equal(history.rows[0].urgent,0);
+assert.equal(history.rows[0].total,2);
+assert.equal(rank(mixed.areas,{age:'confirm'}).rows[0].zip,'35205');
+assert.equal(rank(mixed.areas,{age:'immediate',state:'AL'}).rows.length,0);
+assert.equal(rank(mixed.areas,{age:'confirm',query:'30303'}).rows[0].total,2);
+assert.equal(rank(data.areas,{tab:'later',age:'historical'}).rows.length,0);
+assert.equal(rank(data.areas,{tab:'review',age:'confirm',service:'home'}).rows[0].total,1);
 const html=fs.readFileSync('admin-main.html','utf8');
 assert.equal((html.match(/id="demand-panel"/g)||[]).length,1);
 assert.ok(html.includes("window.__adminPanelInit['Unserved demand']"));

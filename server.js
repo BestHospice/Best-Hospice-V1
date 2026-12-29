@@ -6017,7 +6017,10 @@ app.get('/api/admin/territory/leads', async (req, res) => {
     });
 
     res.set('Cache-Control', 'private, no-store');
-    if (req.query.view === 'list') return res.json({ requests });
+    if (req.query.view === 'list') {
+      const ageAt = require('./admin-attention').requestAgeAt(Date.now());
+      return res.json({requests:requests.map(r=>({...r,...ageAt(r.createdAt)}))});
+    }
 
     const uniqueZips = [...new Set(requests.map((r) => r.zip).filter(Boolean))];
     const zipCoords = {};
@@ -7042,7 +7045,10 @@ app.get('/api/admin/main/attention', async (req, res) => {
     const meta = { checkedAt: new Date().toISOString(), limited: requests.length === limit || leads.length === limit };
     if (req.query.summary === '1') {
       const counts = {notification:0, routing:0, unmatched:0, followup:0};
-      for (const item of items) if (item.contactState !== 'known_test') counts[item.kind]++;
+      for (const item of items) {
+        if (item.contactState === 'known_test' || item.ageBand === 'historical') continue;
+        counts[item.kind]++;
+      }
       return res.json({counts, ...meta});
     }
     res.json({items, ...meta});
