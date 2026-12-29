@@ -132,7 +132,7 @@
   }
 
   function render(data) {
-    const head = '<header><strong>Best Hospice <span>and Home Health</span></strong><span>' +
+    const head = '<header><img src="/BestHospiceandHomeHealthNew.png" alt="Best Hospice and Home Health" width="156" style="display:block;max-width:100%;height:auto"><span>' +
       (sample ? 'Fictional sample' : 'Provider report') + '</span></header>';
     report.innerHTML = '<section class="sheet">' + head + '<div class="kicker">Monthly executive report · ' +
       calendar(data.month) + '</div><h1>' + escape(data.location) + '</h1><p class="meta">' +
@@ -182,8 +182,14 @@
     // Static offline copy. No tokens, scripts, API requests or external assets.
     try {
       const css = Array.from(el('report-style').sheet.cssRules, r=>r.cssText).join('\n');
+      const offline = report.cloneNode(true);
+      offline.querySelectorAll('header img').forEach(img => {
+        const name = document.createElement('strong');
+        name.textContent = img.alt;
+        img.replaceWith(name);
+      });
       const html = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Monthly executive report</title><style>' +
-        css + '</style><body>' + report.outerHTML + '</body></html>';
+        css + '</style><body>' + offline.outerHTML + '</body></html>';
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
       a.download = 'best-hospice-' + (sample?'sample-':'') + month.value + '.html';

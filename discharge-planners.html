@@ -40,21 +40,14 @@
     /* NAV */
     nav {
       position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-      background: rgba(15, 39, 68, 0.97);
+      background: #f6f7f1;
       backdrop-filter: blur(8px);
       padding: 0 40px;
       height: 64px;
       display: flex; align-items: center; justify-content: space-between;
       border-bottom: 1px solid rgba(255,255,255,0.08);
     }
-    .nav-logo {
-      font-family: 'DM Serif Display', serif;
-      color: var(--white);
-      font-size: 1.1rem;
-      text-decoration: none;
-      letter-spacing: 0.01em;
-    }
-    .nav-logo span { color: var(--teal-light); }
+    .nav-logo { flex-shrink: 0; }
     .nav-cta {
       background: var(--teal);
       color: var(--white);
@@ -394,7 +387,8 @@
     footer a { color: rgba(255,255,255,0.6); text-decoration: none; }
 
     @media (max-width: 720px) {
-      nav { padding: 0 20px; }
+      nav { padding: 0 14px; gap: 10px; }
+      .nav-cta { padding: 8px 10px; font-size: 13px; }
       .hero { padding: 120px 20px 60px; }
       section { padding: 60px 20px; }
       .form-grid { grid-template-columns: 1fr; }
@@ -411,7 +405,7 @@
 <body>
 
   <nav>
-    <a href="/" class="nav-logo">Best Hospice <span>&</span> Home Health</a>
+    <a href="/" class="nav-logo"><img src="/BestHospiceandHomeHealthNew.png" alt="Best Hospice and Home Health" width="175" style="display:block;max-width:45vw;height:auto"></a>
     <a href="#submit-referral" class="nav-cta">Submit a Referral</a>
   </nav>
 

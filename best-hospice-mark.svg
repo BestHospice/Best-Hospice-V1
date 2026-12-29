@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 32 32">
+  <title>Best Hospice and Home Health</title>
+  <g fill="none" stroke="#235e50" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16 14.08C14.7 13.13 9.45 9.77 9.45 6.3a3.65 3.65 0 0 1 6.55-2.19 3.65 3.65 0 0 1 6.55 2.19C22.55 9.77 17.3 13.13 16 14.08Z"/>
+    <path id="hand" d="M9.7 29.45c0-1.9-.78-2.54-2.81-4.42C3.9 22.26 2.1 20.8 2.1 16.9V9.35c0-2.15 2.9-2.31 3.3-.26l.98 4.93M9.5 19.23l-2.98-2.98c-1.55-1.55.44-3.78 2.17-2.36l3.5 3.03c1.62 1.4 2.18 3.12 2.18 5.16v7.37"/>
+    <use xlink:href="#hand" transform="translate(32 0) scale(-1 1)"/>
+  </g>
+</svg>
