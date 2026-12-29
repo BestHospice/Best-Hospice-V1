@@ -6013,8 +6013,11 @@ app.get('/api/admin/territory/leads', async (req, res) => {
     await ensureWaitlistTable();
     const requests = await prisma.waitlistRequest.findMany({
       orderBy: { createdAt: 'desc' },
-      take: 500
+      take: req.query.view === 'list' ? 1000 : 500
     });
+
+    res.set('Cache-Control', 'private, no-store');
+    if (req.query.view === 'list') return res.json({ requests });
 
     const uniqueZips = [...new Set(requests.map((r) => r.zip).filter(Boolean))];
     const zipCoords = {};
@@ -7035,8 +7038,14 @@ app.get('/api/admin/main/attention', async (req, res) => {
     const jobs = await prisma.notificationJob.findMany({ where: { leadId: { in: leads.map(l => l.id) } },
       select: { leadId: true, providerId: true, status: true, updatedAt: true } });
     const { buildAttentionQueue } = require('./admin-attention');
-    res.json({ items: buildAttentionQueue({ requests, leads, jobs }), checkedAt: new Date().toISOString(),
-      limited: requests.length === limit || leads.length === limit });
+    const items = buildAttentionQueue({ requests, leads, jobs });
+    const meta = { checkedAt: new Date().toISOString(), limited: requests.length === limit || leads.length === limit };
+    if (req.query.summary === '1') {
+      const counts = {notification:0, routing:0, unmatched:0, followup:0};
+      for (const item of items) if (item.contactState !== 'known_test') counts[item.kind]++;
+      return res.json({counts, ...meta});
+    }
+    res.json({items, ...meta});
   } catch (err) {
     console.error('Admin attention queue failed', err.message);
     res.status(500).json({ error: 'Unable to load the attention queue. Try refreshing.' });

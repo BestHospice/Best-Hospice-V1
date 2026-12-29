@@ -2,7 +2,7 @@
 <html lang="en">
 <head><meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Main | Best Hospice and Home Health</title>
+  <title>Admin dashboard | Best Hospice and Home Health</title>
   <meta name="description" content="Internal Best Hospice and Home Health analytics dashboard for lead and performance monitoring." />
   <link rel="canonical" href="https://www.besthospice.com/admin-main.html" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -244,6 +244,7 @@
   <script src="/admin-auth.js" defer></script>
 <link rel="stylesheet" href="/styles/site-theme.css?v=1">
 <link rel="stylesheet" href="/styles/admin-demand.css?v=1">
+<link rel="stylesheet" href="/styles/admin-workspace.css?v=1">
 </head>
 <body>
   <div class="admin-shell">
@@ -255,27 +256,65 @@
     </div>
 
     <section id="dashboard" class="hidden">
-      <div class="card">
+      <div class="card admin-overview">
         <h2>Overview</h2>
-        <div class="input-row">
-          <div class="field">
-            <label for="from-date">From</label>
-            <input id="from-date" type="date" />
+        <div class="ov-toolbar">
+          <div class="ov-presets" role="group" aria-label="Reporting period">
+            <button type="button" data-days-back="7">7 days</button>
+            <button type="button" data-days-back="30" aria-pressed="true">30 days</button>
+            <button type="button" data-days-back="90">90 days</button>
+            <button type="button" id="custom-range" aria-expanded="false" aria-controls="custom-dates">Custom</button>
           </div>
-          <div class="field">
-            <label for="to-date">To</label>
-            <input id="to-date" type="date" />
-          </div>
-          <button class="button" id="refresh-btn">Refresh</button>
+          <button type="button" id="refresh-btn" class="ov-update">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 5v6h-6M4 19v-6h6M5 8a8 8 0 0 1 15 3M19 16a8 8 0 0 1-15-3"/></svg>Refresh
+          </button>
         </div>
-        <p id="range-label" class="note"></p>
-        <div class="stats-grid" id="stats-grid"></div>
+        <form id="custom-dates" hidden>
+          <label>From<input id="from-date" type="date" required></label>
+          <label>To<input id="to-date" type="date" required></label>
+          <button type="submit" class="button">Apply dates</button>
+        </form>
+        <p id="range-label" role="status"></p>
+        <div class="ov-grid">
+          <div class="ov-activity">
+            <div class="ov-chart">
+              <div class="ov-top"><span>Recorded leads</span><button type="button" data-open="Lead Trend">Daily counts →</button></div>
+              <strong id="ov-value">…</strong>
+              <div id="ov-plot"></div>
+              <div id="ov-axis"></div>
+            </div>
+            <div class="ov-metrics">
+              <button type="button" data-open="Website"><span>Website visitors</span><strong id="ov-visits">…</strong><small>Tracked visitors</small></button>
+              <button type="button" data-open="Weekly Funnel"><span>Notifications</span><strong id="ov-sends">…</strong><small>Sent to providers</small></button>
+              <button type="button" data-open="Providers"><span>Admissions</span><strong id="ov-admits">…</strong><small>Confirmed, all time</small></button>
+            </div>
+          </div>
+          <section class="ov-queue" aria-labelledby="ov-queue-heading">
+            <div class="ov-top"><h3 id="ov-queue-heading">Needs attention</h3><button type="button" data-queue="all">View all →</button></div>
+            <p>All dates · Known tests excluded</p>
+            <button type="button" data-queue="notification"><span>Notification problems</span><b>…</b></button>
+            <button type="button" data-queue="routing"><span>Routing reviews</span><b>…</b></button>
+            <button type="button" data-queue="unmatched"><span>Unmatched requests</span><b>…</b></button>
+            <button type="button" data-queue="followup"><span>Follow-ups due</span><b>…</b></button>
+            <small id="ov-queue-time" role="status">Checking the queue…</small>
+          </section>
+        </div>
+        <div class="ov-links">
+          <button type="button" data-open="Unserved demand"><span>Unserved demand</span><small>Find ZIPs for outreach</small></button>
+          <button type="button" data-open="All Leads"><span>All leads</span><small>Review and update status</small></button>
+          <button type="button" data-open="Attribution"><span>Traffic sources</span><small>Compare paid and organic</small></button>
+          <button type="button" data-open="All Providers"><span>Provider directory</span><small>Find a location</small></button>
+        </div>
+        <details class="ov-rest"><summary>More performance metrics</summary>
+          <p class="note">The selected dates apply unless a metric is labeled all time. Notification counts do not confirm contact or admission.</p>
+          <div class="stats-grid" id="stats-grid"></div>
+        </details>
       </div>
 
       <div class="card">
         <h2>Needs attention</h2>
         <p class="note">All-time review queue, independent of the Overview date filter. Reviewing an item does not send a message or change a referral.</p>
-        <div class="input-row">
+        <div class="task-tools">
           <label for="attention-filter">Show</label>
           <select id="attention-filter"><option value="all">All attention items</option><option value="notification">Notification problems</option><option value="unmatched">Unmatched requests</option><option value="followup">Follow-up due</option><option value="routing">Routing review</option></select>
           <label><input type="checkbox" id="attention-tests"> Include known test requests</label>
@@ -327,10 +366,9 @@
       <div class="split">
         <div class="card">
           <h2>Website Engagement</h2>
-          <div style="display:flex; justify-content:flex-end; margin-bottom:10px;">
-            <button class="danger-btn" id="clear-website-events-btn">Clear Website Analytics Data</button>
-          </div>
+
           <div class="stats-grid" id="web-stats-grid"></div>
+          <details class="maintenance"><summary>Manage analytics data</summary><button class="danger-btn" id="clear-website-events-btn">Clear website analytics data</button></details>
           <div class="need-times-wrap">
             <h3>Website Access by Time of Day (ET)</h3>
             <p class="chart-note">Page views by 30-minute time slots in Eastern Time for the selected date range.</p>
@@ -655,8 +693,8 @@
         <h2>All Leads</h2>
         <p class="note">All-time leads. Mark each lead as Admitted (select which provider), No Update, or Bad Lead.</p>
         <div style="display:flex; gap:10px; margin-bottom:10px; flex-wrap:wrap; align-items:center;">
-          <input id="all-leads-search" type="text" placeholder="Filter by name, ZIP, phone, or email…" style="flex:1; min-width:180px; padding:7px 10px; border:1px solid #d1d5db; border-radius:7px; font-size:13px; font-family:inherit;" />
-          <select id="all-leads-filter" style="padding:7px 10px; border:1px solid #d1d5db; border-radius:7px; font-size:13px; font-family:inherit; background:#fff;">
+          <input id="all-leads-search" aria-label="Search leads" type="text" placeholder="Filter by name, ZIP, phone, or email…" style="flex:1; min-width:180px; padding:7px 10px; border:1px solid #d1d5db; border-radius:7px; font-size:13px; font-family:inherit;" />
+          <select id="all-leads-filter" aria-label="Filter by status" style="padding:7px 10px; border:1px solid #d1d5db; border-radius:7px; font-size:13px; font-family:inherit; background:#fff;">
             <option value="">All statuses</option>
             <option value="admitted">Admitted</option>
             <option value="no_update">No Update</option>
@@ -906,13 +944,15 @@
 
       <div class="card">
         <h2>New Territory Outreach</h2>
-        <p class="note">Questionnaire submissions from ZIPs with no providers available &mdash; unserved or underserved areas. Use for provider recruitment.</p>
+        <p class="note">These requests had no participating provider match at the time of submission. Check current needs before following up.</p>
         <div class="stat-row terr-stats" id="terr-stat-row" style="display:none;">
           <div class="stat-box"><div class="val" id="terr-stat-total">&mdash;</div><div class="lbl">Total Requests</div></div>
           <div class="stat-box"><div class="val" id="terr-stat-zips">&mdash;</div><div class="lbl">Unique ZIPs</div></div>
         </div>
-        <div id="territory-map" class="admin-map"></div>
-        <p class="note" style="margin:14px 0 6px;">Each row is a person who submitted the questionnaire but had no providers to match with.</p>
+        <button class="button" id="territory-map-toggle" aria-controls="territory-map" aria-expanded="false" type="button">Show map</button>
+        <span id="map-note" role="status"></span>
+        <div id="territory-map" class="admin-map" hidden></div>
+        <p class="note" style="margin:14px 0 6px;">Each row is a submission. For distinct contacts and ZIP priorities, open Unserved demand.</p>
         <div id="terr-loading" class="note">Loading&hellip;</div>
         <div class="table-wrap" id="terr-table-wrap" style="display:none;">
           <table>
@@ -1844,8 +1884,9 @@
       ]), 3, 'No leads in selected range.');
     }
 
+    let overviewVersion = 0;
     let attributionLoad = 0;
-    async function loadAttribution(from, to) {
+    async function loadAttribution(from, to, token = overviewVersion) {
       const load = ++attributionLoad;
       const stats = document.getElementById('attr-stats');
       try {
@@ -1855,6 +1896,7 @@
         const res = await fetch(`/api/admin/main/attribution?${qs.toString()}`, { credentials: 'same-origin' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
+        if(token!==overviewVersion)return;
         if (load !== attributionLoad) return;
         const t = data.totals;
         const coverage = data.coverage || [];
@@ -1881,6 +1923,7 @@
           r.campaign, r.source, r.medium, fmtNum(r.leads)
         ]), 4, 'No campaign data yet.');
       } catch (err) {
+        if(token!==overviewVersion)return;
         if (load !== attributionLoad) return;
         stats.textContent = 'Could not load attribution. Refresh the Overview to try again.';
         for (const id of ['first','last','landing','campaign','coverage']) {
@@ -1889,7 +1932,7 @@
       }
     }
 
-    async function loadFunnelStats(from, to) {
+    async function loadFunnelStats(from, to, token) {
       try {
         const qs = new URLSearchParams();
         if (from) qs.set('from', from);
@@ -1899,14 +1942,18 @@
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
+        if(token!==overviewVersion)return;
         renderFunnel(data.weeks || []);
       } catch (err) {
+        if(token!==overviewVersion)return;
         console.error('Funnel stats load failed', err);
         renderFunnel([], 'Could not load funnel data.');
       }
     }
 
     async function loadAnalytics() {
+      const token=++overviewVersion;
+      rangeLabel.textContent='Updating analytics…';
       const from = fromInput.value;
       const to = toInput.value;
       const qs = new URLSearchParams();
@@ -1924,7 +1971,9 @@
         throw new Error(details || `Unable to load analytics (HTTP ${res.status}).`);
       }
       const data = await res.json();
-      rangeLabel.textContent = `Showing analytics from ${data.from} to ${data.to}`;
+      if(token!==overviewVersion)return;
+      rangeLabel.textContent = dateText(data.from)+' to '+dateText(data.to)+' · UTC';
+      renderSnapshot(data.totals||{},data.timeline||[],data.from,data.to);
       renderStats(data.totals || {}, data.timeline || [], (data.breakdowns && data.breakdowns.topZips) || []);
       renderTimeline(data.timeline || []);
       const careTypes = (data.breakdowns && data.breakdowns.careTypes) || {};
@@ -1968,17 +2017,101 @@
         selectedLeadId = '';
       }
       applyLeadSearch();
-      renderHeat(data.heatPoints || []);
-      await loadFunnelStats(from, to);
-      await loadAttribution(from, to);
+      if (window.L) renderHeat(data.heatPoints || []);
+      else byId('lead-map').textContent='Map unavailable. ZIP totals and lead details are still available.';
+      await Promise.all([loadFunnelStats(from,to,token),loadAttribution(from,to,token)]);
     }
 
-    function setDefaultDates() {
-      const today = new Date();
-      const from = new Date(today.getTime() - (30 * 24 * 60 * 60 * 1000));
-      toInput.value = today.toISOString().slice(0, 10);
-      fromInput.value = from.toISOString().slice(0, 10);
+    const byId = id=>document.getElementById(id);
+    const dateText = iso => new Date(iso+'T00:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+    const shiftDay = (iso,n)=>new Date(Date.parse(iso+'T00:00:00Z')+86400000*n).toISOString().slice(0,10);
+    function renderSnapshot(totals,timeline,from,to) {
+      const count = n=>n==null?'N/A':fmtNum(n);
+      byId('ov-value').textContent=count(totals.leadsInRange);
+      byId('ov-visits').textContent=count(totals.uniqueViewersInRange);
+      byId('ov-sends').textContent=count(totals.notificationsSentInRange);
+      byId('ov-admits').textContent=count(totals.confirmedAdmitsAllTime);
+      const plot=byId('ov-plot'),axis=byId('ov-axis');
+      plot.replaceChildren();axis.replaceChildren();
+      plot.removeAttribute('aria-label');plot.removeAttribute('role');
+      const dayCount=1+Math.round((Date.parse(to)-Date.parse(from))/86400000);
+      if (!(dayCount>0))return;
+      const bucket=Math.ceil(dayCount/45);
+      const columns=Array(Math.ceil(dayCount/bucket)).fill(0);
+      for(const d of timeline){
+        const day=Math.round((Date.parse(d.date)-Date.parse(from))/86400000);
+        if(day>=0 && day<dayCount) columns[Math.floor(day/bucket)]+=Number(d.count)||0;
+      }
+      const peak=Math.max(...columns);
+      if(!peak){plot.textContent='No leads recorded in this period.';return;}
+      const peakAt=columns.indexOf(peak);
+      columns.forEach((value,i)=>{
+        const bar=document.createElement('span');
+        bar.style.height=(100*value/peak)+'%';
+        if(!value)bar.className='ov-zero';
+        if(i===peakAt)bar.className='ov-peak';
+        const start=shiftDay(from,i*bucket),end=shiftDay(from,Math.min(dayCount-1,(i+1)*bucket-1));
+        bar.title=dateText(start)+(start===end?'':' to '+dateText(end))+' · '+value+' lead'+(value===1?'':'s');
+        plot.append(bar);
+      });
+      const step=bucket===1?'Daily':bucket+'-day totals';
+      plot.setAttribute('role','img');
+      plot.setAttribute('aria-label',step+' leads. Peak of '+peak+' starting '+dateText(shiftDay(from,peakAt*bucket))+'. Open Daily counts for the full list.');
+      for(const value of [dateText(from).split(',')[0],step+' · Peak '+peak,dateText(to).split(',')[0]]){
+        const el=document.createElement('span');el.textContent=value;axis.append(el);
+      }
     }
+    let summaryVersion=0;
+    function renderQueueSummary(data) {
+      const counts=data.counts||{notification:0,routing:0,unmatched:0,followup:0};
+      if(!data.counts)for(const row of data.items)if(row.contactState!=='known_test')counts[row.kind]++;
+      document.querySelectorAll('.ov-queue button[data-queue] b').forEach(el=>{
+        const n=counts[el.parentElement.dataset.queue];
+        el.textContent=fmtNum(n);el.classList.toggle('has-items',n>0);
+      });
+      byId('ov-queue-time').textContent='Checked '+new Date(data.checkedAt).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+
+        (data.limited?' · Latest 1,000 records per source':'');
+    }
+    async function loadQueueSummary() {
+      const token=++summaryVersion;
+      byId('ov-queue-time').textContent='Checking the queue…';
+      try{
+        const res=await fetch('/api/admin/main/attention?summary=1',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(20000)});
+        if(!res.ok)throw Error();
+        const data=await res.json();
+        if(token===summaryVersion)renderQueueSummary(data);
+      }catch{
+        if(token!==summaryVersion)return;
+        byId('ov-queue-time').textContent='Queue unavailable. Open Needs attention to retry.';
+        document.querySelectorAll('[data-queue] b').forEach(el=>{el.textContent='?';el.classList.remove('has-items');});
+      }
+    }
+    const presets=[...document.querySelectorAll('[data-days-back]')];
+    const custom=byId('custom-range'), dates=byId('custom-dates');
+    function setPeriod(n) {
+      if(n){
+        toInput.value=new Date().toISOString().slice(0,10);
+        fromInput.value=shiftDay(toInput.value,1-n);
+      }
+      presets.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.daysBack)===n)));
+      custom.setAttribute('aria-pressed',String(!n));
+      custom.setAttribute('aria-expanded',String(!n));
+      dates.hidden=!!n;
+    }
+    function setDefaultDates(){setPeriod(30);}
+    function loadPeriod(){
+      if(!dates.reportValidity())return;
+      if(fromInput.value>toInput.value){rangeLabel.textContent='Choose a start date on or before the end date.';return;}
+      byId('refresh-btn').click();
+    }
+    for(const b of presets)b.addEventListener('click',()=>{setPeriod(Number(b.dataset.daysBack));loadPeriod();});
+    custom.addEventListener('click',()=>{
+      dates.hidden=!dates.hidden;
+      custom.setAttribute('aria-expanded',String(!dates.hidden));
+      if(!dates.hidden)fromInput.focus();
+    });
+    dates.addEventListener('submit',e=>{e.preventDefault();setPeriod(0);loadPeriod();});
+    dates.addEventListener('input',()=>{setPeriod(0);rangeLabel.textContent='Apply dates to update these figures.';});
 
     leadSearchInput?.addEventListener('input', applyLeadSearch);
     clearWebsiteEventsBtn?.addEventListener('click', async () => {
@@ -2004,11 +2137,16 @@
       }
     });
     document.getElementById('refresh-btn').addEventListener('click', async () => {
+      if(!fromInput.value||!toInput.value||fromInput.value>toInput.value){
+        rangeLabel.textContent='Select a valid start and end date.';return;
+      }
+      loadQueueSummary();
+      const version=overviewVersion+1;
       try {
         await loadAnalytics();
         refreshLeadMapLayout();
       } catch (err) {
-        alert('Could not refresh analytics right now.');
+        if(version===overviewVersion)rangeLabel.textContent='Refresh failed. Earlier figures may still be shown. Please try again.';
       }
     });
 
@@ -2025,7 +2163,7 @@
         refreshLeadMapLayout();
       } catch (err) {
         console.error('Admin Main analytics load failed', err);
-        rangeLabel.textContent = 'Logged in, but analytics could not be loaded right now.';
+        if(overviewVersion===1)rangeLabel.textContent='Unable to load analytics. Try Refresh.';
       }
     }
 
@@ -2107,13 +2245,31 @@
       setTimeout(() => { btn.textContent = 'Copy All'; }, 2000);
     });
 
+    let targetRecord=null;
+    function focusRequest(label) {
+      if(targetRecord?.panel!==label)return;
+      const el=byId((label==='All Leads'?'alrow-':'territory-')+targetRecord.id);
+      targetRecord=null;
+      if(!el){
+        const status=byId(label==='All Leads'?'all-leads-count':'map-note');
+        status.textContent='This record is no longer in the list. Refresh Needs attention to check again.';
+        return;
+      }
+      el.classList.add('review-target');
+      el.tabIndex=-1;
+      requestAnimationFrame(()=>{
+        if(!el.closest('.panel.active'))return;
+        el.focus({preventScroll:true});
+        el.scrollIntoView({block:'center',inline:'nearest'});
+      });
+    }
     let allLeadsData = [];
     let allLeadsProviders = [];
 
     async function loadAllLeads() {
       try {
         const res = await fetch('/api/admin/main/leads-all', { credentials: 'same-origin' });
-        if (!res.ok) { document.getElementById('all-leads-body').innerHTML = '<tr><td colspan="6" style="color:#ef4444;">Could not load leads.</td></tr>'; return; }
+        if (!res.ok) { document.getElementById('all-leads-body').innerHTML = '<tr><td colspan="7" style="color:#ef4444;">Could not load leads.</td></tr>'; return; }
         const { leads, providers } = await res.json();
         allLeadsData = leads;
         allLeadsProviders = providers;
@@ -2134,36 +2290,45 @@
         return true;
       });
       document.getElementById('all-leads-count').textContent = `${filtered.length} lead${filtered.length !== 1 ? 's' : ''}`;
-      const providerOptions = allLeadsProviders.map(p => `<option value="${p.id}">${p.name} (${p.state})</option>`).join('');
-      document.getElementById('all-leads-body').innerHTML = filtered.length ? filtered.map(l => {
-        const name = [l.firstName, l.lastName].filter(Boolean).join(' ') || '—';
-        const date = l.createdAt ? new Date(l.createdAt).toLocaleDateString(undefined, { month:'short', day:'numeric', year:'numeric' }) : '—';
-        const st = l.adminStatus || '';
-        const contact = document.createElement('div');
-        contact.textContent = [l.clientPhone, l.clientEmail]
-          .filter(value => value && value !== 'Not provided').join(' · ') || 'Not provided';
-        const admittedProvider = st === 'admitted' ? allLeadsProviders.find(p => p.id === l.adminProviderId) : null;
-        return `<tr id="alrow-${l.id}">
-          <td style="white-space:nowrap; font-size:12px;">${date}</td>
-          <td style="font-weight:600;">${name}</td>
-          <td>${l.zip||'—'}</td>
-          <td style="font-size:12px; color:#475569;">${contact.innerHTML}</td>
-          <td style="text-align:center; white-space:nowrap;">
-            <button class="status-btn ${st==='admitted'?'active-admitted':''}" onclick="setLeadStatus('${l.id}','admitted')">Admitted</button>
-            <button class="status-btn ${st==='no_update'?'active-no_update':''}" onclick="setLeadStatus('${l.id}','no_update')">No Update</button>
-            <button class="status-btn ${st==='bad_lead'?'active-bad_lead':''}" onclick="setLeadStatus('${l.id}','bad_lead')">Bad Lead</button>
-          </td>
-          <td id="alprov-${l.id}">
-            ${st === 'admitted' ? `<select style="font-size:12px; padding:3px 6px; border:1px solid #d1d5db; border-radius:6px; font-family:inherit;" onchange="setAdmittedProvider('${l.id}', this.value)">
-              <option value="">— select —</option>${providerOptions.replace(`value="${l.adminProviderId||''}"`, `value="${l.adminProviderId||''}" selected`)}
-            </select>${admittedProvider ? `<div style="font-size:11px; color:#065f46; margin-top:2px;">${admittedProvider.name}</div>` : ''}` : ''}
-          </td>
-          <td style="text-align:center;">
-            <button class="status-btn" style="color:#b91c1c; border-color:#fecaca;"
-              onclick="deleteLead('${l.id}', ${JSON.stringify(name).replace(/"/g, '&quot;')})">Delete</button>
-          </td>
-        </tr>`;
-      }).join('') : '<tr><td colspan="7" style="color:#64748b; padding:16px;">No leads match.</td></tr>';
+      const body=byId('all-leads-body');
+      const fragment=document.createDocumentFragment();
+      for (const l of filtered) {
+        const row=document.createElement('tr');
+        row.id='alrow-'+l.id;
+        const cell=(text='')=>{const td=row.insertCell(); td.textContent=text; return td;};
+        const name=[l.firstName,l.lastName].filter(Boolean).join(' ')||'Name unavailable';
+        cell(l.createdAt?new Date(l.createdAt).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'Unknown date');
+        cell(name);
+        cell(l.zip||'Unknown');
+        cell([l.clientPhone,l.clientEmail].filter(v=>v && v!=='Not provided').join(' · ')||'Not provided');
+        const controls=cell();
+        for(const [key,label,style] of [['admitted','Admitted','admitted'],['no_update','No update','no_update'],['bad_lead','Bad lead','bad_lead']]){
+          const btn=document.createElement('button');
+          btn.type='button';btn.textContent=label;
+          btn.className='status-btn'+(l.adminStatus===key?' active-'+style:'');
+          btn.setAttribute('aria-pressed',String(l.adminStatus===key));
+          btn.addEventListener('click',()=>setLeadStatus(l.id,key));
+          controls.append(btn);
+        }
+        const destination=cell();
+        destination.id='alprov-'+l.id;
+        if(l.adminStatus==='admitted'){
+          const choice=document.createElement('select');
+          choice.setAttribute('aria-label','Admitting provider for '+name);
+          choice.add(new Option('Select provider',''));
+          allLeadsProviders.forEach(p=>choice.add(new Option(p.name+' ('+p.state+')',p.id,false,p.id===l.adminProviderId)));
+          choice.addEventListener('change',()=>setAdmittedProvider(l.id,choice.value));
+          destination.append(choice);
+        }
+        const remove=document.createElement('button');
+        remove.type='button';remove.textContent='Delete';remove.className='btn-del';
+        remove.addEventListener('click',()=>deleteLead(l.id,name));
+        cell().append(remove);
+        fragment.append(row);
+      }
+      body.replaceChildren(fragment);
+      if(!filtered.length){const empty=body.insertRow().insertCell();empty.colSpan=7;empty.textContent='No leads match.';}
+      focusRequest('All Leads');
     }
 
     // Removes the lead and everything hanging off it. Used mostly to clear test
@@ -2171,7 +2336,7 @@
     async function deleteLead(leadId, name) {
       if (!window.confirm(`Delete the lead for ${name || 'this client'}?\n\nThis also removes its provider notifications, outcomes and impressions, and cannot be undone.`)) return;
       const row = document.getElementById(`alrow-${leadId}`);
-      const btn = row ? row.querySelector('button[onclick^="deleteLead"]') : null;
+      const btn = row ? row.querySelector('button.btn-del') : null;
       if (btn) { btn.disabled = true; btn.textContent = 'Deleting...'; }
       try {
         const res = await fetch(`/api/admin/main/leads/${encodeURIComponent(leadId)}`, {
@@ -2779,7 +2944,7 @@
 
       const fmtDateTime = (iso) => (iso
         ? new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
-        : '—');
+        : 'Unknown date');
 
       function openViewModal(lead) {
         const subtitle = document.getElementById('view-subtitle');
@@ -2868,7 +3033,7 @@
           allLeads = data.leads || [];
           providersMap = data.providers || {};
           loadingEl.style.display = 'none';
-          renderMap(data.heatPoints || []);
+          if(window.L)renderMap(data.heatPoints || []);
           if (!allLeads.length) { emptyEl.style.display = 'block'; initMap(); return; }
           updateStats();
           renderTable();
@@ -2922,7 +3087,7 @@
 
       const fmtDateTime = (iso) => (iso
         ? new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
-        : '—');
+        : 'Unknown date');
 
       function refreshStats() {
         document.getElementById('terr-stat-total').textContent = allRequests.length.toLocaleString();
@@ -2934,29 +3099,60 @@
         if (!requests.length) {
           tableWrap.style.display = 'none';
           emptyEl.style.display = 'block';
+          tbody.replaceChildren();
+          focusRequest('Territory');
           return;
         }
         emptyEl.style.display = 'none';
-        tbody.innerHTML = requests.map((r) => {
-          const email = r.contactEmail && r.contactEmail !== 'Not provided'
-            ? `<a href="mailto:${r.contactEmail}">${r.contactEmail}</a>` : '—';
-          const phone = r.contactPhone && r.contactPhone !== 'Not provided' ? r.contactPhone : '—';
-          const timeline = r.timeline && r.timeline !== 'Not specified' ? r.timeline : '—';
-          return `<tr>
-            <td style="white-space:nowrap;">${fmtDateTime(r.createdAt)}</td>
-            <td><strong>${r.zip || '—'}</strong></td>
-            <td>${CHANNEL_LABELS[r.firstChannel] || 'No source recorded'}</td>
-            <td style="font-size:13px;">${email}</td>
-            <td style="white-space:nowrap;">${phone}</td>
-            <td>${timeline}</td>
-            <td><button class="btn-del" onclick="terrDeleteLead('${r.id}')">Delete</button></td>
-          </tr>`;
-        }).join('');
-        tableWrap.style.display = 'block';
+        tbody.replaceChildren();
+        for (const r of requests) {
+          const row=tbody.insertRow();
+          row.id='territory-'+r.id;
+          const cell=value=>{const td=row.insertCell();td.textContent=value||'Not provided';return td;};
+          cell(fmtDateTime(r.createdAt));
+          cell(r.zip);
+          cell(CHANNEL_LABELS[r.firstChannel] || 'No source recorded');
+          const email=cell(r.contactEmail);
+          if(r.contactEmail && r.contactEmail!=='Not provided'){
+            const link=document.createElement('a');
+            link.href='mailto:'+encodeURIComponent(r.contactEmail).replace(/%40/g,'@');
+            link.textContent=r.contactEmail;
+            email.replaceChildren(link);
+          }
+          cell(r.contactPhone);
+          cell(r.timeline);
+          const remove=document.createElement('button');
+          remove.type='button';remove.textContent='Delete';remove.className='btn-del';
+          remove.addEventListener('click',()=>terrDeleteLead(r.id));
+          row.insertCell().append(remove);
+        }
+        tableWrap.style.display='block';
+        focusRequest('Territory');
       }
 
-      // Rows use an inline onclick, so this has to be globally reachable.
-      window.terrDeleteLead = async function (id) {
+      const mapButton=byId('territory-map-toggle'),mapElement=byId('territory-map');
+      mapButton.addEventListener('click',async()=>{
+        if(!mapElement.hidden){
+          mapElement.hidden=true; mapButton.textContent='Show map';
+          mapButton.setAttribute('aria-expanded','false');return;
+        }
+        if(!window.L){byId('map-note').textContent='The map is unavailable. You can still review the list.';return;}
+        mapButton.disabled=true;
+        byId('map-note').textContent='Loading ZIP locations. You can keep reviewing requests.';
+        try{
+          const res=await fetch('/api/admin/territory/leads',{credentials:'same-origin',cache:'no-store'});
+          if(!res.ok) throw Error();
+          const points=(await res.json()).heatPoints||[];
+          mapElement.hidden=false;renderMap(points);
+          mapButton.textContent='Hide map';mapButton.setAttribute('aria-expanded','true');
+          byId('map-note').textContent=points.length?(allRequests.length>500?'Map covers the latest 500 requests.':''):'No ZIP locations could be plotted.';
+        }catch{
+          mapElement.hidden=true;
+          byId('map-note').textContent='Map unavailable. Try again later.';
+        }finally{mapButton.disabled=false;}
+      });
+
+      async function terrDeleteLead(id) {
         if (!confirm('Delete this lead? This cannot be undone.')) return;
         const res = await fetch(`/api/admin/territory/leads/${id}`, { method: 'DELETE', credentials: 'same-origin' });
         if (!res.ok) { alert('Could not delete. Please try again.'); return; }
@@ -2967,11 +3163,10 @@
 
       window.__adminPanelInit['Territory'] = async function () {
         try {
-          const res = await fetch('/api/admin/territory/leads', { credentials: 'same-origin' });
+          const res = await fetch('/api/admin/territory/leads?view=list', { credentials: 'same-origin' });
           if (!res.ok) throw new Error('Failed to load data');
           const data = await res.json();
           allRequests = data.requests || [];
-          renderMap(data.heatPoints || []);
           loadingEl.style.display = 'none';
           if (allRequests.length) { refreshStats(); statRow.style.display = 'flex'; }
           renderTable(allRequests);
@@ -3419,25 +3614,39 @@
           const details = document.createElement('details');
           text('summary', 'Contact and record details', details);
           text('p', 'Email: ' + (item.email || 'Not provided') + ' · Phone: ' + (item.phone || 'Not provided'), details);
-          text('p', 'Record: ' + item.recordId + '. Review in ' + item.panel + '.', details);
+          text('p', 'Record: ' + item.recordId, details);
           card.appendChild(details);
           const btn = text('button', 'Open ' + item.panel, card); btn.type = 'button'; btn.className = 'button';
-          btn.addEventListener('click', () => window.__adminOpenPanel(item.panel));
+          btn.textContent=item.panel==='Territory'?'Review request':'Review lead';
+          btn.addEventListener('click',()=>{
+            document.querySelectorAll('.review-target').forEach(el=>el.classList.remove('review-target'));
+            if(item.panel==='All Leads'){
+              byId('all-leads-search').value='';byId('all-leads-filter').value='';
+            }
+            targetRecord={panel:item.panel,id:item.recordId};
+            window.__adminOpenPanel(item.panel);
+          });
           root.appendChild(card);
         }
       }
       async function load() {
+        if (refresh.disabled) return;
         refresh.disabled = true; status.textContent = 'Loading attention queue…'; root.replaceChildren(); data = null;
         const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), 20000);
         try {
           const res = await fetch('/api/admin/main/attention', { credentials: 'same-origin', signal: controller.signal });
           if (!res.ok) throw new Error(res.status === 401 ? 'Your admin session has expired. Sign in again.' : 'Could not load the queue. Try Refresh queue.');
-          data = await res.json(); render();
+          data = await res.json(); summaryVersion++; renderQueueSummary(data); render();
         } catch (err) { status.textContent = err.name === 'AbortError' ? 'The queue took too long to load. Try Refresh queue.' : err.message; }
         finally { clearTimeout(timer); refresh.disabled = false; }
       }
       filter.addEventListener('change', render); tests.addEventListener('change', render); refresh.addEventListener('click', load);
       window.__adminPanelInit['Needs attention'] = load;
+      for(const b of document.querySelectorAll('[data-queue]')) b.addEventListener('click',()=>{
+        filter.value=b.dataset.queue;
+        tests.checked=false;
+        window.__adminOpenPanel('Needs attention');
+      });
     })();
 
     // Register before navigation restores the last selected panel.
@@ -3446,6 +3655,11 @@
       if (window.AdminDemand) window.AdminDemand.mount(panel);
       else panel.querySelector('[data-status]').textContent = 'Unable to load the report. Reload this page to try again.';
     };
+
+    window.__adminPanelInit['Subscriptions']=loadSubscriptions;
+    window.__adminPanelInit['Email Lists']=loadEmailList;
+    window.__adminPanelInit['All Leads']=loadAllLeads;
+    window.__adminPanelInit['Overview']=loadQueueSummary;
 
     // ---- Section navigation: group the existing cards into panels, add a sidebar ----
     (function setupSectionNav() {
@@ -3506,122 +3720,228 @@
         return text;
       });
 
+      // Keep the original keys for bookmarks, queue links and lazy loaders.
+      const groups = [
+        ['Daily work', [
+          ['Overview','Overview','home summary'],
+          ['Needs attention','Needs attention','queue follow up alerts failures'],
+          ['All Leads','All leads','patients clients admissions status'],
+          ['Unserved demand','Unserved demand','ZIP recruitment coverage gaps']
+        ]],
+        ['Care requests', [
+          ['Territory','Unmatched requests','territory waitlist coverage'],
+          ['Stale Leads','Leads without updates','stale overdue follow up'],
+          ['Geography','Map & recent leads','geography heat map ZIP providers notified'],
+          ['Discharge','Discharge referrals','planner']
+        ]],
+        ['Providers', [
+          ['All Providers','Provider directory','find all offices locations'],
+          ['Manage','Manage providers','edit remove'],
+          ['Add Provider','Add a provider','enroll signup'],
+          ['Notifications','Notification settings','pause leads'],
+          ['Subscriptions','Subscriptions','billing stripe revenue'],
+          ['Providers','Provider performance','ranking admit conversion rates']
+        ]],
+        ['Reports', [
+          ['Lead Trend','Lead trends','daily care types'],
+          ['Website','Website activity','engagement visitors SEO pages'],
+          ['Attribution','Traffic sources','ads organic search attribution campaigns'],
+          ['Weekly Funnel','Weekly funnel','conversion forms google ads']
+        ]],
+        ['Other tools', [
+          ['Email Lists','Email lists','contacts'],
+          ['Newsletter','Newsletter','subscribers'],
+          ['Testimonials','Testimonials','reviews'],
+          ['Hiring','Hiring','prospects jobs'],
+          ['Audit Log','Audit log','history']
+        ]]
+      ];
+      const icons = {
+        Overview:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+        'Needs attention':'M4 5h16v15H4z M9 3v4 M15 3v4 M8 13l3 3 5-6',
+        'All Leads':'M15 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M3 21a8 7 0 0 1 16 0 M18 4a4 4 0 0 1 0 8 M19 15q3 2 3 6',
+        'Unserved demand':'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+        Menu:'M3 6h18M3 12h18M3 18h18',
+        Find:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6'
+      };
+      const icon = key => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[key]+'"/></svg>';
+      const labels = PANELS.map(p=>p.label);
+      const menu = groups.flatMap(([,entries])=>entries);
+      const order = menu.map(([key])=>labels.indexOf(key));
       const nav = document.createElement('nav');
-      nav.className = 'dash-nav';
-      const navTitle = document.createElement('div');
-      navTitle.className = 'nav-title';
-      navTitle.textContent = 'Sections';
-      nav.appendChild(navTitle);
-
-      const navButtons = PANELS.map((p, i) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.innerHTML = '<span class="dot"></span>';
-        b.appendChild(document.createTextNode(p.label));
-        b.addEventListener('click', () => show(i));
-        nav.appendChild(b);
+      nav.className='dash-nav';
+      nav.id='section-menu';
+      nav.setAttribute('aria-label','Admin sections');
+      nav.innerHTML='<div class="desk-brand"><img src="/best-hospice-mark.svg" alt=""><span>Best Hospice<small>Administration</small></span><button type="button" class="nav-close" aria-label="Close menu">×</button></div>'+
+        '<label class="section-search">'+icon('Find')+'<input type="search" autocomplete="off" placeholder="Find a section" aria-label="Find a section"></label>';
+      const search = nav.querySelector('input');
+      const navButtons=[], sections=[];
+      for (const [name,entries] of groups) {
+        const group = document.createElement('details');
+        group.open = name==='Daily work';
+        const head = document.createElement('summary');
+        head.textContent = name;
+        group.append(head);
+        for (const [key,display,keywords] of entries) {
+          const i=labels.indexOf(key);
+          const b=document.createElement('button');
+          b.type='button';
+          b.innerHTML=icons[key]?icon(key):'<span class="dot"></span>';
+          b.append(document.createTextNode(display));
+          b.dataset.find=[key,display,keywords,name,titles[i]].join(' ').toLowerCase();
+          b.setAttribute('aria-controls',panels[i].id);
+          b.addEventListener('click',()=>show(i));
+          group.append(b);
+          navButtons[i]=b;
+        }
+        nav.append(group);
+        sections.push(group);
+      }
+      const nothing=document.createElement('p');
+      nothing.textContent='No matching sections.';
+      nothing.hidden=true;
+      nothing.setAttribute('role','status');
+      const home = document.createElement('a');
+      home.className='nav-home';
+      home.href='admin.html';
+      home.textContent='Admin main menu';
+      nav.append(nothing,home);
+      const bar=document.createElement('div');
+      bar.className='panel-bar';
+      bar.innerHTML='<button type="button" class="nav-toggle" aria-controls="section-menu" aria-label="Open menu">'+icon('Menu')+'</button><div class="bar-copy"><small></small><h2 tabindex="-1"></h2></div><button type="button" class="nav-arrow" aria-label="Previous section">←</button><button type="button" class="nav-arrow" aria-label="Next section">→</button>';
+      const title=bar.querySelector('h2'),toggle=bar.querySelector('.nav-toggle');
+      const [prev,next]=bar.querySelectorAll('.nav-arrow');
+      const main=document.createElement('div');
+      main.className='dash-main';
+      main.append(bar,...panels);
+      const dock=document.createElement('nav');
+      dock.className='admin-dock';
+      dock.setAttribute('aria-label','Quick navigation');
+      const quick=['Home','Tasks','Leads','Demand','Menu'].map((caption,i)=>{
+        const b=document.createElement('button');
+        b.type='button';
+        b.innerHTML=icon(i===4?'Menu':menu[i][0])+'<span>'+caption+'</span>';
+        if (i===4) b.setAttribute('aria-controls',nav.id);
+        b.addEventListener('click',()=>i===4?drawer(true,b):show(order[i]));
+        dock.append(b);
         return b;
       });
-
-      const home = document.createElement('a');
-      home.className = 'nav-home';
-      home.href = 'admin.html';
-      home.textContent = 'Main Menu';
-      nav.appendChild(home);
-
-      const bar = document.createElement('div');
-      bar.className = 'panel-bar';
-      const toggle = document.createElement('button');
-      toggle.type = 'button';
-      toggle.className = 'nav-toggle';
-      toggle.textContent = '☰';
-      toggle.setAttribute('aria-label', 'Toggle section list');
-      toggle.addEventListener('click', () => nav.classList.toggle('collapsed'));
-      const title = document.createElement('h2');
-      const count = document.createElement('span');
-      count.className = 'count';
-      const prev = document.createElement('button');
-      prev.type = 'button';
-      prev.className = 'nav-arrow';
-      prev.textContent = '←';
-      prev.setAttribute('aria-label', 'Previous section');
-      const next = document.createElement('button');
-      next.type = 'button';
-      next.className = 'nav-arrow';
-      next.textContent = '→';
-      next.setAttribute('aria-label', 'Next section');
-      prev.addEventListener('click', () => show(current - 1));
-      next.addEventListener('click', () => show(current + 1));
-      [toggle, title, count, prev, next].forEach((el) => bar.appendChild(el));
-
-      const main = document.createElement('div');
-      main.className = 'dash-main';
-      main.appendChild(bar);
-      panels.forEach((p) => main.appendChild(p));
-
-      dash.appendChild(nav);
-      dash.appendChild(main);
+      const shade=document.createElement('div');
+      shade.className='nav-shade';
+      dash.append(nav,main,dock,shade);
       dash.classList.add('paneled');
-
-      let current = -1;
-      const initialised = {};
-      function show(i) {
-        if (i < 0 || i >= panels.length || i === current) return;
-        const dir = current === -1 || i > current ? 1 : -1;
-        panels.forEach((p, n) => {
-          p.classList.toggle('active', n === i);
-          if (n === i) p.style.setProperty('--slide-from', (dir * 16) + 'px');
+      let current=-1, returnFocus, savedOpen;
+      const initialised={};
+      const mobile=()=>window.innerWidth<=900;
+      function filterMenu(){
+        const term=search.value.trim().toLowerCase();
+        if(term && !savedOpen) savedOpen=sections.map(g=>g.open);
+        navButtons.forEach(b=>{ b.hidden=!b.dataset.find.includes(term); });
+        sections.forEach((g,index)=>{
+          g.hidden=!g.querySelector('button:not([hidden])');
+          if(term) g.open=!g.hidden;
+          else if(savedOpen) g.open=savedOpen[index];
         });
-        navButtons.forEach((b, n) => b.classList.toggle('active', n === i));
-        title.textContent = titles[i];
-        count.textContent = (i + 1) + ' / ' + panels.length;
-        prev.disabled = i === 0;
-        next.disabled = i === panels.length - 1;
-        current = i;
-        const label = PANELS[i].label;
-        const panelInit = window.__adminPanelInit && window.__adminPanelInit[label];
-        if (panelInit && !initialised[label]) {
-          initialised[label] = true;
-          try { panelInit(); } catch (err) { console.error('Panel init failed: ' + label, err); }
+        if(!term) savedOpen=null;
+        nothing.hidden=sections.some(g=>!g.hidden);
+      }
+      function drawer(open,opener){
+        open=!!open && mobile();
+        dash.classList.toggle('menu-open',open);
+        document.body.classList.toggle('admin-menu-open',open);
+        main.inert=dock.inert=open;
+        nav.classList.toggle('collapsed',!open);
+        for(const b of [toggle,quick[4]]) b.setAttribute('aria-expanded',String(open));
+        if(open) {
+          returnFocus=opener;
+          nav.scrollTop=0;
+          nav.querySelector('.nav-close').focus();
+        } else if(returnFocus) {
+          returnFocus.focus({preventScroll:true});
+          returnFocus=null;
         }
-        try { localStorage.setItem('bhAdminPanel', String(i)); localStorage.setItem('bhAdminPanelLabel', PANELS[i].label); } catch (_) {}
-        if (window.innerWidth <= 900) nav.classList.add('collapsed');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      function show(i){
+        if(i<0 || i>=panels.length) return;
+        if (targetRecord && targetRecord.panel!==labels[i]) targetRecord=null;
+        const first=current===-1;
+        search.value='';filterMenu();
+        const dir=first || order.indexOf(i)>order.indexOf(current)?1:-1;
+        const pos=order.indexOf(i);
+        panels.forEach((p,n)=>{
+          p.classList.toggle('active',n===i);
+          if(n===i) p.style.setProperty('--slide-from',dir*10+'px');
+        });
+        navButtons.forEach((b,n)=>{
+          b.classList.toggle('active',n===i);
+          if(n===i) b.setAttribute('aria-current','page');
+          else b.removeAttribute('aria-current');
+        });
+        const activeGroup=navButtons[i].parentElement;
+        activeGroup.open=true;
+        quick.forEach((b,n)=>{
+          if(n===pos || (n===4 && pos>=4)) b.setAttribute('aria-current','page');
+          else b.removeAttribute('aria-current');
+        });
+        title.textContent=menu[pos][1];
+        bar.querySelector('small').textContent=activeGroup.firstElementChild.textContent;
+        prev.disabled=pos===0;
+        next.disabled=pos===order.length-1;
+        current=i;
+        const label=labels[i];
+        const panelInit=window.__adminPanelInit?.[label];
+        // The queue changes after status edits or a new request during this session.
+        const refreshQueue = label==='Needs attention' || label==='Overview';
+        if(panelInit && (!initialised[label] || refreshQueue || targetRecord?.panel===label)){
+          initialised[label]=true;
+          try { panelInit(); } catch(err){ console.error('Panel init failed: '+label,err); }
+        }
+        try{localStorage.setItem('bhAdminPanel',String(i));localStorage.setItem('bhAdminPanelLabel',label);}catch(_){}
+        drawer(false);
+        if(!first) title.focus({preventScroll:true});
+        window.scrollTo({top:0,behavior:'instant'});
+        if(!mobile()){
+          const button=navButtons[i];
+          if(button.offsetTop<nav.scrollTop || button.offsetTop+button.offsetHeight>nav.scrollTop+nav.clientHeight)
+            nav.scrollTop=button.offsetTop-nav.clientHeight/2;
+        }
         window.dispatchEvent(new Event('resize'));
       }
-
-      document.addEventListener('keydown', (e) => {
-        if (e.metaKey || e.ctrlKey || e.altKey) return;
-        const t = e.target;
-        if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
-        if (e.key === 'ArrowRight') { e.preventDefault(); show(current + 1); }
-        if (e.key === 'ArrowLeft') { e.preventDefault(); show(current - 1); }
+      const step=n=>show(order[order.indexOf(current)+n]??-1);
+      prev.addEventListener('click',()=>step(-1));
+      next.addEventListener('click',()=>step(1));
+      toggle.addEventListener('click',()=>drawer(true,toggle));
+      shade.addEventListener('click',()=>drawer(false));
+      nav.querySelector('.nav-close').addEventListener('click',()=>drawer(false));
+      window.addEventListener('resize',()=>{if(!mobile() && dash.classList.contains('menu-open'))drawer(false);});
+      search.addEventListener('input',filterMenu);
+      search.addEventListener('keydown',e=>{
+        if(e.key==='Enter' && search.value.trim())nav.querySelector('button[data-find]:not([hidden])')?.click();
       });
-
-      // Deliberately no swipe-to-change-panel gesture. Several panels contain
-      // horizontally scrollable tables, so dragging one sideways was changing
-      // section instead of scrolling it. Sections change via the sidebar, the
-      // arrow buttons, or the left/right arrow keys only.
-
-      window.__adminOpenPanel = (label) => { const index = PANELS.findIndex(p => p.label === label); if (index >= 0) show(index); };
-      let start = 0;
+      document.addEventListener('keydown',e=>{
+        if(e.key==='Escape'){
+          if(search.value){ search.value=''; filterMenu(); }
+          else if(dash.classList.contains('menu-open'))drawer(false);
+          return;
+        }
+        if(dash.classList.contains('menu-open')||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||
+           e.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
+        if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();step(e.key==='ArrowRight'?1:-1);}
+      });
+      window.__adminOpenPanel=label=>show(labels.indexOf(label));
+      dash.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>window.__adminOpenPanel(b.dataset.open)));
+      let start=0;
       try {
-        const savedLabel = localStorage.getItem('bhAdminPanelLabel');
-        const byLabel = PANELS.findIndex(p => p.label === savedLabel);
-        const saved = parseInt(localStorage.getItem('bhAdminPanel'), 10);
-        // Existing numeric preferences predate both request panels.
-        const migrated = saved >= 1 ? saved + 2 : saved;
-        if (byLabel >= 0) start = byLabel;
-        else if (Number.isInteger(migrated) && migrated >= 0 && migrated < panels.length) start = migrated;
-      } catch (_) {}
+        const savedLabel=localStorage.getItem('bhAdminPanelLabel');
+        const saved=parseInt(localStorage.getItem('bhAdminPanel'),10);
+        const migrated=saved>=1?saved+2:saved;
+        if(labels.includes(savedLabel))start=labels.indexOf(savedLabel);
+        else if(Number.isInteger(migrated)&&migrated>=0&&migrated<panels.length) start=migrated;
+      } catch(_){}
       show(start);
-      if (window.innerWidth <= 900) nav.classList.add('collapsed');
     })();
 
-    loadSubscriptions();
     initAdminMain();
-    loadEmailList();
-    loadAllLeads();
   </script>
 </body>
 </html>
