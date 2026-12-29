@@ -56,7 +56,7 @@ for(const city of ['Phoenix','Tucson','Scottsdale','Chandler','Mesa','Glendale',
  if(process.argv.includes('--preview'))fs.writeFileSync('/tmp/city-'+city.toLowerCase()+'.html',html.replace(/<script\b[\s\S]*?<\/script>/g,'').replace(/<noscript>[\s\S]*?<\/noscript>/g,''));}
 }
 const search=fs.readFileSync('search.html','utf8');const snippet=search.slice(search.indexOf('      const incomingZip'),search.indexOf('    })();',search.indexOf('      const incomingZip')));
-assert.ok(search.includes('<form id="search-form" class="search" action="search-results.html" method="get">'));
+assert.ok(search.includes('<form id="search-form" class="search" action="search-results.html" method="post">'));
 for(const [value,want]of [['85001','85001'],['02108','02108'],['850',''],['<script>','']]){const input={value:''};vm.runInNewContext(snippet,{window:{location:{search:'?zip='+encodeURIComponent(value)}},URLSearchParams,document:{getElementById:()=>input}});assert.equal(input.value,want);}
 assert.deepEqual(cityOptions(ctx.renderCityPage({serviceKey:'hospice-care',city:'Phoenix',state:'az'})),cityOptions(search));
 function cityOptions(markup) {

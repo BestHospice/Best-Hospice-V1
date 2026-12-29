@@ -50,6 +50,10 @@ if (typeof module !== 'undefined') {
       }
     }, true);
     // Leave the call fallback visible if the script fails to load.
-    if (cityRequest) form.querySelector('button[type="submit"]').disabled = false;
+    if (cityRequest || form.getAttribute('action') === 'search-results.html') {
+      form.querySelector('button[type="submit"]').disabled = false;
+      const fallback = form.querySelector('[data-call-fallback]');
+      if (fallback) fallback.hidden = true;
+    }
   }
 }

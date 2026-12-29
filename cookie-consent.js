@@ -1,6 +1,7 @@
 (() => {
   const CONSENT_KEY = 'bhhh_cookie_consent_v1';
-  const value = localStorage.getItem(CONSENT_KEY);
+  let value;
+  try { value = localStorage.getItem(CONSENT_KEY); } catch (_) {}
 
   function applyConsent(state) {
     const granted = state === 'granted';
@@ -47,19 +48,34 @@
       </div>
     `;
 
-    document.body.appendChild(bar);
+    // On request pages keep both choices accessible without covering a field.
+    const slot = document.querySelector('[data-care-cookies]');
+    if (slot) {
+      bar.setAttribute('role','group');
+      bar.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;background:#e9f0eb;color:#183f38;padding:8px 12px;border-radius:12px;font:14px/1.4 sans-serif;text-align:left';
+      bar.innerHTML = `
+        <span style="flex:1 1 190px">Allow optional <a href="/cookie-policy.html" style="color:inherit;text-decoration:underline">cookies</a> for analytics and ads? <a href="/privacy.html" style="color:inherit;text-decoration:underline">Privacy</a></span>
+        <div style="display:flex;gap:8px">
+          <button type="button" id="bhhh-consent-deny">Decline</button>
+          <button type="button" id="bhhh-consent-allow">Accept</button>
+        </div>`;
+      for (const button of bar.querySelectorAll('button')) {
+        button.style.cssText = 'background:#fff;color:#184d41;border:1px solid #829e91;border-radius:9px;min-height:40px;padding:6px 14px;font:600 14px sans-serif;cursor:pointer';
+      }
+    }
+    (slot || document.body).appendChild(bar);
 
     const acceptBtn = bar.querySelector('#bhhh-consent-allow');
     const denyBtn = bar.querySelector('#bhhh-consent-deny');
 
     acceptBtn?.addEventListener('click', () => {
-      localStorage.setItem(CONSENT_KEY, 'granted');
+      try { localStorage.setItem(CONSENT_KEY, 'granted'); } catch (_) {}
       applyConsent('granted');
       bar.remove();
     });
 
     denyBtn?.addEventListener('click', () => {
-      localStorage.setItem(CONSENT_KEY, 'denied');
+      try { localStorage.setItem(CONSENT_KEY, 'denied'); } catch (_) {}
       applyConsent('denied');
       bar.remove();
     });

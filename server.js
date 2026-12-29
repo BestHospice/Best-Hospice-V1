@@ -3068,7 +3068,7 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <script src="/cookie-consent.js" defer></script>
+    <script src="/cookie-consent.js?v=2" defer></script>
     <script src="/analytics-tracker.js?v=3" defer></script>
     <script src="/attribution.js" defer></script>
     <script src="/marketing-consent-loader.js?v=3" defer></script>
@@ -3091,10 +3091,10 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
     <link rel="stylesheet" href="/styles-modern.css" />
     <!-- Keep main.css last so it overrides base page styles -->
     <link rel="stylesheet" href="/styles/main.css" />
-    <script src="/abel-chat.js" defer></script>
+    <script src="/abel-chat.js?v=2" defer></script>
     <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
   <link rel="stylesheet" href="/styles/site-theme.css?v=1">
-  ${patientLanding ? '<link rel="stylesheet" href="/styles/city-care.css?v=5">' : ''}
+  ${patientLanding ? '<link rel="stylesheet" href="/styles/city-care.css?v=6">' : ''}
 </head>
   <body class="seo-page${patientLanding ? ' patient-landing' : ''}">
     <div class="page-shell">
@@ -3154,16 +3154,20 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
 
 function renderCityRequest(city) {
   return `
+    <div data-care-cookies></div>
     <div class="city-request-layout">
       <div class="city-care-intro">
         <p class="city-eyebrow">${escapeHtml(city.toUpperCase())}, ARIZONA</p>
         <h1 id="city-care-title">Hospice care <em>in ${escapeHtml(city)}</em></h1>
-        <p class="city-care-summary">You don’t have to figure this out alone. Tell us where and when care is needed, and we’ll help connect you with local hospice providers.</p>
+        <p class="city-care-summary">Looking for hospice for yourself or someone you love? Start with the ZIP code where care is needed. You can ask about availability, costs and what to expect on the first visit.</p>
         <p class="city-assurance">Free for families<span> · No obligation · No account required</span></p>
         <a class="city-call" href="tel:+12057391592" data-care-call>Call <span class="city-call-name">Best Hospice</span> <span>(205) 739-1592</span></a>
       </div>
       <form id="search-form" aria-labelledby="callback-title" class="city-callback city-care-card city-care-primary" action="/search-results.html" method="post" data-city-request>
-        <h2 id="callback-title">Request a free callback</h2>
+        <div class="callback-heading">
+          <h2 id="callback-title">Request a free callback</h2>
+          <p>We’ll check your ZIP and show you if there’s a match. Local providers may call to discuss care.</p>
+        </div>
         <div class="city-fields">
           <label>Care ZIP code
             <input name="zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" placeholder="5-digit ZIP" autocomplete="postal-code" required>
@@ -3190,14 +3194,15 @@ function renderCityRequest(city) {
         </details>
         <label class="city-permission">
           <input name="consent" type="checkbox" required>
-          <span>I request contact from matched providers and agree to the <a href="/privacy.html">Privacy Policy</a>, <a href="/cookie-policy.html">Cookie Policy</a> and <a href="/terms.html">Terms of Service</a>.</span>
+          <span>I agree to share my request with matched providers so they can call me. More than one provider may contact me. I agree to the <a href="/privacy.html">Privacy Policy</a>, <a href="/cookie-policy.html">Cookie Policy</a> and <a href="/terms.html">Terms of Service</a>.</span>
         </label>
         <button type="submit" disabled>Request a free callback <span aria-hidden="true">→</span></button>
         <p class="city-fallback">If the form doesn’t load, <a href="tel:+12057391592" data-care-call>call Best Hospice</a>.</p>
-        <p class="city-match-note">We’ll show you whether we found a match. Each provider confirms coverage and availability.</p>
+        <p class="city-match-note">Each provider confirms coverage and availability.</p>
       </form>
       <script src="/care-contact.js?v=3" defer></script>
-    </div>`;
+    </div>
+    <div data-care-tools></div>`;
 }
 
 function renderCityPage({ serviceKey, city, state, providers = [] }) {

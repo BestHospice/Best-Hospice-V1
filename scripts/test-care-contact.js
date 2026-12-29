@@ -13,7 +13,7 @@ for (const file of ['search.html', 'phoenix.html', 'home-care-landing.html']) {
   assert.match(email, /type="email"/);
   assert.doesNotMatch(email, /\brequired\b/);
   assert.match(html, /<select[^>]*name="timeline"[^>]*required/);
-  assert.match(html, /src="\/care-contact.js(?:\?v=2)?"/);
+  assert.match(html, /src="\/care-contact.js(?:\?v=[24])?"/);
   assert.doesNotMatch(html, /gtag\(['"]event['"],\s*['"]conversion['"]/);
 }
 for (const phone of ['(205) 555-0100', '2055550100', '+1 205 555 0100', '+44 20 7946 0999']) {
@@ -83,7 +83,7 @@ for (const city of [false, true]) {
     FormData: class { constructor(source) { assert.equal(source, form); return Object.entries(fields); } },
     URLSearchParams
   });
-  if (city) assert.equal(button.disabled, false);
+  assert.equal(button.disabled, false);
   const event = {preventDefault(){this.prevented = true;}, stopImmediatePropagation(){}};
   submit(event);
   assert.equal(destination, undefined);

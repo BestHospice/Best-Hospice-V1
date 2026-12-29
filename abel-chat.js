@@ -140,6 +140,19 @@
     document.body.appendChild(btn);
     document.body.appendChild(panel);
 
+    // Never float help or navigation over callback controls on narrow screens.
+    const slot = document.querySelector('[data-care-tools]');
+    if (slot) {
+      const menu = document.getElementById('main-menu-btn');
+      slot.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:12px auto';
+      for (const control of [menu, btn]) {
+        if (!control) continue;
+        control.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;background:white;color:#235e50;border:1px solid #b1c6bc;border-radius:28px;padding:10px 14px;font:600 14px sans-serif;cursor:pointer;min-height:44px';
+        slot.appendChild(control);
+      }
+      panel.style.maxWidth = 'calc(100vw - 36px)';
+    }
+
     btn.addEventListener('click', () => {
       panel.style.display = panel.style.display === 'none' ? 'flex' : 'none';
     });

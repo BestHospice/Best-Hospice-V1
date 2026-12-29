@@ -10,9 +10,9 @@
 
   <link rel="stylesheet" href="styles-modern.css" />    <link rel="stylesheet" href="/styles/main.css" />
 
-<script src="/abel-chat.js" defer></script>
-  <script src="/care-contact.js?v=2" defer></script>
-  <script src="/cookie-consent.js" defer></script>
+<script src="/abel-chat.js?v=2" defer></script>
+  <script src="/care-contact.js?v=4" defer></script>
+  <script src="/cookie-consent.js?v=2" defer></script>
   <script src="/analytics-tracker.js?v=3" defer></script>
   <script src="/attribution.js" defer></script>
   <script src="/marketing-consent-loader.js?v=2" defer></script>
@@ -85,7 +85,7 @@ body.search-page .hero-body { display:flex; flex-direction:column; gap:16px; max
 body.search-page .hero-text { order:0; }
 body.search-page .hero-text h1 { font-size:clamp(32px,5vw,40px); line-height:1.1; margin:0 0 12px; }
 body.search-page .hero-text p { margin:0; line-height:1.5; }
-body.search-page #search-form { display:block; width:100%; max-width:none; padding:20px; border-radius:22px; }
+body.search-page #search-form { scroll-margin-top:125px; display:block; width:100%; max-width:none; padding:20px; border-radius:22px; }
 body.search-page .care-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; }
 body.search-page #search-form .label { display:block; font-size:13px; margin:0 0 7px; }
 body.search-page #search-form .input-row { margin:0 0 15px; }
@@ -95,6 +95,12 @@ body.search-page #search-form .consent-checkbox { flex-shrink:0; width:18px; hei
 body.search-page #search-form button { width:100%; display:flex; justify-content:space-between; padding:15px; font-size:16px; }
 body.search-page #search-form .hint { font-size:12px; line-height:1.5; margin:12px 0 0; }
 body.search-page [data-care-call] { display:inline-flex; align-items:center; min-height:44px; font-size:15px; font-weight:600; color:#235e50; text-underline-offset:4px; }
+body.search-page [data-care-cookies]:empty { display:none }
+body.search-page #search-form h2 { font-size:24px; line-height:1.2; margin:0 }
+body.search-page .callback-help { font-size:14px; line-height:1.45; margin:6px 0 14px; color:#405f56 }
+body.search-page #search-form summary { cursor:pointer; font-size:14px; color:#235e50; padding:8px 0 12px; font-weight:600 }
+body.search-page #search-form .consent-label { font-size:13px }
+body.search-page #search-form .hint a { display:flex; justify-content:center; flex-wrap:wrap }
 body.search-page .care-trust { text-align:center; font-size:12px; margin:0; }
 @media(max-width:360px){body.search-page .care-row{grid-template-columns:1fr;}}
 </style>
@@ -121,7 +127,10 @@ body.search-page .care-trust { text-align:center; font-size:12px; margin:0; }
           <p class="hero-line">Tell us where hospice, palliative, or home care is needed. We’ll check for nearby partner providers who can contact you.</p>
           <a href="tel:+12057391592" data-care-call>Call Best Hospice at (205) 739-1592</a>
         </div>
-        <form id="search-form" class="search" action="search-results.html" method="get">
+        <div data-care-cookies></div>
+        <form id="search-form" class="search" action="search-results.html" method="post">
+          <h2>Request a free callback</h2>
+          <p class="callback-help">Use the ZIP where care is needed. If there’s a match, local providers may call to discuss your options.</p>
           <div class="care-row">
             <div>
               <label for="zip" class="label">Care ZIP code</label>
@@ -138,29 +147,34 @@ body.search-page .care-trust { text-align:center; font-size:12px; margin:0; }
               </select></div>
             </div>
           </div>
-          <label for="contact-name" class="label">Your name (optional)</label>
-          <div class="input-row"><input id="contact-name" name="contactName" type="text" autocomplete="name" placeholder="First and last name" /></div>
           <label for="contact-phone" class="label" style="margin-top:10px;">Phone number (required)</label>
           <div class="input-row">
             <input id="contact-phone" name="contactPhone" type="tel" autocomplete="tel" maxlength="40" placeholder="(555) 123-4567" required />
           </div>
+          <details>
+            <summary>Add your name and email (optional)</summary>
+          <label for="contact-name" class="label">Your name (optional)</label>
+          <div class="input-row"><input id="contact-name" name="contactName" type="text" autocomplete="name" placeholder="First and last name" /></div>
           <label for="contact-email" class="label" style="margin-top:10px;">Email address (optional)</label>
           <div class="input-row">
             <input id="contact-email" name="contactEmail" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" />
           </div>
+          </details>
           <input id="session-id" name="sessionId" type="hidden" />
           <div class="consent-row">
             <label for="consent" class="consent-label">
               <input id="consent" name="consent" type="checkbox" required class="consent-checkbox" />
-              <span>I request contact from matched providers and agree to the <a href="privacy.html">Privacy Policy</a>,
+              <span>I agree to share my request with matched providers so they can call me. More than one provider may contact me. I agree to the <a href="privacy.html">Privacy Policy</a>,
           <a href="cookie-policy.html">Cookie Policy</a> and <a href="terms.html">Terms of Service</a>.</span>
             </label>
           </div>
           <div class="input-row" style="margin-top:10px;">
-            <button type="submit">Request provider contact <span aria-hidden="true">→</span></button>
+            <button type="submit" disabled>Request a free callback <span aria-hidden="true">→</span></button>
           </div>
-          <p class="hint">We’ll confirm whether we found a match. Each provider must confirm coverage and availability.</p>
+          <p data-call-fallback>Can’t submit? Call <a href="tel:+12057391592" data-care-call>(205) 739-1592</a>.</p>
+          <p class="hint">Each provider confirms coverage and availability. <a href="tel:+12057391592" data-care-call>Call Best Hospice at (205) 739-1592</a></p>
         </form>
+        <div data-care-tools></div>
         <p class="care-trust">Free for families · No account needed</p>
       </div>
     </header>

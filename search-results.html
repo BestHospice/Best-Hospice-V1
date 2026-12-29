@@ -17,7 +17,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="styles-modern.css" />
     <link rel="stylesheet" href="/styles/main.css" />
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script><script src="/abel-chat.js" defer></script>
@@ -53,16 +52,12 @@
     <main>
       <section id="reassurance-card" class="card optional-details-card hidden">
         <h3 class="optional-title">You're in good hands.</h3>
-        <p id="reassurance-message" class="note optional-subtitle"></p>
-        <p class="note optional-subtitle">BestHospice is completely free for families — we never charge you, take commissions, or share your information with anyone outside of your matched providers.</p>
-        <p class="note optional-subtitle">Want to help providers better assist your loved one? Taking 2 more minutes to share additional details will help providers come prepared with the right care options for your specific situation.</p>
+        <p id="reassurance-message" role="status" class="note optional-subtitle">Please stay on this page while we check your ZIP code.</p>
+        <p class="note optional-subtitle">There’s no charge to request a call. Need help? <a href="tel:+12057391592" data-care-call>Call Best Hospice at (205) 739-1592</a>.</p>
         <div id="captcha-container" class="hidden" style="margin-top:8px;">
           <div id="turnstile-widget"></div>
         </div>
-        <div class="optional-choice">
-          <button id="flow-continue" class="button" type="button">Continue</button>
-          <button id="flow-skip" class="button ghost" type="button" style="font-size:13px; padding:8px 14px; opacity:0.7;">Skip for now</button>
-        </div>
+        <a id="back-to-search" class="button hidden" href="/search.html#search-form">Back to search</a>
       </section>
 
       <section id="no-providers-card" class="card optional-details-card hidden">
@@ -153,8 +148,7 @@
     </footer>
   </div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="/care-contact.js?v=2"></script>
-  <script src="search-results.js?v=5" defer></script>
+  <script src="search-results.js?v=6" defer></script>
 </body>
 </html>

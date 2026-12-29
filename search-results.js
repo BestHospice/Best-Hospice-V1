@@ -16,12 +16,54 @@ let currentContactName = '';
 let currentGeoLabel = '';
 let currentSessionId = '';
 
-const map = L.map('map', { scrollWheelZoom: true }).setView([39.5, -98.35], 4);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 19,
-  attribution: '&copy; OpenStreetMap contributors'
-}).addTo(map);
-const markers = L.layerGroup().addTo(map);
+// The map is optional. Load it only after the server accepts the request.
+// Slow or blocked third-party assets must not delay matching or notifications.
+let map = null;
+function loadResultsMap(geo, centers) {
+  const column = mapSection.querySelector('.map-col');
+  if (!column) return;
+  column.hidden = true;
+  mapSection.style.gridTemplateColumns = 'minmax(0,1fr)';
+  if (!centers.length) return;
+  function loadAsset(type, file) {
+    return new Promise((resolve, reject) => {
+      const el = document.createElement(type);
+      el.onload = resolve;
+      el.onerror = reject;
+      const url = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.' + file;
+      if (type === 'link') { el.rel = 'stylesheet'; el.href = url; }
+      else el.src = url;
+      document.head.appendChild(el);
+    });
+  }
+  Promise.all([loadAsset('link', 'css'), loadAsset('script', 'js')]).then(() => {
+    column.hidden = false;
+    mapSection.style.gridTemplateColumns = '';
+    map = L.map('map', { scrollWheelZoom: true }).setView([geo.lat, geo.lon], 11);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+    const items = resultsList.querySelectorAll('li.result');
+    centers.forEach((center, index) => {
+      const item = items[index];
+      if (!item || !Number.isFinite(Number(center.lat)) || !Number.isFinite(Number(center.lon))) return;
+      const marker = L.marker([center.lat, center.lon]).addTo(map);
+      const content = item.cloneNode(true);
+      marker.bindPopup(content);
+      item.addEventListener('mouseenter', () => marker.openPopup());
+      item.addEventListener('mouseleave', () => marker.closePopup());
+      item.addEventListener('click', () => {
+        map.setView([center.lat, center.lon], 15, { animate: true });
+        marker.openPopup();
+      });
+    });
+    refreshMapLayout();
+  }).catch(() => {
+    map = null;
+    column.hidden = true;
+    mapSection.style.gridTemplateColumns = 'minmax(0,1fr)';
+  });
+}
 
 const resultsList = document.getElementById('results');
 const statusEl = document.getElementById('status');
@@ -31,8 +73,7 @@ const mapSection = document.getElementById('map-section');
 
 const reassuranceCard = document.getElementById('reassurance-card');
 const reassuranceMessage = document.getElementById('reassurance-message');
-const flowContinueBtn = document.getElementById('flow-continue');
-const flowSkipBtn = document.getElementById('flow-skip');
+const backToSearch = document.getElementById('back-to-search');
 
 const optionalCard = document.getElementById('optional-details-card');
 const optionalForm = document.getElementById('optional-details-form');
@@ -49,6 +90,7 @@ const waitlistSubmitBtn = document.getElementById('waitlist-submit');
 const waitlistStatusEl = document.getElementById('waitlist-status');
 
 function refreshMapLayout() {
+  if (!map) return;
   try {
     requestAnimationFrame(() => map.invalidateSize());
     setTimeout(() => map.invalidateSize(), 120);
@@ -149,22 +191,11 @@ async function loadRemoteProviders() {
 
 function renderResults(centers, label) {
   resultsList.innerHTML = '';
-  markers.clearLayers();
   if (!centers.length) {
     setStatus('No providers found within 60 miles. Try another ZIP.', true);
     return;
   }
   centers.forEach((center, index) => {
-    const marker = L.marker([center.lat, center.lon]).addTo(markers);
-    const contactLines = [];
-    if (center.phone) contactLines.push(center.phone);
-    if (center.website) contactLines.push(websiteAnchor(center.website));
-    if (center.email) contactLines.push(`<a href="mailto:${center.email}">${center.email}</a>`);
-    const careLine = center.careType ? `<br><em>${formatCareType(center.careType)}</em>` : '';
-    marker.bindPopup(
-      `<strong>${center.name}</strong><br>${center.address || 'Address not listed'}${careLine}<br>${contactLines.join(' | ')}`
-    );
-
     const item = document.createElement('li');
     item.className = 'result';
     const milesAway = center.distance ? (center.distance * 0.621371).toFixed(1) + ' mi away' : '';
@@ -179,12 +210,6 @@ function renderResults(centers, label) {
         ${center.website ? `<span>${websiteAnchor(center.website)}</span>` : ''}
       </p>
     `;
-    item.addEventListener('mouseenter', () => marker.openPopup());
-    item.addEventListener('mouseleave', () => marker.closePopup());
-    item.addEventListener('click', () => {
-      map.setView([center.lat, center.lon], 15, { animate: true });
-      marker.openPopup();
-    });
     resultsList.appendChild(item);
   });
   setStatus(`${centers.length} directory listings near you (${label}).`);
@@ -439,11 +464,7 @@ async function startResultsFlow() {
       setStatus('Missing required search details. Please start again.', true);
       reassuranceCard.classList.remove('hidden');
       reassuranceMessage.textContent = contactError || 'Please return to the search page and enter your ZIP code and timing.';
-      flowContinueBtn.textContent = 'Back to Search';
-      flowSkipBtn.classList.add('hidden');
-      flowContinueBtn.addEventListener('click', () => {
-        window.location.href = 'search.html';
-      });
+      backToSearch?.classList.remove('hidden');
       return;
     }
 
@@ -455,7 +476,8 @@ async function startResultsFlow() {
     if (!geo) {
       window.trackBhhhEvent?.('care_request_error');
       setStatus('Could not find that ZIP. Please try again.', true);
-      reassuranceMessage.textContent = 'We could not find that ZIP code. Please go back and try another one.';
+      reassuranceMessage.textContent = 'We could not find that ZIP code. Please check where care is needed and try again.';
+      backToSearch?.classList.remove('hidden');
       return;
     }
     currentGeoLabel = geo.label || '';
@@ -477,7 +499,6 @@ async function startResultsFlow() {
     });
 
     currentNearbyProviders = unique.filter((p) => !!p.id && !!p.email);
-    map.setView([geo.lat, geo.lon], 11);
     const cityName = extractCityFromLabel(geo.label, currentZip);
     if (!currentNearbyProviders.length) {
       showNoProvidersState(cityName);
@@ -486,7 +507,6 @@ async function startResultsFlow() {
       return;
     }
 
-    renderResults(unique, geo.label);
 
     const contactTarget = [currentContactPhone, currentContactEmail].filter(Boolean).join(' or ');
 
@@ -505,19 +525,15 @@ async function startResultsFlow() {
     // failed they saw a confident confirmation and a contradictory error at
     // the same time, and nobody had actually been contacted.
     const initialResult = await notifyInitialLead();
+    if (initialResult?.ok !== true) throw new Error('Request not confirmed');
     if (initialResult.deduplicated) {
       window.trackBhhhEvent?.('care_duplicate');
       setStatus('Request already received.');
       reassuranceMessage.textContent = 'We received this request within the last 24 hours. Please call (205) 739-1592 if you need help with an update.';
-      flowContinueBtn.textContent = 'Back to Search';
-      flowContinueBtn.onclick = () => { window.location.href = 'search.html'; };
-      flowSkipBtn.classList.add('hidden');
+      backToSearch?.classList.remove('hidden');
       return;
     }
     currentLeadId = initialResult.leadId || null;
-    // Measurement must never interrupt the family's request confirmation.
-    try { window.trackBhhhAcceptedRequest?.(initialResult); } catch (_) {}
-
 
     // The SERVER is authoritative about who was notified. It re-derives
     // eligibility from the submitted ZIP against its own provider records, so its
@@ -525,9 +541,11 @@ async function startResultsFlow() {
     // provider sitting right on the radius boundary, or one who has since paused
     // lead intake. Reporting the browser's own count would overstate what
     // actually happened.
-    const notifiedCount = Number.isFinite(Number(initialResult.notified))
-      ? Number(initialResult.notified)
-      : currentNearbyProviders.length;
+    const notifiedCount = initialResult.notified;
+    if (!initialResult.waitlisted && (!Number.isInteger(notifiedCount) || notifiedCount < 0 ||
+        (notifiedCount > 0 && (!initialResult.queued || !initialResult.leadId || initialResult.mode !== 'initial')))) {
+      throw new Error('Notification status not confirmed');
+    }
 
     if (initialResult.waitlisted || notifiedCount === 0) {
       // Nobody was eligible once the server checked. Say so plainly rather than
@@ -540,12 +558,20 @@ async function startResultsFlow() {
       return;
     }
 
+    try { window.trackBhhhAcceptedRequest?.(initialResult); } catch (_) {}
     window.trackBhhhEvent?.('care_matched');
     const providerWord = notifiedCount === 1 ? 'provider' : 'providers';
     reassuranceMessage.textContent = `Your request has been received and is being sent to ${notifiedCount} matched ${providerWord} near ${cityName}. They can contact you at ${contactTarget}.`;
     notifyMini.textContent = `Your request is being sent to ${notifiedCount} matched ${providerWord} near ${cityName}.`;
     setStatus(`Your request is being sent to ${notifiedCount} ${providerWord} near ${geo.label}.`);
     showResultsWithOptionalPrompt();
+    // An optional directory error cannot reverse an accepted request.
+    try {
+      renderResults(unique, geo.label);
+      loadResultsMap(geo, unique);
+    } catch (_) {
+      setStatus('The local directory could not load. Your request was received.', true);
+    }
   } catch (err) {
     console.error(err);
     // Never leave a "you're all set" message up when the notification failed.
@@ -554,24 +580,13 @@ async function startResultsFlow() {
     optionalCard?.classList.add('hidden');
     window.trackBhhhEvent?.('care_request_error');
     if (reassuranceCard && !reassuranceCard.classList.contains('hidden')) {
-      reassuranceMessage.textContent = 'We could not reach providers just now, so nobody has been contacted yet. Please try again, or contact us at contact@besthospice.com or (205) 739-1592 and we will connect you directly.';
-      if (flowContinueBtn) { flowContinueBtn.textContent = 'Back to Search'; flowContinueBtn.onclick = () => { window.location.href = 'search.html'; }; }
-      if (flowSkipBtn) flowSkipBtn.classList.add('hidden');
+      reassuranceMessage.textContent = 'We couldn’t confirm your request. Please call us to check before submitting again.';
+      backToSearch?.classList.remove('hidden');
     } else {
-      setStatus('We could not reach providers just now, so nobody has been contacted yet. Please try again, or contact us at contact@besthospice.com and we will connect you directly.', true);
+      setStatus('We couldn’t confirm your request. Please call (205) 739-1592 to check before submitting again.', true);
     }
   }
 }
-
-flowContinueBtn?.addEventListener('click', () => {
-  reassuranceCard?.classList.add('hidden');
-  optionalCard?.classList.remove('hidden');
-  optionalCard?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-});
-
-flowSkipBtn?.addEventListener('click', () => {
-  revealFinalScreen();
-});
 
 detailsSkipBtn?.addEventListener('click', () => {
   revealFinalScreen();
