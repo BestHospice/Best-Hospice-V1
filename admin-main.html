@@ -443,7 +443,7 @@
       <div class="card">
         <h2>Provider Subscriptions</h2>
         <p class="note">Who is actually being charged, straight from the Stripe status we record on each provider.</p>
-        <p class="note">Free receives leads and is never billed. Billed receives leads only while Stripe shows them current. Off receives nothing.</p>
+        <p class="note">Care requests are free. Payment status does not affect matching or notification timing. Use Notifications to pause or resume care requests. Free and Billed are internal labels only. Changing a label does not change Stripe.</p>
         <div class="stats-grid" id="sub-stats-grid" style="margin-bottom:12px;"></div>
         <div class="lead-tools">
           <input id="sub-search" type="text" placeholder="Filter by provider name or email...">
@@ -462,9 +462,9 @@
                 <th>Plan</th>
                 <th>Monthly</th>
                 <th>Stripe</th>
-                <th>Billing</th>
+                <th>Billing label</th>
                 <th>Renews</th>
-                <th>Set</th>
+                <th>Set label</th>
               </tr>
             </thead>
             <tbody id="sub-body"></tbody>
@@ -1660,12 +1660,12 @@
       });
 
       if (!list.length) {
-        subBody.innerHTML = '<tr><td colspan="6">No providers match this filter.</td></tr>';
+        subBody.innerHTML = '<tr><td colspan="7">No providers match this filter.</td></tr>';
         return;
       }
 
       const labels = { on: 'Paying', warn: 'Payment issue', off: 'Not paying' };
-      const billingPill = { free: 'on', paying: 'on', grace: 'warn', unpaid: 'off' };
+      const billingPill = { free: 'on', billed: 'on', unassigned: 'off' };
       subBody.innerHTML = list
         .map((p) => {
           const renews = p.currentPeriodEnd ? new Date(p.currentPeriodEnd) : null;
@@ -1673,13 +1673,10 @@
             ? renews.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
             : '-';
           const detail = p.status && p.state !== 'on' ? ` (${p.status})` : '';
-          const noLeads = p.leadsAllowed === false
-            ? ` <span style="font-size:11px;color:#991b1b;font-weight:700;">NO LEADS</span>${p.notificationsOn === false ? ' <span style="font-size:11px;color:#6b7280;font-weight:400;">(notifications off)</span>' : ''}`
-            : '';
           const btn = (mode, label) => (p.billingMode === mode
             ? ''
-            : `<button class="btn-sm ${mode === 'off' ? 'btn-del' : 'btn-toggle'}" data-bill-mode="${mode}" data-id="${p.id}">${label}</button>`);
-          const controls = btn('free', 'Free') + btn('billed', 'Billed') + btn('off', 'Off');
+            : `<button class="btn-sm btn-toggle" data-bill-mode="${mode}" data-id="${p.id}">${label}</button>`);
+          const controls = btn('free', 'Free') + btn('billed', 'Billed');
           return `
             <tr>
               <td>
@@ -1689,7 +1686,7 @@
               <td>${p.planTier}</td>
               <td>$${fmtNum(p.monthlyRate)}</td>
               <td><span class="sub-pill ${p.state}">${labels[p.state]}</span>${detail}</td>
-              <td><span class="sub-pill ${billingPill[p.billingState] || 'off'}">${p.billingLabel}</span>${noLeads}</td>
+              <td><span class="sub-pill ${billingPill[p.billingState] || 'off'}">${p.billingLabel}</span></td>
               <td>${renewsText}</td>
               <td style="display:flex;gap:6px;flex-wrap:wrap;">${controls}</td>
             </tr>
@@ -1708,8 +1705,8 @@
         const cards = [
           ['Paying Providers', fmtNum(t.paying || 0)],
           ['Monthly Recurring', `$${fmtNum(t.monthlyRecurring || 0)}`],
-          ['Free Version', fmtNum(t.freeVersion || 0)],
-          ['Switched Off', fmtNum(t.switchedOff || 0)],
+          ['Free label', fmtNum(t.freeVersion || 0)],
+          ['Payment issues', fmtNum(t.atRisk || 0)],
           ['Total Providers', fmtNum(t.providers || 0)]
         ];
         document.getElementById('sub-stats-grid').innerHTML = cards
@@ -1718,7 +1715,7 @@
         renderSubscriptions();
       } catch (err) {
         console.error('Subscriptions load failed', err);
-        subBody.innerHTML = '<tr><td colspan="6">Could not load subscription data.</td></tr>';
+        subBody.innerHTML = '<tr><td colspan="7">Could not load subscription data.</td></tr>';
       }
     }
 
@@ -1727,8 +1724,7 @@
       if (!btn) return;
       const mode = btn.dataset.billMode;
       const id = btn.dataset.id;
-      if (mode === 'off' && !confirm('Switch this provider off? They will stop receiving leads immediately.')) return;
-      if (mode === 'billed' && !confirm('Mark this provider as Billed? They will only receive leads while Stripe shows them current.')) return;
+      if (!confirm('Change the internal billing label? This does not change Stripe or care requests.')) return;
       btn.disabled = true;
       try {
         const res = await fetch(`/api/admin/provider-billing-mode/${id}`, {

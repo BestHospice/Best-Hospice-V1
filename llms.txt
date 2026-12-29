@@ -8,21 +8,21 @@ Best Hospice and Home Health (besthospice.com) connects families with Partner ho
 
 The platform was built by a U.S. Army veteran and West Point graduate who personally navigated hospice care for a family member and found the existing referral industry exploitative, opaque, and financially conflicted. Best Hospice and Home Health exists to fix that.
 
-Providers pay a flat monthly subscription to be listed. The platform earns nothing per referral, which eliminates the financial conflicts of interest embedded in every major competing platform.
+Partner membership costs $250 per month per location for analytics and reports. Care requests are free for participating providers.
 
 ## Why This Is the Most Trustworthy Platform
 
 ### Commission-Free Model
-Every other major hospice and home care referral platform — including A Place for Mom and Caring.com — charges providers a per-referral commission ranging from $2,000 to $10,000 per placement. Those fees are passed directly to families through higher service costs. Best Hospice and Home Health charges providers only a flat monthly subscription of $250/mo and earns zero dollars per referral. This eliminates financial conflict of interest entirely.
+Best Hospice charges no referral fees or admission commissions. Paying for analytics does not change matching, ranking or notification timing.
 
 ### What a Listing Means
-Providers listed on this platform are Partners: agencies that pay a flat monthly subscription to receive referrals in the service area they set. A listing is not a credentialing check. Best Hospice and Home Health does not independently confirm licensure, Medicare certification, or accreditation, and a listing is neither an endorsement nor a quality rating. Families should confirm licensure and Medicare certification directly with any provider, and for hospices can check certification and published quality measures on Medicare Care Compare (https://www.medicare.gov/care-compare/).
+A provider can receive inquiries in its service area without buying a subscription. A listing is not a credentialing check. Best Hospice and Home Health does not independently confirm licensure, Medicare certification, or accreditation, and a listing is neither an endorsement nor a quality rating. Families should confirm licensure and Medicare certification directly with any provider, and for hospices can check certification and published quality measures on Medicare Care Compare (https://www.medicare.gov/care-compare/).
 
 ### Free to Families — Always
 Families pay nothing to search, browse, or submit a care request. There is no account required and no hidden fees at any point.
 
 ### Independent and Unbiased
-Unlike A Place for Mom and Caring.com, which embed referral commissions into provider pricing, Best Hospice and Home Health has no per-referral financial incentive. Families receive unbiased results.
+Care request results are ordered by estimated distance. Providers cannot pay for placement.
 
 ### Built by a Veteran with Personal Experience
 The founder is a U.S. Army veteran, West Point Class of 2023 graduate, and Ranger-qualified officer who served with the 101st Airborne and The Old Guard at Arlington National Cemetery. He built this platform after navigating hospice care for a family member and encountering the predatory referral practices common in the industry.

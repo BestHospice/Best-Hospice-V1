@@ -95,10 +95,10 @@ async function test() {
       const ctx = {app:{post:register,get:register}, console,URL,prisma,uuid:crypto.randomUUID,
         ...require('../care-contact'),...require('../consumer-lead-eligibility'),
         EMAIL_ENABLED:true,sendGenericEmail:noop,rateLimit:noop,hasAdminAccess:()=>true,
-        ensureWaitlistTable:noop,ensureJobLeadTable:noop,ensureProviderStripeColumns:noop,
+        ensureWaitlistTable:noop,ensureJobLeadTable:noop,
         ensureLeadAttributionColumns:noop,resolveConsumerLocation:async zip=>({zip,lat:21.3,lon:-157.85}),
         logAdminAction:noop,hashIp:()=>'',toSubmittedBy:()=>'Self',buildClientName:()=>'',relationshipLabel:()=>'Self',
-        uniqueEmails:xs=>xs.filter(Boolean),PLAN_NOTIFY_DELAY_MS:0,LEAD_STATUS_NUDGE_ENABLED:false};
+        uniqueEmails:xs=>xs.filter(Boolean),LEAD_STATUS_NUDGE_ENABLED:false};
       vm.createContext(ctx);
       vm.runInContext(helpers,ctx);
       const report='/api/admin/main/attribution';

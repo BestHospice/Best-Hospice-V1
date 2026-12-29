@@ -904,14 +904,15 @@
           ? `Renews ${until.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
           : '';
       } else if (state === 'warn') {
-        label.textContent = 'Payment Issue';
-        detail.textContent = status ? `Stripe reports "${status}" — update your card in the billing portal.` : '';
+        label.textContent = 'Analytics payment issue';
+        detail.textContent = status ? `Stripe reports "${status}". Update your card in the billing portal.` : '';
       } else {
-        label.textContent = 'Subscription Off';
+        label.textContent = 'Analytics subscription off';
         detail.textContent = sub && sub.hasSubscription
           ? `Stripe reports "${status || 'canceled'}".`
           : 'No active subscription on file.';
       }
+      if (state !== 'on') detail.textContent += ' Care requests are free. Billing does not affect notifications.';
     }
 
     // ---- Testimonial submission ----

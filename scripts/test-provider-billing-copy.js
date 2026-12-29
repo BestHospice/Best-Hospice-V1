@@ -120,8 +120,13 @@ ok(/processed securely by Stripe/i.test(BILLING), '4f. Stripe processing stateme
 ok(/not a healthcare provider/i.test(BILLING), '4g. non-provider disclaimer intact');
 ok(/no paid placement/i.test(BILLING), '4h. no-paid-placement statement intact');
 
-// The three-part structure of what a subscription includes is unchanged.
-for (const feature of ['Listing', 'Analytics', 'Support']) {
+// Paid features and free referral access must stay distinct on the sales page.
+ok(!/<li><strong>Listing<\/strong>|subscribe to receive|pay to be listed/i.test(BILLING),
+   '4i. no paid listing or referral gate');
+ok(/Canceling or missing a payment does not change matching, notification timing or access to care requests/i.test(BILLING),
+   '4j. cancellation and payment issues do not change free care requests');
+ok(/Paying for analytics does not affect matching/i.test(SALES), '4k. sales copy explains equal access');
+for (const feature of ['Executive reports', 'Analytics', 'Support']) {
   ok(new RegExp(`<li><strong>${feature}</strong>`).test(BILLING),
      `4. the "${feature}" bullet is still present`);
 }

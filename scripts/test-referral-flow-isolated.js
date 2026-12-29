@@ -1,0 +1,94 @@
+// Runs production route and worker code with a disposable local DB and captured transport.
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),crypto=require('crypto');
+const {PrismaClient}=require('@prisma/client');
+const url=process.env.TEST_DATABASE_URL;
+if(!url)throw Error('TEST_DATABASE_URL required');
+const parsed=new URL(url);
+if(!['localhost','127.0.0.1'].includes(parsed.hostname)||parsed.pathname!='/bh_referral_flow_test_20261208')throw Error('Only the dedicated local test DB is allowed');
+const prisma=new PrismaClient({datasources:{db:{url}}});
+const source=fs.readFileSync(require('path').join(__dirname,'../server.js'),'utf8');
+const routes={},captured=[];let failSend=false;
+const ctx={console,Date,Set,Map,Number,String,Array,Math,parseInt,EMAIL_ENABLED:true,prisma,uuid:crypto.randomUUID,
+ ...require('../care-contact'), ...require('../consumer-lead-eligibility'),rateLimit:()=>{},requireProviderAuth:()=>{},
+ app:{post:(p,...handlers)=>routes[p]=handlers.at(-1),get:(p,...handlers)=>routes[p]=handlers.at(-1)},
+ ensureJobLeadTable:async()=>{},ensureWaitlistTable:async()=>{},
+ resolveConsumerLocation:async zip=>({zip,lat:21.3179,lon:-157.8521}),
+ toSubmittedBy:v=>v||'Self',buildClientName:(a,b)=>`${a} ${b}`.trim(),relationshipLabel:v=>v,
+ saveLeadAttribution:async()=>{},logAdminAction:async()=>{},hashIp:()=>'',
+ LEAD_STATUS_NUDGE_ENABLED:false,
+ uniqueEmails:xs=>[...new Set(xs.filter(Boolean))],smsEnabled:()=>false,
+ sendGenericEmail:async(...args)=>captured.push({coverage:args}),
+ sendProviderNotifications:async args=>{captured.push(args);return [{email:args.providers[0].email,status:failSend?'failed':'sent',messageId:failSend?null:'synthetic-message',error:failSend?'Synthetic transport failure':null}];},
+ getProviderContext:async id=>({providerId:id}),normalizeLeadOutcomeStatus:v=>v||'new',leadOutcomeLabel:v=>v};
+vm.createContext(ctx);
+vm.runInContext(source.match(/const PUBLIC_PROVIDER_WHERE = .*;/)[0],ctx);
+for(const path of ['/api/notify','/api/provider/leads','/api/search/providers']){
+ const start=source.indexOf(`app.${path==='/api/notify'?'post':'get'}('${path}'`);
+ const end=source.indexOf('\n});',start)+4;
+ assert.ok(start>0&&end>start);vm.runInContext(source.slice(start,end),ctx);
+}
+const start=source.indexOf('async function processNotificationJob('),end=source.indexOf('\n}',start)+2;
+vm.runInContext(source.slice(start,end),ctx);
+const response=()=>({code:200,status(n){this.code=n;return this;},json(v){this.body=v;return this;}});
+async function notify(email,ids=['near','far','internal','off']){const res=response();await routes['/api/notify']({body:{zip:'96813',answers:{timeline:'Testing only',contactEmail:email,contactPhone:'(205) 555-0100'},providers:ids.map(id=>({id,email:'forged@example.invalid'}))},headers:{},ip:'127.0.0.1'},res);assert.equal(res.code,200);return res.body;}
+async function dashboard(id){const res=response();await routes['/api/provider/leads']({providerUserId:id,query:{since:'2026-01-01'},ip:'127.0.0.1'},res);assert.equal(res.code,200);return res.body;}
+(async()=>{try{
+ await prisma.$executeRawUnsafe('TRUNCATE TABLE "Provider", "Lead", "NotificationJob" CASCADE');
+ for(const [id,extra] of [['near',{}],['far',{lat:33.4,lon:-112}],['internal',{internalRole:'cms_reference'}],['off',{receiveClientLeads:false}]])await prisma.provider.create({data:{id,name:`Synthetic ${id}`,email:`${id}@example.invalid`,address:'Synthetic address',city:'Test',state:'HI',zip:'96813',lat:21.3179,lon:-157.8521,serviceRadiusKm:60,billingMode:'free',...extra}});
+ const result=await notify();assert.equal(result.notified,1);assert.equal(result.queued,true);
+ let jobs=await prisma.notificationJob.findMany();assert.equal(jobs.length,1);assert.equal(jobs[0].providerId,'near');assert.equal(jobs[0].payload.providerEmail,'near@example.invalid');
+ assert.equal(jobs[0].payload.clientPhone,'(205) 555-0100');
+ assert.equal(jobs[0].payload.clientEmail,'Not provided');
+ assert.equal((await notify()).deduplicated,true);
+ assert.equal(await prisma.notificationJob.count(),1);
+ assert.equal((await dashboard('near')).total,0);
+ await ctx.processNotificationJob(jobs[0]);
+ assert.equal((await prisma.notificationJob.findUnique({where:{id:jobs[0].id}})).status,'sent');
+ const rows=await prisma.leadNotification.findMany();assert.equal(rows.length,1);assert.equal(rows[0].status,'sent');
+ assert.equal((await dashboard('near')).leads[0].leadId,result.leadId);
+ for(const id of ['far','internal','off'])assert.equal((await dashboard(id)).total,0);
+ assert.equal((await prisma.provider.findUnique({where:{id:'near'}})).leadCount,1);
+ console.log('PASS: real database matching, queue, server-owned recipient, notification record, provider counter, dashboard visibility and provider isolation');
+ failSend=true;const failed=await notify('synthetic-failure@example.invalid');const job=await prisma.notificationJob.findFirst({where:{leadId:failed.leadId}});await ctx.processNotificationJob(job);
+ assert.equal((await prisma.notificationJob.findUnique({where:{id:job.id}})).status,'failed');
+ assert.equal((await prisma.provider.findUnique({where:{id:'near'}})).leadCount,1);
+ assert.equal((await prisma.leadNotification.findFirst({where:{leadId:failed.leadId}})).status,'failed');
+ console.log('PASS: transport failure recorded without increasing sent-lead count');
+ assert.ok((await dashboard('near')).leads.some(l=>l.leadId===failed.leadId), 'An email transport failure does not hide a matched request from the provider');
+ assert.equal(captured.length,2);
+ // Use real request, queue, worker and dashboard handlers with captured mail.
+ failSend=false;
+ const fixture=await prisma.provider.findUnique({where:{id:'near'}});
+ const sameArea=['active','trialing','past_due','unpaid','canceled','incomplete'];
+ for(const status of sameArea){
+   await prisma.provider.create({data:{...fixture,id:status,name:status,email:status+'@example.invalid',
+     leadCount:0,billingMode:'billed',subscriptionStatus:status}});
+ }
+ const search=async()=>{
+   const res=response();
+   await routes['/api/search/providers']({},res);
+   assert.equal(res.code,200);
+   return res.body.providers;
+ };
+ const visible=await search();
+ assert.deepEqual(visible.map(p=>p.id).sort(),['near','far',...sameArea].sort());
+ assert.ok(visible.every(p=>!('planTier' in p || 'billingMode' in p || 'subscriptionStatus' in p)));
+ // One provider loses payment, another renews while opted out. Neither
+ // subscription event can change who is visible or their display order.
+ await prisma.provider.update({where:{id:'near'},data:{billingMode:'billed',subscriptionStatus:'past_due'}});
+ await prisma.provider.update({where:{id:'off'},data:{billingMode:'billed',subscriptionStatus:'active'}});
+ assert.deepEqual(await search(),visible);
+ await prisma.provider.update({where:{id:'near'},data:{billingMode:'free',subscriptionStatus:null}});
+ console.log('PASS: identical search list and order after payment failure and renewal, opt-out preserved');
+ const batch=await notify('equal-access@example.invalid',['near','far','internal','off',...sameArea]);
+ const queued=await prisma.notificationJob.findMany({where:{leadId:batch.leadId}});
+ assert.deepEqual(queued.map(j=>j.providerId).sort(),['near',...sameArea].sort());
+ assert.equal(new Set(queued.map(j=>j.runAt.getTime())).size,1);
+ for(const job of queued){
+   await ctx.processNotificationJob(job);
+   assert.ok((await dashboard(job.providerId)).leads.some(r=>r.leadId===batch.leadId));
+ }
+ assert.equal(captured.length,2+queued.length);
+ console.log('PASS: free, paid, trial, past-due, unpaid, canceled and incomplete accounts share one queue time and dashboard access');
+ console.log('No network transport used. Production untouched.');
+ }finally{await prisma.$disconnect();}})().catch(e=>{console.error(e);process.exitCode=1;});

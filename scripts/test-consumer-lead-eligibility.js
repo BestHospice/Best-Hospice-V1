@@ -4,7 +4,7 @@
  *
  *   A consumer's information may reach a provider only when the SERVER
  *   independently confirms that provider is public/non-internal, has
- *   receiveClientLeads = true, is billing-eligible, and geographically covers
+ *   receiveClientLeads = true, and geographically covers
  *   the consumer under the Best Hospice coverage rules.
  *
  * Provider careType is intentionally NOT part of eligibility, and there are
@@ -64,11 +64,11 @@ section('flag eligibility');
   ok(E.isProviderEligibleForConsumerLead(prov({ receiveClientLeads: undefined }), loc()) === false,
      '   …and a missing flag is rejected, not assumed true');
 
-  ok(E.isProviderEligibleForConsumerLead(prov({ billingMode: 'off' }), loc()) === false,
-     '4. billingMode = off REJECTED');
+  ok(E.isProviderEligibleForConsumerLead(prov({ billingMode: 'off', receiveClientLeads: false }), loc()) === false,
+     '4. migrated manual pause REJECTED');
   for (const st of ['past_due', 'canceled', 'unpaid', 'incomplete', '', null, undefined]) {
-    ok(E.isProviderEligibleForConsumerLead(prov({ billingMode: 'billed', subscriptionStatus: st }), loc()) === false,
-       `5. billed + subscriptionStatus ${JSON.stringify(st)} REJECTED`);
+    ok(E.isProviderEligibleForConsumerLead(prov({ billingMode: 'billed', subscriptionStatus: st }), loc()) === true,
+       `5. billed + subscriptionStatus ${JSON.stringify(st)} ACCEPTED`);
   }
   ok(E.isProviderEligibleForConsumerLead(prov({ billingMode: 'billed', subscriptionStatus: 'active' }), loc()) === true,
      '6. billed + active ACCEPTED');
@@ -279,7 +279,7 @@ section('/api/discharge-referral — fail closed, ZIP lists honoured');
   ok(/unroutedReason = 'geocode_failed'/.test(code),
      '62. a geocode failure is recorded as a reason and notifies ZERO providers');
   ok(/where: CONSUMER_LEAD_ELIGIBLE_WHERE/.test(code),
-     '63. it applies public/internal + receiveClientLeads + billing eligibility');
+     '63. it applies public/internal + receiveClientLeads only');
   ok(/providerCoversLocation\(p, patientLocation\)/.test(code),
      '64. …and the canonical coverage rule, so serviceZipCodes is honoured as exclusive');
   ok(/serviceZipCodes: true/.test(code), '   …and it now selects serviceZipCodes at all');
@@ -374,23 +374,33 @@ section('browser and server coverage semantics agree');
   ok(havDiff === 0, '77. server.js and the browser compute identical distances');
 }
 
-section('billing rule: in-memory twin agrees with the Prisma fragment');
+section('Care requests are independent of payments');
 {
-  // Not a substitute for the database test below, but it proves the two
-  // formulations of the billing rule were written to the same spec.
-  const modes = ['free', 'off', 'billed', 'somethingnew'];
-  const statuses = ['active', 'trialing', 'past_due', 'canceled', '', null];
-  let checked = 0;
-  for (const m of modes) {
-    for (const st of statuses) {
-      const p = prov({ billingMode: m, subscriptionStatus: st });
-      const expected = m === 'off' ? false : m === 'billed' ? (st === 'active' || st === 'trialing') : true;
-      ok(E.isBillingEligible(p) === expected,
-         `78. billingMode=${m} status=${JSON.stringify(st)} -> ${expected}`);
-      checked++;
+  const financial = /billingMode|subscriptionStatus|stripe|planTier|isBillingEligible|featured|paidPlacement/i;
+  ok(!financial.test(HELPER_CODE), '78. the shared rule has no financial inputs');
+  ok(JSON.stringify(E.CONSUMER_LEAD_ELIGIBLE_WHERE) === JSON.stringify({internalRole:null,receiveClientLeads:true}),
+     'Only public providers with notifications enabled enter matching');
+  for (const route of ['/api/notify', '/api/search/providers', '/api/discharge-referral']) {
+    const handler = SRC_CODE.split("('" + route + "'")[1]?.split('\n});')[0];
+    ok(handler && !financial.test(handler), route + ' does not consult billing, plans or Stripe');
+  }
+  ok(!financial.test(CLIENT), 'The care request page has no paid badge or placement input');
+  const stripeHook = SRC_CODE.split("app.post('/api/stripe/webhook'")[1].split('\n});')[0];
+  ok(!/billingMode|receiveClientLeads|planTier|featured|serviceZipCodes|serviceRadiusKm/.test(stripeHook),
+     'Stripe events never change matching, placement or notification settings');
+  const labels = SRC_CODE.split("app.patch('/api/admin/provider-billing-mode/:id'")[1].split('\n});')[0];
+  ok(!/receiveClientLeads|['"]off['"]/.test(labels), 'Admin bookkeeping cannot pause referrals');
+  const admin = fs.readFileSync(path.join(ROOT,'admin-main.html'),'utf8');
+  ok(!/btn\('off'|>NO LEADS<|only receive leads while Stripe/i.test(admin),
+     'The subscription panel does not link billing and referral eligibility');
+  for (const mode of ['free', 'billed', 'off', 'unknown']) {
+    for (const st of [null, 'trialing', 'active', 'past_due', 'unpaid', 'incomplete', 'canceled', 'paused']) {
+      const p = prov({billingMode:mode, subscriptionStatus:st});
+      const eligible = x => E.isProviderEligibleForConsumerLead({...p, ...x}, loc());
+      ok(eligible({}) && !eligible({receiveClientLeads:false}) && !eligible({internalRole:'cms_reference'})
+         && !eligible({serviceZipCodes:'99999'}), 'Same coverage and opt-out rules for ' + mode + '/' + st);
     }
   }
-  ok(checked === modes.length * statuses.length, `   …${checked} combinations checked`);
 }
 
 // ============================ DATABASE ======================================
@@ -424,10 +434,17 @@ const DB = process.env.TEST_DATABASE_URL;
     await insert('no-internal', { internalRole: 'cms_reference' });
     await insert('no-optout', { receiveClientLeads: false });
     await insert('no-billoff', { billingMode: 'off' });
-    await insert('no-lapsed', { billingMode: 'billed', subscriptionStatus: 'past_due' });
+    await insert('ok-canceled', { billingMode: 'billed', subscriptionStatus: 'canceled' });
+    await insert('ok-lapsed', { billingMode: 'billed', subscriptionStatus: 'past_due' });
     await insert('no-faraway', { lat: 40.7128, lon: -74.0060 });                    // New York
     await insert('ok-ziplist', { serviceZipCodes: '85004,85006', serviceRadiusKm: 0 });
     await insert('no-ziplist-other', { serviceZipCodes: '85006', serviceRadiusKm: 0 });
+
+    const migration = fs.readFileSync(path.join(ROOT, 'prisma/migrations/20261229130000_preserve_manual_referral_pauses/migration.sql'), 'utf8');
+    await prisma.$executeRawUnsafe(migration);
+    const paused = await prisma.provider.findUnique({where:{id:'no-billoff'}});
+    ok(!paused.receiveClientLeads && paused.receiveJobLeads && paused.billingMode === 'off',
+       'Migration preserves the manual pause without changing job or billing settings');
 
     // This is exactly the shape /api/notify uses.
     const runPipeline = async (requestedIds, location) => {
@@ -438,10 +455,10 @@ const DB = process.env.TEST_DATABASE_URL;
       return candidates.filter((p) => E.providerCoversLocation(p, location)).map((p) => p.id).sort();
     };
     const ALL = ['ok-hospice', 'ok-home', 'ok-billed', 'no-internal', 'no-optout', 'no-billoff',
-                 'no-lapsed', 'no-faraway', 'ok-ziplist', 'no-ziplist-other'];
+                 'ok-lapsed', 'ok-canceled', 'no-faraway', 'ok-ziplist', 'no-ziplist-other'];
 
     const eligible = await runPipeline(ALL, loc());
-    ok(JSON.stringify(eligible) === JSON.stringify(['ok-billed', 'ok-home', 'ok-hospice', 'ok-ziplist']),
+    ok(JSON.stringify(eligible) === JSON.stringify(['ok-billed', 'ok-canceled', 'ok-home', 'ok-hospice', 'ok-lapsed', 'ok-ziplist']),
        '79. the pipeline admits exactly the eligible providers', eligible.join(','));
     ok(eligible.includes('ok-home'),
        '80. a HOME CARE provider is admitted — cross-care-type routing is preserved');
@@ -453,8 +470,8 @@ const DB = process.env.TEST_DATABASE_URL;
        '82. a client-supplied OPTED-OUT provider id cannot expand eligibility');
     ok((await runPipeline(['no-faraway'], loc())).length === 0,
        '83. a client-supplied OUT-OF-AREA provider id cannot expand eligibility');
-    ok((await runPipeline(['no-billoff', 'no-lapsed'], loc())).length === 0,
-       '84. client-supplied billing-ineligible ids cannot expand eligibility');
+    ok((await runPipeline(['no-billoff'], loc())).length === 0,
+       '84. a legacy manual pause still blocks client-supplied ids');
     ok((await runPipeline(['no-ziplist-other'], loc())).length === 0,
        '85. a ZIP-list provider is not reachable for a ZIP outside its list, though 0 km away');
     const narrowed = await runPipeline(['ok-hospice'], loc());
@@ -477,7 +494,7 @@ const DB = process.env.TEST_DATABASE_URL;
       where: E.CONSUMER_LEAD_ELIGIBLE_WHERE,
       select: { id: true, lat: true, lon: true, serviceRadiusKm: true, serviceZipCodes: true }
     })).filter((p) => E.providerCoversLocation(p, loc())).map((p) => p.id).sort();
-    ok(JSON.stringify(dischargeEligible) === JSON.stringify(['ok-billed', 'ok-home', 'ok-hospice', 'ok-ziplist']),
+    ok(JSON.stringify(dischargeEligible) === JSON.stringify(['ok-billed', 'ok-canceled', 'ok-home', 'ok-hospice', 'ok-lapsed', 'ok-ziplist']),
        '91. discharge referrals use the same rule, honouring ZIP lists', dischargeEligible.join(','));
     const dischargeNoGeo = (await prisma.provider.findMany({
       where: E.CONSUMER_LEAD_ELIGIBLE_WHERE,

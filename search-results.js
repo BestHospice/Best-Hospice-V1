@@ -1,27 +1,3 @@
-const featuredProviders = [
-  {
-    name: 'Serenity Hospice Care',
-    address: '420 Peachtree St NE, Atlanta, GA 30308',
-    lat: 33.7725,
-    lon: -84.3857,
-    serviceRadiusKm: 120
-  },
-  {
-    name: 'HarborLight Hospice',
-    address: '845 N Michigan Ave, Chicago, IL 60611',
-    lat: 41.8995,
-    lon: -87.6244,
-    serviceRadiusKm: 90
-  },
-  {
-    name: 'Pacific Comfort Hospice',
-    address: '2100 Webster St, Oakland, CA 94612',
-    lat: 37.8123,
-    lon: -122.2621,
-    serviceRadiusKm: 100
-  }
-];
-
 let providerDirectory = [];
 let remoteProvidersLoaded = false;
 let turnstileToken = null;
@@ -99,17 +75,6 @@ function websiteAnchor(url) {
   const trimmed = url.trim();
   const href = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
   return `<a href="${href}" target="_blank" rel="noopener">Website - click here</a>`;
-}
-
-// Every subscribing provider shows the same "Partner" label. The old badge
-// exposed the billing tier to families as a one-to-three star rating, which
-// read as a quality score while actually measuring how much the provider pays.
-// Listing order still reflects tier; the results page says so plainly.
-function getPlanBadge(planTier) {
-  const tier = String(planTier || '').toLowerCase();
-  const known = ['priority', 'market_leader', 'advanced', 'featured', 'growth_plus',
-                 'verified', 'growth', 'starter'];
-  return known.includes(tier) ? '<span class="badge">Partner</span>' : '';
 }
 
 // Returns '' for anything unrecognised rather than defaulting to 'Hospice Care'.
@@ -191,21 +156,20 @@ function renderResults(centers, label) {
   }
   centers.forEach((center, index) => {
     const marker = L.marker([center.lat, center.lon]).addTo(markers);
-    const badge = getPlanBadge(center.planTier);
     const contactLines = [];
     if (center.phone) contactLines.push(center.phone);
     if (center.website) contactLines.push(websiteAnchor(center.website));
     if (center.email) contactLines.push(`<a href="mailto:${center.email}">${center.email}</a>`);
     const careLine = center.careType ? `<br><em>${formatCareType(center.careType)}</em>` : '';
     marker.bindPopup(
-      `<strong>${center.name}</strong><br>${center.address || 'Address not listed'}${careLine}${badge ? '<br><em>Partner provider</em>' : ''}<br>${contactLines.join(' | ')}`
+      `<strong>${center.name}</strong><br>${center.address || 'Address not listed'}${careLine}<br>${contactLines.join(' | ')}`
     );
 
     const item = document.createElement('li');
     item.className = 'result';
     const milesAway = center.distance ? (center.distance * 0.621371).toFixed(1) + ' mi away' : '';
     item.innerHTML = `
-      <p class="result-title">${index + 1}. ${center.name} ${badge}</p>
+      <p class="result-title">${index + 1}. ${center.name}</p>
       <p class="result-meta">
         ${center.careType ? `<span>${formatCareType(center.careType)}</span>` : ''}
         <span>${center.address || 'Address not listed'}</span>
@@ -223,7 +187,7 @@ function renderResults(centers, label) {
     });
     resultsList.appendChild(item);
   });
-  setStatus(`${centers.length} verified hospice, palliative, and home care providers serve your area (${label}).`);
+  setStatus(`${centers.length} directory listings near you (${label}).`);
 }
 
 async function loadTurnstileSiteKey() {
@@ -368,8 +332,7 @@ async function notifyInitialLead() {
         phone: p.phone || '',
         website: p.website || '',
         lat: p.lat,
-        lon: p.lon,
-        planTier: p.planTier
+        lon: p.lon
       })),
       answers: {
         timeline: currentTimeline,
@@ -406,8 +369,7 @@ async function notifyEnhancedDetails(detailsAnswers) {
         phone: p.phone || '',
         website: p.website || '',
         lat: p.lat,
-        lon: p.lon,
-        planTier: p.planTier
+        lon: p.lon
       })),
       answers: detailsAnswers,
       sessionId: currentSessionId || null
@@ -502,20 +464,9 @@ async function startResultsFlow() {
     await loadRemoteProviders();
     const directoryHits = getNearbyProviders(geo.lat, geo.lon, providerDirectory, radiusKm, currentZip);
 
-    const merged = [
-      ...directoryHits,
-      ...featuredProviders
-        .map((p) => ({
-          ...p,
-          distance: haversineKm(geo.lat, geo.lon, p.lat, p.lon),
-          source: 'featured'
-        }))
-        .filter((p) => providerMatchesCoverage(p, p.distance, radiusKm, currentZip))
-    ];
-
     const unique = [];
     const seen = new Set();
-    for (const p of merged) {
+    for (const p of directoryHits) {
       const key = `${p.name}-${p.lat}-${p.lon}`;
       if (seen.has(key)) continue;
       seen.add(key);

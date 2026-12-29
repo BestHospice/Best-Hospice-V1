@@ -32,6 +32,21 @@ the right level of care.
 **Do not add care-type filtering to `/api/notify` without approval, and do not
 make the public directory cross-service just because distribution is.**
 
+## Referral access is free
+
+The search results, family request and discharge referral routes use the same
+public-account, notification and service-area rules. Every eligible location
+in a family request receives the same scheduled queue time. Actual delivery
+depends on the transport. Payment status, trials, cancellation and legacy plan
+labels have no role in matching, order, notifications or access to requests.
+A subscription covers analytics and reports.
+
+Render applies `20261229130000_preserve_manual_referral_pauses` before the
+new code starts. It copies the old manual Off setting into the client notification
+preference without touching subscriptions or job alerts. Use Notifications for
+future pauses and resumes. Changing a billing label never reopens a paused location.
+No historical inquiries are replayed.
+
 ## The consequence to keep honest
 
 Because distribution is broader than the directory, family-facing copy must not

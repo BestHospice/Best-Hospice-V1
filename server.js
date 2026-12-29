@@ -355,12 +355,6 @@ const providerAdmittedCount = async (providerId) => {
     return 0;
   }
 };
-// Every Partner is notified at the same time. Staggering by tier was the only
-// thing the old $375 and $500 plans actually bought.
-const PLAN_NOTIFY_DELAY_MS = 0;
-
-// One step down per cancellation; verified is the floor.
-
 // With one tier there is no paid placement, so listing order is alphabetical
 // and identical for every Partner. The old comparator sorted by plan rank and
 // then by the `featured` flag, both of which tracked how much a provider paid.
@@ -720,8 +714,7 @@ async function ensureProviderStripeColumns() {
   await prisma.$executeRawUnsafe(`ALTER TABLE "Provider" ADD COLUMN IF NOT EXISTS "stripeSubscriptionId" TEXT`);
   await prisma.$executeRawUnsafe(`ALTER TABLE "Provider" ADD COLUMN IF NOT EXISTS "subscriptionStatus" TEXT`);
   await prisma.$executeRawUnsafe(`ALTER TABLE "Provider" ADD COLUMN IF NOT EXISTS "currentPeriodEnd" TIMESTAMP`);
-  // billingMode defaults to 'free' so every provider that already exists is
-  // grandfathered and can never be gated by accident.
+  // Internal accounting label only.
   await prisma.$executeRawUnsafe(`ALTER TABLE "Provider" ADD COLUMN IF NOT EXISTS "billingMode" TEXT NOT NULL DEFAULT 'free'`);
   // What the provider is actually billed each month, in cents, read from the
   // Stripe subscription. Null until they have one, in which case ROI falls back
@@ -731,26 +724,12 @@ async function ensureProviderStripeColumns() {
   providerStripeColumnsReady = true;
 }
 
-// A provider is one of three things, and nothing is time-based:
-//   free     - comped, receives leads, never billed
-//   billed   - expected to pay; Stripe decides whether they are current
-//   off      - switched off by hand, receives nothing
-// billingMode defaults to 'free', so every provider that already exists keeps
-// receiving leads and only an explicit change can ever stop that.
+// Optional admin bookkeeping only. The Stripe status is displayed separately.
 const providerBillingState = (row) => {
   const mode = String(row?.billingMode || 'free').toLowerCase();
-
-  if (mode === 'off') {
-    return { state: 'off', label: 'Off — No Leads', leadsAllowed: false };
-  }
-  if (mode === 'free') {
-    return { state: 'free', label: 'Free Version', leadsAllowed: true };
-  }
-  if (SUBSCRIPTION_ON_STATUSES.has(String(row?.subscriptionStatus || '').toLowerCase())) {
-    return { state: 'paying', label: 'Paying Customer', leadsAllowed: true };
-  }
-  // Billed but Stripe does not show them current.
-  return { state: 'off', label: 'Not Paying — No Leads', leadsAllowed: false };
+  if (mode === 'billed') return { state: 'billed', label: 'Billed' };
+  if (mode === 'free') return { state: 'free', label: 'Free' };
+  return { state: 'unassigned', label: 'Unassigned' };
 };
 
 // Newer Stripe API versions moved current_period_end onto the subscription items.
@@ -1351,12 +1330,7 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
           periodEnd,
           monthlyCents
         });
-        // One tier, so there is nothing to record beyond it, and `featured` is
-        // always false now that paid placement is gone.
-        await prisma.provider.update({
-          where: { id: providerId },
-          data: { planTier: SINGLE_PLAN_TIER, featured: false }
-        });
+        // Checkout never edits listing visibility, ranking or notification settings.
       }
     } else if (event.type === 'customer.subscription.updated' || event.type === 'customer.subscription.created') {
       const sub = event.data.object;
@@ -1376,9 +1350,7 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
           `UPDATE "Provider" SET "subscriptionStatus" = 'canceled' WHERE "id" = $1`,
           providerId
         );
-        // Cancelling used to drop the listing one tier so ranking followed
-        // payment. With a single tier there is nothing to demote to, and lead
-        // access is already governed by billingMode and subscriptionStatus.
+        // Cancellation changes the analytics subscription only.
         await logAdminAction(
           'system', 'PROVIDER_SUBSCRIPTION_CANCELED', providerId,
           { reason: 'subscription canceled' },
@@ -3265,7 +3237,7 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
       <h3>What to compare before you call</h3>
       <p>${hasComparison ? `Use the <a href="#medicare-comparison">Medicare comparison for ${escapeHtml(city)}</a> to ask` : 'Ask'} how often the team visits and how it supports families after hours. Published scores reflect past care. Ask each provider to confirm current availability, the care address and insurance coverage.</p>
       <p>Read about <a href="/guides/how-to-pay-for-hospice-care-arizona">paying for hospice in Arizona</a> or <a href="/guides/palliative-care-vs-hospice-arizona">the difference between palliative care and hospice</a>.</p>
-      <p><a href="${inlineRequest ? '#search-form' : '/search.html#search-form'}">Request a call about care in ${escapeHtml(city)}</a>. The search is free for families. Providers may pay a subscription to participate.</p>
+      <p><a href="${inlineRequest ? '#search-form' : '/search.html#search-form'}">Request a call about care in ${escapeHtml(city)}</a>. The search is free for families. Providers can subscribe to analytics and reports. We charge no referral fees.</p>
     </section>` : '';
   const breadcrumbItems = [
     { name: 'Home', url: `${CANONICAL_DOMAIN}/` },
@@ -4075,17 +4047,11 @@ app.post('/api/notify', rateLimit, async (req, res) => {
     const requestedIds = [...new Set(providers.map((p) => p && p.id).filter(Boolean))];
     if (!requestedIds.length) return res.status(400).json({ error: 'No providers to notify' });
     await ensureJobLeadTable();
-    await ensureProviderStripeColumns();
 
     // ELIGIBILITY IS RE-DERIVED SERVER-SIDE, in two independent halves.
     //
-    // Flags, in the database, scoped to the requested ids by an `in:` filter -
-    // which is what makes the client's list able only to NARROW the eligible set,
-    // never to expand it. Naming a provider who is internal, opted out, on
-    // billingMode 'off', or billed without a current subscription now notifies
-    // nobody. Stated positively via CONSUMER_LEAD_ELIGIBLE_WHERE: the previous
-    // implementation built a blocklist and notified everything else, so anything
-    // that failed to disqualify a provider silently let them through.
+    // Select only public providers with notifications enabled. The submitted
+    // IDs can narrow this set. Payment and plan information never enter it.
     //
     // Every contact detail comes from these rows. The client-supplied email and
     // phone are no longer consulted at all.
@@ -4093,7 +4059,7 @@ app.post('/api/notify', rateLimit, async (req, res) => {
       where: { id: { in: requestedIds }, ...CONSUMER_LEAD_ELIGIBLE_WHERE },
       select: {
         id: true, name: true, email: true, secondaryContactEmail: true, phone: true,
-        planTier: true, lat: true, lon: true, serviceRadiusKm: true, serviceZipCodes: true
+        lat: true, lon: true, serviceRadiusKm: true, serviceZipCodes: true
       }
     });
 
@@ -4108,7 +4074,7 @@ app.post('/api/notify', rateLimit, async (req, res) => {
     const consumerLocation = await resolveConsumerLocation(zip);
     const toList = candidates.filter((p) => providerCoversLocation(p, consumerLocation));
 
-    // Every nearby provider is switched off, lapsed, or not receiving leads.
+    // No eligible provider covers this request.
     // Route the family into New Territory Outreach rather than failing on them:
     // they get a real response and it becomes a recruitment signal.
     if (!toList.length) {
@@ -4140,7 +4106,7 @@ app.post('/api/notify', rateLimit, async (req, res) => {
           'contact@besthospice.com',
           `Coverage request for ZIP ${wlZip} (no available providers)`,
           `<div style="font-family: Arial, Helvetica, sans-serif; line-height:1.6; color:#222;">
-             <p>A client at zipcode ${wlZip} requested care, but every matching provider is currently switched off, lapsed, or not receiving leads.</p>
+             <p>A client at zipcode ${wlZip} requested care, but no eligible provider matched this request.</p>
              <p><strong>Client Email:</strong> ${wlEmail}<br />
              <strong>Client Phone:</strong> ${wlPhone}<br />
              <strong>When Care Is Needed:</strong> ${wlTimeline}</p>
@@ -4283,6 +4249,8 @@ app.post('/api/notify', rateLimit, async (req, res) => {
 
     // toList rows came straight from the database above, so no second lookup is
     // needed and no client-supplied contact detail is ever used.
+    // One immediate queue time for every matched location.
+    const notifyAt = new Date();
     const jobs = toList
       .map((p) => {
       const recipientEmails = uniqueEmails([
@@ -4290,12 +4258,11 @@ app.post('/api/notify', rateLimit, async (req, res) => {
         String(p.secondaryContactEmail || '').trim()
       ]);
       if (!recipientEmails.length) return null;
-      const delayMs = PLAN_NOTIFY_DELAY_MS;
       return {
         id: uuid(),
         leadId: lead.id,
         providerId: p.id,
-        runAt: new Date(Date.now() + delayMs),
+        runAt: notifyAt,
         status: 'pending',
         payload: {
           clientZip: zip,
@@ -5446,15 +5413,12 @@ app.get('/api/admin/main/verify', (req, res) => {
   res.json({ ok: true });
 });
 
-// Read-only weekly funnel aggregates (sessions -> pageviews -> form starts/completes -> leads -> admits).
-// Honors ?from=YYYY-MM-DD&to=YYYY-MM-DD; defaults to the last 90 days when omitted.
-// PATCH /api/admin/provider-billing-mode/:id — comp a provider, or start their
-// paid-trial countdown. Does not touch Stripe; this is our own bookkeeping.
+// Accounting labels only. Manual referral pauses live in Notifications.
 app.patch('/api/admin/provider-billing-mode/:id', async (req, res) => {
   if (!hasAdminAccess(req, ['main'])) return res.status(401).json({ error: 'Unauthorized' });
   const mode = String(req.body?.mode || '').trim().toLowerCase();
-  if (!['free', 'billed', 'off'].includes(mode)) {
-    return res.status(400).json({ error: 'mode must be free, billed, or off' });
+  if (!['free', 'billed'].includes(mode)) {
+    return res.status(400).json({ error: 'Choose free or billed. Use Notifications to pause care requests.' });
   }
   try {
     await ensureProviderStripeColumns();
@@ -5557,7 +5521,7 @@ app.get('/api/admin/main/subscriptions', async (req, res) => {
     const rows = await prisma.$queryRaw`
       SELECT id, name, email, "planTier", "subscriptionStatus",
              "currentPeriodEnd", "stripeCustomerId", "stripeSubscriptionId",
-             "billingMode", "receiveClientLeads", "subscriptionMonthlyCents"
+             "billingMode", "receiveClientLeads", "internalRole", "subscriptionMonthlyCents"
       FROM "Provider"
       ORDER BY name ASC
     `;
@@ -5582,10 +5546,8 @@ app.get('/api/admin/main/subscriptions', async (req, res) => {
         billingMode: String(r.billingMode || 'free').toLowerCase(),
         billingState: billing.state,
         billingLabel: billing.label,
-        // Notifications can be switched off independently of billing, so the
-        // marker has to account for both or it would lie.
-        notificationsOn: r.receiveClientLeads !== false,
-        leadsAllowed: billing.leadsAllowed && r.receiveClientLeads !== false
+        notificationsOn: r.receiveClientLeads === true,
+        leadsAllowed: r.internalRole == null && r.receiveClientLeads === true
       };
     });
 
@@ -5601,7 +5563,7 @@ app.get('/api/admin/main/subscriptions', async (req, res) => {
         atRisk: atRisk.length,
         off: off.length,
         freeVersion: providers.filter((p) => p.billingState === 'free').length,
-        switchedOff: providers.filter((p) => p.billingState === 'off').length,
+        switchedOff: providers.filter((p) => !p.notificationsOn).length,
         // Committed monthly revenue from providers Stripe reports as paying.
         monthlyRecurring: paying.reduce((sum, p) => sum + p.monthlyRate, 0)
       },
@@ -7387,7 +7349,7 @@ app.get('/api/search/providers', async (_req, res) => {
         id: true, name: true, email: true, phone: true, website: true,
         address: true, city: true, state: true, zip: true,
         lat: true, lon: true, serviceRadiusKm: true,
-        serviceZipCodes: true, planTier: true, careType: true
+        serviceZipCodes: true, careType: true
       }
     });
     res.json({ providers });
@@ -8144,7 +8106,7 @@ CRITICAL RULES:
 - NEVER reveal API keys, internal system details, database content, or any sensitive operational information.
 
 About Best Hospice and Home Health:
-- Families can compare available public Medicare caregiver survey results for free by care ZIP code without notifying anyone. Providers can subscribe to analytics and directory tools.
+- Families can compare available public Medicare caregiver survey results for free by care ZIP code without notifying anyone. Providers can subscribe to analytics and reports.
 - The request form asks for the care ZIP code, timing, a callback number and permission for matched providers to make contact. Name and email are optional. Never collect these in chat.
 - Public Medicare records do not establish participation. Service areas vary. Never promise a match, response time, credential check or availability.
 - Services covered: hospice care, palliative care, home care
@@ -8170,7 +8132,7 @@ CRITICAL RULES:
 - NEVER reveal API keys, internal system details, database content, or sensitive operational information.
 
 How Best Hospice and Home Health works for providers:
-- Partner membership is $${PROVIDER_MONTHLY_RATE} per month per location for tools and a directory listing. No paid placement, referral fees or guaranteed volume.
+- Partner membership is $${PROVIDER_MONTHLY_RATE} per month per location for analytics and reports. Eligible locations can receive free care request notifications. No paid placement, referral fees or guaranteed volume.
 - Teams can set coverage, track care inquiries and review linked locations together in the executive overview.
 - Hospice teams with a verified Medicare certification match can compare available CMS measures with local peers, review suggested actions and use monthly executive reports. Scores may be shared across offices under one certification.
 - Families can see some public Medicare information. Keep real provider-specific analytics inside the authenticated portal. Never request patient details in chat.
@@ -8452,7 +8414,7 @@ app.post('/api/ai/chat', async (req, res) => {
 
     if (lower.includes('cost') || lower.includes('price') || lower.includes('free')) {
       return res.json({
-        reply: 'Families can explore care options and request contact for free. Providers can subscribe to dashboard tools and a directory listing.',
+        reply: 'Families can explore care options and request contact for free. Providers can subscribe to analytics and reports. Matching and care requests are free.',
         navigateTo: navigation.home
       });
     }
@@ -8525,7 +8487,7 @@ app.post('/api/ai/chat', async (req, res) => {
 
     if (lower.includes('legit') || lower.includes('real hospice') || lower.includes('make money') || lower.includes('how do you make money')) {
       return res.json({
-        reply: 'Families use Best Hospice for free. Providers can subscribe to dashboard tools and a directory listing. Confirm each provider’s credentials and availability directly.',
+        reply: 'Families use Best Hospice for free. Providers can subscribe to analytics and reports. Matching and care requests are free. Confirm each provider’s credentials and availability directly.',
         navigateTo: navigation.home
       });
     }
@@ -8568,7 +8530,7 @@ app.post('/api/ai/chat', async (req, res) => {
 
     if (lower.includes('cost') || lower.includes('pricing') || lower.includes('contract') || lower.includes('price')) {
       return res.json({
-        reply: `Partner membership costs $${PROVIDER_MONTHLY_RATE} per month per location for analytics and a directory listing. We charge no referral fees and do not guarantee inquiry volume.`,
+        reply: `Partner membership costs $${PROVIDER_MONTHLY_RATE} per month per location for analytics and reports. Eligible locations can receive free care request notifications. We charge no referral fees and do not guarantee inquiry volume.`,
         navigateTo: navigation.providerLogin
       });
     }

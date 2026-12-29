@@ -43,11 +43,9 @@ const CONSUMER_LEAD_RADIUS_KM = 96.6;
  * that failed to disqualify a provider silently let them through. An allowlist
  * fails closed instead.
  *
- * The billing clause reproduces the pre-existing rule EXACTLY - excluded when
- * billingMode is 'off', and when billingMode is 'billed' without a current Stripe
- * status. 'free' (the schema default) is eligible, and so is any other mode, which
- * is the behaviour that was already shipped; this module preserves it rather than
- * quietly tightening it.
+ * Referral access is free. The Notifications setting stores every manual pause,
+ * including legacy pauses transferred from the old subscription controls.
+ * Payment, trial, subscription and plan fields must never affect this rule.
  *
  * `internalRole: null` is the same fragment as server.js PUBLIC_PROVIDER_WHERE and
  * is listed first for the same reason it always has been: an internal account must
@@ -56,10 +54,6 @@ const CONSUMER_LEAD_RADIUS_KM = 96.6;
 const CONSUMER_LEAD_ELIGIBLE_WHERE = Object.freeze({
   internalRole: null,
   receiveClientLeads: true,
-  OR: [
-    { billingMode: 'billed', subscriptionStatus: { in: ['active', 'trialing'] } },
-    { billingMode: { notIn: ['off', 'billed'] } }
-  ]
 });
 
 /**
@@ -133,23 +127,7 @@ function isProviderEligibleForConsumerLead(provider, location) {
   if (!provider) return false;
   if (provider.internalRole != null) return false;
   if (provider.receiveClientLeads !== true) return false;
-  if (!isBillingEligible(provider)) return false;
   return providerCoversLocation(provider, location);
-}
-
-/**
- * The in-memory twin of the billing clause in CONSUMER_LEAD_ELIGIBLE_WHERE, for
- * callers that already hold a provider row. A test asserts the two agree over
- * every mode/status combination.
- */
-function isBillingEligible(provider) {
-  const mode = String(provider && provider.billingMode);
-  if (mode === 'off') return false;
-  if (mode === 'billed') {
-    const status = String(provider.subscriptionStatus == null ? '' : provider.subscriptionStatus);
-    return status === 'active' || status === 'trialing';
-  }
-  return true;
 }
 
 module.exports = {
@@ -157,6 +135,5 @@ module.exports = {
   CONSUMER_LEAD_ELIGIBLE_WHERE,
   parseServiceZipCodes,
   providerCoversLocation,
-  isBillingEligible,
   isProviderEligibleForConsumerLead
 };

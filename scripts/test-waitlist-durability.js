@@ -289,29 +289,12 @@ section('A. ordering and structure of the handler');
     ok(!w.threw, '9i. a completely absent body does not throw');
   }
 
-  section('C. no consumer-routing code was changed');
+  section('C. waitlist storage stays separate from consumer routing');
   {
-    let diff = '';
-    try {
-      diff = execFileSync('git', ['diff', '-U0', 'origin/main', '--', 'server.js'],
-        { cwd: ROOT, encoding: 'utf8' });
-    } catch (_e) { diff = ''; }
-    const changed = diff.split('\n').filter((l) => /^[+-][^+-]/.test(l));
     const FORBIDDEN = ['CONSUMER_LEAD_ELIGIBLE_WHERE', 'providerCoversLocation',
-                       'isProviderEligibleForConsumerLead', 'careType', 'billingMode',
+                       'isProviderEligibleForConsumerLead', 'careType', 'billingMode', 'subscriptionStatus', 'planTier',
                        'receiveClientLeads', 'serviceZipCodes', 'serviceRadiusKm',
                        'internalRole', 'buildProviderCms', 'Cms'];
-
-    // The previous version of this block asserted `changed.length > 0` and then
-    // inspected the diff. That only held while this change was UNMERGED: once it
-    // landed on origin/main there was no diff left, and the assertion failed for
-    // a reason that had nothing to do with routing safety. It also allow-listed
-    // the whole tree to `server.js` plus test scripts, so any unrelated feature
-    // branch that added a file broke it too.
-    //
-    // Both were proxies for one invariant: THE WAITLIST ROUTE MUST NOT TOUCH
-    // CONSUMER LEAD ROUTING. That is now asserted directly, three ways, none of
-    // which depends on this change being unmerged or on what else a branch holds.
 
     // (1) The load-bearing check: the LIVE waitlist route mentions no routing
     //     identifier. True on any branch, merged or not, forever.
@@ -319,28 +302,18 @@ section('A. ordering and structure of the handler');
       ok(!CODE.includes(forbidden), `10c. the live waitlist route mentions no ${forbidden}`);
     }
 
-    // (2) No file that DECIDES consumer eligibility differs from origin/main. A
-    //     deny-list of the deciding files, not an allow-list of the tree: an
-    //     allow-list is what made the old assertion brittle.
-    //
-    //     `prisma/schema.prisma` and `prisma/migrations` used to sit in this list
-    //     as whole paths. That was a proxy, and too coarse a one: it treated ANY
-    //     schema edit or ANY new migration as an eligibility change, so an
-    //     authorised additive CMS model - which Provider eligibility never reads -
-    //     failed a consumer-routing guard. The schema half is now asserted
-    //     SEMANTICALLY in 10d2-10d4 against the fields eligibility actually uses.
-    //     `cms-hospice-market.js` was removed from this list after an audit proved
-    //     it is not reachable from any consumer-eligibility decision:
-    //     consumer-lead-eligibility.js has ZERO require() calls, and
-    //     buildProviderCmsMarket has exactly one call site in server.js, inside
-    //     the provider-authenticated /api/provider-intelligence/my-market route.
-    //     Pinning it byte-for-byte therefore blocked authorised CMS intelligence
-    //     work without protecting eligibility. The protection it was standing in
-    //     for is now asserted directly and semantically in 10d20-10d26, which is
-    //     both stronger and durable. The remaining CMS readers stay pinned: they
-    //     were not part of that audit.
-    const ROUTING_FILES = ['consumer-lead-eligibility.js',
-                           'cms-hospice-quality.js',
+    // (2) Pin coverage logic and CMS readers, while checking the actual
+    // non-financial flags below instead of pinning the former payment gate.
+    const coverage = src => src.match(/function parseServiceZipCodes[\s\S]*?function isProviderEligibleForConsumerLead/)?.[0];
+    const originalRule = execFileSync('git', ['show','origin/main:consumer-lead-eligibility.js'],
+      {cwd:ROOT, encoding:'utf8'});
+    const currentRule = fs.readFileSync(path.join(ROOT,'consumer-lead-eligibility.js'),'utf8');
+    ok(!!coverage(currentRule) && coverage(originalRule) === coverage(currentRule),
+       '10d. ZIP parsing, radius and coverage logic unchanged');
+    const { CONSUMER_LEAD_ELIGIBLE_WHERE: flags } = require('../consumer-lead-eligibility');
+    ok(JSON.stringify(flags) === JSON.stringify({internalRole:null,receiveClientLeads:true}),
+       '10d. consumer flag filter includes only public, opted-in providers');
+    const ROUTING_FILES = ['cms-hospice-quality.js',
                            'cms-hospice-competitors.js', 'cms-hospice-competitor-detail.js',
                            'cms-partner-badge.js', 'cms-provider-resolver.js'];
     let routingChanged = [];
@@ -350,26 +323,11 @@ section('A. ordering and structure of the handler');
         { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
     } catch (_e) { routingChanged = ['<git diff unavailable>']; }
     ok(routingChanged.length === 0,
-       '10d. no file that decides consumer eligibility differs from origin/main',
+       '10d. protected CMS readers unchanged from origin/main',
        routingChanged.join(' '));
 
-    // (2a) THE SCHEMA CONTRACT eligibility depends on. Every input to
-    //      isProviderEligibleForConsumerLead() is a field on Provider:
-    //        internalRole        - internal/test account exclusion
-    //        receiveClientLeads  - provider opt-out
-    //        billingMode         - 'off' excludes; 'billed' defers to status
-    //        subscriptionStatus  - gates billingMode 'billed'
-    //        serviceZipCodes     - exclusive ZIP list (coverage)
-    //        serviceRadiusKm     - radius mode (coverage)
-    //        lat, lon            - provider coordinates (coverage)
-    //      A type, nullability, default or removal change on any of these can
-    //      silently move the eligible set even with no code change at all - e.g.
-    //      receiveClientLeads defaulting to false, or billingMode defaulting to
-    //      'off', would quietly stop routing. careType is deliberately NOT here:
-    //      consumer routing is cross-care-type by policy, and a change that
-    //      STARTED filtering on it would have to edit consumer-lead-eligibility.js,
-    //      which 10d already pins byte-for-byte.
-    //
+    // (2a) Protect the coverage and opt-out schema along with legacy billing
+    //      fields used for migration and accounting. Billing cannot gate referrals.
     //      Whitespace is collapsed because `prisma format` realigns a model block
     //      whenever an unrelated field name changes its column width. Defaults,
     //      types and nullability all survive that normalisation.
@@ -528,7 +486,7 @@ section('A. ordering and structure of the handler');
       const contract = providerEligibilityContract;
       const real = contract(headSchema);
 
-      // Each of these is a change that WOULD move the eligible set.
+      // Each mutation changes a protected routing or accounting column.
       const cases = [
         ['receiveClientLeads default flipped to false',
           mutate('receiveClientLeads       Boolean                    @default(true)',
@@ -572,17 +530,10 @@ model TotallyUnrelatedAdditiveModel {
          '10d7. narrowed guard tolerates prisma-format whitespace realignment');
     }
 
-    // (3) If server.js DOES differ, no changed line may mention a routing
-    //     identifier. Skipped honestly when there is no diff, because (1)
-    //     already covers the merged state.
-    if (changed.length > 0) {
-      for (const forbidden of FORBIDDEN) {
-        ok(!changed.some((l) => l.includes(forbidden)),
-           `10e. no changed server.js line mentions ${forbidden}`);
-      }
-    } else {
-      ok(true, '10e. server.js matches origin/main — this change is merged, so (1) is the check');
-    }
+    // (3) Guard the live route itself. A whole-file diff would flag unrelated
+    // subscription and directory edits even if waitlist code never touched them.
+    ok(!/prisma\.provider\b|["']Provider["']|sendProviderNotifications|notificationJob|stripe/i.test(CODE),
+       '10e. the waitlist cannot query providers, queue provider mail or consult Stripe');
 
     // (4) And the route still does the durable thing this suite exists to guard.
     ok(/await prisma\.waitlistRequest\.create\(/.test(CODE),

@@ -262,17 +262,15 @@ const DB = process.env.TEST_DATABASE_URL;
     ok(normal.internalRole === null, '30. a normal provider has internalRole = NULL with no backfill');
     ok(internal.internalRole === 'cms_reference', '   the internal account carries cms_reference');
 
-    // 2. client leads — the EXACT production predicate
-    const excluded = await prisma.$queryRawUnsafe(
-      `SELECT id FROM "Provider"
-       WHERE ${INTERNAL_PROVIDER_SQL}
-          OR "receiveClientLeads" = false
-          OR "billingMode" = 'off'
-          OR ("billingMode" = 'billed' AND COALESCE("subscriptionStatus", '') NOT IN ('active', 'trialing'))`);
-    const exSet = new Set(excluded.map((r) => r.id));
-    ok(exSet.has('internal-1'),
+    // Use the actual matching rule so this test cannot drift from the server.
+    const { CONSUMER_LEAD_ELIGIBLE_WHERE } = require('../consumer-lead-eligibility');
+    const included = await prisma.provider.findMany({
+      where: CONSUMER_LEAD_ELIGIBLE_WHERE, select: { id: true }
+    });
+    const recipients = new Set(included.map(row => row.id));
+    ok(!recipients.has('internal-1'),
        '31. internal provider EXCLUDED from client leads despite receiveClientLeads=true, billingMode=free');
-    ok(!exSet.has('normal-1'), '32. normal provider is NOT excluded — existing behaviour preserved');
+    ok(recipients.has('normal-1'), '32. normal provider is NOT excluded — existing behaviour preserved');
 
     // 3. job leads — the EXACT production filter
     const jobRows = await prisma.$queryRawUnsafe(
