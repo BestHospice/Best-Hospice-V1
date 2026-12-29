@@ -1988,7 +1988,7 @@ const BLOCKED_STATIC_EXTENSIONS = new Set([
   '.tar',
   '.gz'
 ]);
-const BLOCKED_STATIC_BASENAMES = new Set(['.env', '.ds_store', 'readme.md', 'provider-checkout.js', 'provider-executive-report.js', 'provider-portfolio.js', 'family-hospice-search.js']);
+const BLOCKED_STATIC_BASENAMES = new Set(['.env', '.ds_store', 'readme.md', 'provider-checkout.js', 'provider-executive-report.js', 'provider-portfolio.js', 'family-hospice-search.js', 'admin-demand.js']);
 const rootStatic = express.static(__dirname, {
   dotfiles: 'deny',
   fallthrough: true,
@@ -7017,7 +7017,8 @@ app.delete('/api/admin/main/leads/:id', async (req, res) => {
   }
 });
 
-// GET /api/admin/main/leads-all — all leads with name, zip, date, admin status, and notified providers
+require('./admin-demand').registerDemand(app, prisma, hasAdminAccess);
+
 // Read-only attention queue. No geocoding, sends, retries or outcome mutations.
 app.get('/api/admin/main/attention', async (req, res) => {
   if (!hasAdminAccess(req, ['main'])) return res.status(401).json({ error: 'Unauthorized' });
@@ -7042,6 +7043,7 @@ app.get('/api/admin/main/attention', async (req, res) => {
   }
 });
 
+// GET /api/admin/main/leads-all — all leads with name, zip, date, admin status, and notified providers
 app.get('/api/admin/main/leads-all', async (req, res) => {
   if (!hasAdminAccess(req, ['main'])) return res.status(401).json({ error: 'Unauthorized' });
   try {

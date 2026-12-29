@@ -40,7 +40,8 @@
     "node-cron": "^4.2.1",
     "stripe": "^20.1.2",
     "twilio": "^4.23.0",
-    "uuid": "^9.0.1"
+    "uuid": "^9.0.1",
+    "zipcodes": "8.0.0"
   },
   "devDependencies": {
     "prisma": "^5.22.0"

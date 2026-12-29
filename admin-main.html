@@ -243,6 +243,7 @@
   </style>
   <script src="/admin-auth.js" defer></script>
 <link rel="stylesheet" href="/styles/site-theme.css?v=1">
+<link rel="stylesheet" href="/styles/admin-demand.css?v=1">
 </head>
 <body>
   <div class="admin-shell">
@@ -282,6 +283,45 @@
         </div>
         <p id="attention-status" class="note" role="status" aria-live="polite"></p>
         <div id="attention-items"></div>
+      </div>
+
+      <div class="card" id="demand-panel">
+        <h2>Unserved demand</h2>
+        <div class="ud-header">
+          <div><p class="ud-kicker">Provider outreach</p>
+            <h3>Where families need more options</h3>
+            <p>Start with the ZIP codes where the most people recently requested care without a match.</p>
+          </div>
+          <button class="ud-btn" data-refresh type="button">Refresh</button>
+        </div>
+        <div class="ud-controls">
+          <label>Look back<select data-days><option value="30">30 days</option><option value="90" selected>90 days</option><option value="180">180 days</option><option value="365">365 days</option></select></label>
+          <label>Care requested<select data-service><option value="all">All care types</option><option value="hospice">Hospice</option><option value="palliative">Palliative care</option><option value="home">Home care</option><option value="unspecified">Unspecified</option></select></label>
+          <label>State<select data-state><option value="">All states</option></select></label>
+          <label>Find an area<input type="search" data-query placeholder="City or ZIP" autocomplete="off"></label>
+        </div>
+        <p data-status role="status"></p>
+        <section data-content hidden>
+          <div class="ud-tabs" role="group" aria-label="Demand categories">
+            <button type="button" data-tab="gap" aria-pressed="true">Likely gaps <span></span></button>
+            <button type="button" data-tab="review" aria-pressed="false">Check coverage <span></span></button>
+            <button type="button" data-tab="later" aria-pressed="false">Later matches <span></span></button>
+          </div>
+          <p data-explainer></p>
+          <div class="ud-stats" data-stats></div>
+          <div class="ud-feature" data-feature></div>
+          <div class="ud-caption"><h4 data-title>Outreach priorities</h4><span data-count></span></div>
+          <div data-list></div>
+          <button type="button" class="ud-btn" data-more hidden>Show more ZIPs</button>
+          <details class="ud-notes">
+            <summary>How the ranking works and what we excluded</summary>
+            <p>ZIP codes are ranked by distinct contacts in the last 30 days, then the selected period, then the most recent request. Repeat phone numbers or emails within each ZIP count once, using the newest request. A shared contact may represent multiple people. One contact in two ZIPs counts in each.</p>
+            <p>We use saved unmatched requests only. A search, ZIP check or ad click never counts. “Unspecified” includes older records and people who chose all care types. Urgent counts include only requests marked urgent within the last seven days. Confirm the current need separately.</p>
+            <p>Coverage uses the current provider list, notification preferences, service type, explicit ZIP lists and approximate ZIP centers. Check live coverage before recruiting. A participating location may have changed since the request. A notification does not confirm contact or admission.</p>
+            <p data-removed></p>
+          </details>
+          <p class="ud-foot">For individual follow-up, open <button data-attention class="ud-link" type="button">Needs attention</button>. This report contains no family names, phone numbers or emails.</p>
+        </section>
       </div>
 
       <div class="split">
@@ -1014,6 +1054,7 @@
     </div>
   </div>
 
+  <script src="/admin-demand-view.js?v=1"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     const loginCard = document.getElementById('login-card');
@@ -3399,6 +3440,13 @@
       window.__adminPanelInit['Needs attention'] = load;
     })();
 
+    // Register before navigation restores the last selected panel.
+    window.__adminPanelInit['Unserved demand'] = () => {
+      const panel = document.getElementById('demand-panel');
+      if (window.AdminDemand) window.AdminDemand.mount(panel);
+      else panel.querySelector('[data-status]').textContent = 'Unable to load the report. Reload this page to try again.';
+    };
+
     // ---- Section navigation: group the existing cards into panels, add a sidebar ----
     (function setupSectionNav() {
       const dash = document.getElementById('dashboard');
@@ -3409,6 +3457,7 @@
       const PANELS = [
         { label: 'Overview',      start: 'Overview' },
         { label: 'Needs attention', start: 'Needs attention' },
+        { label: 'Unserved demand', start: 'Unserved demand' },
         { label: 'Website',       start: 'Website Engagement' },
         { label: 'Lead Trend',    start: 'Lead Trend' },
         { label: 'Geography',     start: 'Lead Heat Map' },
@@ -3560,8 +3609,8 @@
         const savedLabel = localStorage.getItem('bhAdminPanelLabel');
         const byLabel = PANELS.findIndex(p => p.label === savedLabel);
         const saved = parseInt(localStorage.getItem('bhAdminPanel'), 10);
-        // Existing numeric preferences predate the new second panel.
-        const migrated = saved >= 1 ? saved + 1 : saved;
+        // Existing numeric preferences predate both request panels.
+        const migrated = saved >= 1 ? saved + 2 : saved;
         if (byLabel >= 0) start = byLabel;
         else if (Number.isInteger(migrated) && migrated >= 0 && migrated < panels.length) start = migrated;
       } catch (_) {}

@@ -1,0 +1,77 @@
+#demand-panel { --ink:#173e38; --sub:#536b65; --rule:#d9e5de; color:var(--ink); padding:clamp(15px,2.2vw,30px); font:14px/1.5 system-ui,sans-serif; container-type:inline-size; }
+#demand-panel * {box-sizing:border-box}
+#demand-panel [hidden] {display:none!important}
+#demand-panel p {margin:0; font-size:14px; color:var(--sub); line-height:1.55}
+#demand-panel .ud-header, #demand-panel .ud-caption {display:flex; align-items:center; justify-content:space-between; gap:14px}
+#demand-panel h3 {font:normal clamp(25px,3vw,35px)/1.16 Georgia,serif; letter-spacing:-.6px; color:var(--ink); margin:5px 0 8px}
+#demand-panel .ud-kicker, #demand-panel .ud-feature small {font-size:11px; letter-spacing:1.6px; text-transform:uppercase; font-weight:700; color:#407357}
+#demand-panel :is(input,select,button) {font:inherit; color:var(--ink); background:white; padding:9px 12px; border-radius:10px; border:1px solid #b8cdc2; min-height:42px}
+#demand-panel :is(button,summary) {cursor:pointer; font-weight:600}
+#demand-panel :is(button,summary,input,select):focus-visible {outline:3px solid #ab7631;outline-offset:2px}
+#demand-panel button:hover {background:#eff6f1}
+#demand-panel button:disabled {opacity:.6; cursor:wait}
+#demand-panel .ud-controls {display:grid; gap:12px; grid-template-columns:1fr 1.3fr .95fr 1.4fr; margin:22px 0 6px}
+#demand-panel label {color:var(--sub); font-size:13px; display:grid; gap:5px; min-width:0}
+#demand-panel :is(select,input) {font-size:15px; font-weight:400; width:100%; min-width:0}
+#demand-panel [data-status], #demand-panel .ud-caption span {font-size:12px; color:var(--sub)}
+#demand-panel .ud-tabs {display:flex; gap:6px; flex-wrap:wrap; margin:20px 0 10px}
+#demand-panel .ud-tabs button {border-radius:24px; font-size:13px; padding:7px 11px}
+#demand-panel .ud-tabs span {margin-left:5px; font-variant-numeric:tabular-nums}
+#demand-panel .ud-tabs button[aria-pressed=true] {background:#18584b; color:white; border-color:#18584b}
+#demand-panel .ud-stats {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:18px 0 12px}
+#demand-panel .ud-stat {display:flex; flex-direction:column; justify-content:space-between; font-size:13px; color:#48605b; background:#f3f6f2; border-radius:12px; padding:14px}
+#demand-panel .ud-stat strong {display:block; color:var(--ink); font:normal 32px Georgia,serif; margin-top:5px}
+#demand-panel .ud-feature {padding:18px 20px; background:#153f38; color:white; border-radius:14px}
+#demand-panel .ud-feature small {color:#c5e5cb}
+#demand-panel .ud-feature strong {display:block; font:normal 24px/1.2 Georgia,serif; margin:5px 0}
+#demand-panel .ud-feature p {color:#e7f2ed}
+#demand-panel .ud-caption {margin:26px 0 8px}
+#demand-panel h4 {color:var(--ink); margin:0; font-size:17px}
+#demand-panel .ud-row {border-top:1px solid var(--rule); margin:0; padding:0}
+#demand-panel .ud-row summary {display:grid; grid-template-columns:26px minmax(0,1.6fr) 1fr minmax(127px,.9fr) 21px; padding:16px 6px; align-items:center; gap:14px; font-weight:400; list-style:none}
+#demand-panel .ud-row summary::-webkit-details-marker {display:none}
+#demand-panel .ud-row summary:hover {background:#f7faf8}
+#demand-panel .ud-row summary strong {display:block; font-weight:650; color:var(--ink); font-size:14px}
+#demand-panel .ud-row summary div span {display:block; font-size:12px; color:var(--sub); margin-top:2px}
+#demand-panel .ud-index {min-width:26px; text-align:center; color:#325c4b; font-size:13px; background:#e8f1e9; border-radius:30px; padding:4px 0}
+#demand-panel .ud-track {max-width:145px; background:#e8efea; border-radius:12px; height:6px; margin-top:7px}
+#demand-panel .ud-track div {background:#5c9278; height:100%; border-radius:12px}
+#demand-panel .ud-expand {font:normal 22px system-ui; text-align:center}
+#demand-panel .ud-row[open] .ud-expand {transform:rotate(45deg)}
+#demand-panel .ud-detail {background:#f6f9f6; padding:16px; border-radius:12px; margin-bottom:15px}
+#demand-panel .ud-detail p {margin-bottom:5px; color:#334f48}
+#demand-panel .ud-detail .ud-urgent {color:#89501f; font-weight:600}
+#demand-panel .ud-actions {display:flex; flex-wrap:wrap; gap:10px; margin-top:13px}
+#demand-panel .ud-action {max-width:100%; min-width:0; overflow-wrap:anywhere}
+#demand-panel .ud-action div:not(:empty) {margin-top:12px}
+#demand-panel .ud-action ul {max-height:230px; overflow:auto; margin:10px 0; padding-left:22px}
+#demand-panel .ud-action li {margin-bottom:6px}
+#demand-panel .ud-notes {margin-top:22px; border-top:1px solid var(--rule); padding:14px 0}
+#demand-panel .ud-notes p {font-size:13px; margin-top:10px}
+#demand-panel .ud-link {border:none; padding:0; background:none; min-height:auto; text-decoration:underline}
+#demand-panel .ud-foot {font-size:13px}
+#demand-panel .ud-empty {padding:22px 0}
+@container (max-width:650px) {
+  #demand-panel .ud-header {align-items:start}
+  #demand-panel .ud-controls, #demand-panel .ud-stats {grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px}
+  #demand-panel :is(input,select) {font-size:16px; padding:7px}
+  #demand-panel .ud-row summary {grid-template-columns:26px minmax(0,1fr) auto; gap:8px; padding:13px 0}
+  #demand-panel .ud-place {grid-column:2/4; padding-right:26px; grid-row:1}
+  #demand-panel .ud-expand {grid-column:3; grid-row:1; justify-self:end}
+  #demand-panel .ud-volume {grid-column:2}
+  #demand-panel .ud-row summary .ud-recency strong, #demand-panel .ud-row summary .ud-volume strong {font-size:13px}
+  #demand-panel .ud-recency {text-align:right}
+  #demand-panel .ud-stat {padding:11px}
+  #demand-panel .ud-tabs button {font-size:12px; padding:6px 10px}
+  #demand-panel .ud-feature {padding:15px}
+}
+@container (max-width:400px) {
+  #demand-panel .ud-header {display:grid}
+  #demand-panel .ud-header button {justify-self:start}
+  #demand-panel .ud-controls label:nth-child(2) {grid-column:1/-1;grid-row:2}
+  #demand-panel .ud-controls label:last-child {grid-column:1/-1}
+  #demand-panel .ud-volume {grid-column:2/-1}
+  #demand-panel .ud-recency {grid-column:2/-1; text-align:left; display:flex; gap:8px; align-items:baseline; flex-wrap:wrap}
+  #demand-panel .ud-tabs {display:grid}
+  #demand-panel .ud-tabs button {display:flex; justify-content:space-between; align-items:center; padding:8px 15px}
+}
