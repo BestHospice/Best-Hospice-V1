@@ -565,6 +565,15 @@
           </table>
         </div>
         <details>
+          <summary>Phoenix ZIP check and Tucson callback form</summary>
+          <p class="note">Since December 29, 2026. Each column counts consenting sessions per week. Visitors who used more than one form page that week are excluded here. The cities have different audiences. Use this comparison as a guide.</p>
+          <p class="note">ZIP results mean at least one participating location matched. A visitor can try several ZIPs. Callback starts count edits to timing or contact details. Queued means the site accepted a request for a provider. It does not confirm contact.</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Week of</th><th>Page</th><th>Form views</th><th>ZIP checks</th><th>ZIP results</th><th>Zero matches</th><th>Lookup errors</th><th>Callback starts</th><th>Submitted</th><th>Queued</th><th>Queued / views</th><th>Coverage requests</th></tr></thead>
+            <tbody id="care-pilots"></tbody>
+          </table></div>
+        </details>
+        <details>
           <summary>Compare city and standalone forms</summary>
           <p class="note">Only sessions with the updated tracking appear here. A view means the ZIP field came into view or someone interacted with the form. Validation issues count visits with a form error, even if corrected. The submission rate is submissions divided by views. A match does not confirm provider contact.</p>
           <div class="table-wrap"><table>
@@ -1418,6 +1427,19 @@
       };
       render(funnelBody, ['leads','accepted','paidAccepted','admits','admitRatePct'], false);
       render(document.getElementById('care-steps'), ['sessions','formViews','formStarts','noSubmit','formSubmits','matched','coverage','duplicates','errors','calls','formCompletes'], true);
+      const pilotRows = rows.flatMap(w => ['phoenix','tucson'].map(key => {
+        const group = w.pilots?.[key];
+        const data = careSource.value === 'google' ? group?.google : group;
+        if (!data?.formViews) return '';
+        const first = key === 'phoenix';
+        const counts = [data.formViews, data.zipChecks, data.zipResults, data.zipEmpty, data.zipErrors,
+          data.callbackStarts, data.formSubmits, data.matched, data.coverage]
+          .map((v,i) => !first && i >= 1 && i <= 4 ? 'N/A' : fmtNum(v || 0));
+        counts.splice(8,0, (100 * (data.matched || 0) / data.formViews).toFixed(1) + '%');
+        return `<tr><td>${w.weekStart}</td><td>${first ? 'Phoenix' : 'Tucson'}</td>${counts.map(v => `<td>${v}</td>`).join('')}</tr>`;
+      })).join('');
+      document.getElementById('care-pilots').innerHTML = pilotRows ||
+        '<tr><td colspan="12">No measured pilot form views for this selection yet.</td></tr>';
       const placements = {city:'City page', standalone:'Standalone', both:'Both'};
       const formRows = rows.flatMap(w => Object.entries(placements).map(([key,label]) => {
         const group = w.forms?.[key];

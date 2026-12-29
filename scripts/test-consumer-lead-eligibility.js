@@ -256,11 +256,14 @@ section('/api/search/providers — same rule, so display matches routing');
      '58. /api/public/providers is UNAFFECTED — a paused provider still appears in the directory');
   ok(pub && /PUBLIC_PROVIDER_WHERE/.test(pub[0]),
      '   …and still excludes internal accounts');
-  // Four code references: the import, plus exactly three consumers - /api/notify,
-  // /api/search/providers and /api/discharge-referral. A fifth would mean a new,
-  // untested consumer of the eligibility rule.
+  // The coverage preview is an additional read-only consumer.
+  const preview = SRC_CODE.split("app.post('/api/search/coverage-preview'")[1]?.split('\n});')[0];
+  ok(preview && /CONSUMER_LEAD_ELIGIBLE_WHERE/.test(preview) && /providerCoversLocation/.test(preview),
+     'Preview uses the server eligibility and geography checks');
+  ok(preview && !/\.create\(|sendGenericEmail|sendProviderNotifications/.test(preview),
+     'Preview creates no requests and sends no notifications');
   const eligRefs = (SRC_CODE.match(/CONSUMER_LEAD_ELIGIBLE_WHERE/g) || []).length;
-  ok(eligRefs === 4, '59. the eligibility fragment has exactly three consumers plus its import',
+  ok(eligRefs === 5, '59. the eligibility fragment has exactly four consumers plus its import',
      String(eligRefs));
   ok((SRC_CODE.match(/require\('\.\/consumer-lead-eligibility'\)/g) || []).length === 1,
      '   …imported in exactly one place');
@@ -380,7 +383,7 @@ section('Care requests are independent of payments');
   ok(!financial.test(HELPER_CODE), '78. the shared rule has no financial inputs');
   ok(JSON.stringify(E.CONSUMER_LEAD_ELIGIBLE_WHERE) === JSON.stringify({internalRole:null,receiveClientLeads:true}),
      'Only public providers with notifications enabled enter matching');
-  for (const route of ['/api/notify', '/api/search/providers', '/api/discharge-referral']) {
+  for (const route of ['/api/notify', '/api/search/providers', '/api/search/coverage-preview', '/api/discharge-referral']) {
     const handler = SRC_CODE.split("('" + route + "'")[1]?.split('\n});')[0];
     ok(handler && !financial.test(handler), route + ' does not consult billing, plans or Stripe');
   }

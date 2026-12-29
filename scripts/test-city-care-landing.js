@@ -35,7 +35,10 @@ for(const city of ['Phoenix','Tucson','Scottsdale','Chandler','Mesa','Glendale',
    assert.ok(html.includes('href="tel:+12057391592" data-care-call'));
    assert.ok(!html.includes('A Phoenix or Tucson office'));
    assert.ok(guide.related.every(slug=>ctx.arizonaCareGuides[slug]));
+   assert.equal(html.includes('data-zip-first'),city==='Phoenix');
+   assert.equal(html.includes('src="/phoenix-care.js?v=1"'),city==='Phoenix');
    if (embedded) {
+     assert.ok(html.includes('src="/analytics-tracker.js?v=4"'));
      assert.equal(directLink, -1);
      assert.match(html, /href="#search-form"/);
      assert.equal((html.match(/<form /g)||[]).length,1);

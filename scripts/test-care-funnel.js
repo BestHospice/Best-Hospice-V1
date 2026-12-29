@@ -89,14 +89,23 @@ async function checkDatabase() {
         app:{get:(_,fn)=>route=fn},hasAdminAccess:()=>true,prisma:tx,console,
         ensureWebsiteEventsTable:noop,ensureLeadAdminStatusColumns:noop,ensureLeadAttributionColumns:noop
       });
-      for (const [id,names] of [['ad',['google_ad_arrival','care_form_view','care_form_invalid','care_form_invalid','care_form_start','care_form_start','form_submit_initial','care_matched','ads_tag_queued','ads_tag_callback']],['organic',['care_form_view','care_form_start','care_call_tap']],['ad2',['google_ad_arrival','care_form_view']],['ad3',['google_ad_arrival','page_view']]]) {
+      for (const [id,names] of [['ad',['google_ad_arrival','care_pilot_view','care_callback_start','care_form_view','care_form_invalid','care_form_invalid','care_form_start','care_form_start','form_submit_initial','care_matched','ads_tag_queued','ads_tag_callback']],['organic',['care_form_view','care_form_start','care_call_tap']],['ad2',['google_ad_arrival','care_form_view']],['ad3',['google_ad_arrival','page_view']]]) {
         for(const eventType of names)await tx.websiteEvent.create({data:{id:require('node:crypto').randomUUID(),viewerId:id,sessionId:id,eventType,eventValue:eventType==='care_form_view'?(id==='ad'?'city':'standalone'):null,path:id==='ad'?'/hospice-care/tucson-az':'/search.html',createdAt:ts}});
+      }
+      for(const eventType of ['care_form_view','care_pilot_view','care_zip_check','care_zip_check','care_zip_result','care_zip_empty','care_zip_error']){
+        await tx.websiteEvent.create({data:{id:require('node:crypto').randomUUID(),viewerId:'phx',sessionId:'phx',eventType,
+          eventValue:eventType==='care_form_view'?'city':null,path:'/hospice-care/phoenix-az/',createdAt:ts}});
       }
       const lead=await tx.lead.create({data:{zip:'85268',submittedBy:'Self',lastChannel:'google_paid',createdAt:ts}});
       for (const providerId of ['one','two']) await tx.notificationJob.create({data:{leadId:lead.id,providerId,runAt:ts,payload:{notificationType:'initial'}}});
       let result;
       await route({query:{from:'2026-12-22',to:'2026-12-22'}},{json:r=>{result=r},status:()=>{throw Error('Route failed')}});
       const week=result.weeks[0];
+      assert.equal(week.pilots.tucson.google.callbackStarts,1);
+      assert.equal(week.pilots.tucson.google.matched,1);
+      for(const k of ['formViews','zipChecks','zipResults','zipEmpty','zipErrors'])assert.equal(week.pilots.phoenix[k],1,k);
+      assert.equal(week.pilots.phoenix.formSubmits,0);
+      assert.equal(week.pilots.phoenix.google.formViews,undefined);
       assert.equal(week.formStarts,2);assert.equal(week.formSubmits,1);assert.equal(week.noSubmit,1);
       assert.equal(week.accepted,1);assert.equal(week.paidAccepted,1);assert.equal(week.google.sessions,3);
       assert.equal(week.google.formViews,2);
@@ -117,7 +126,9 @@ checkDatabase().catch(e=>{console.error(e);process.exitCode=1;});
   const elements = {};
   const careSource = {value:'all', addEventListener(){}};
   const cells = {formViews:4,formStarts:2,validationIssues:1,formSubmits:1,matched:1,coverage:0,errors:0};
-  const weeks = [{weekStart:'2026-12-21',forms:{
+  const weeks = [{weekStart:'2026-12-21',pilots:{
+    phoenix:{...cells,zipChecks:3},tucson:{...cells,google:{...cells,formViews:2}}
+  },forms:{
     city:{...cells,google:{...cells,formViews:2}}, standalone:{...cells,google:{}}
   }}];
   const section = admin.slice(admin.indexOf('let funnelWeeks ='),admin.indexOf('function renderAdmitRates('));
@@ -126,10 +137,14 @@ checkDatabase().catch(e=>{console.error(e);process.exitCode=1;});
   vm.runInNewContext(section+'; renderFunnel(weeks)',ui);
   const placements = elements['care-placements'];
   assert.match(placements.innerHTML,/City page.*25\.0%.*Standalone/);
+  const pilot = elements['care-pilots'];
+  assert.match(pilot.innerHTML,/Phoenix.*25\.0%.*Tucson.*N\/A/);
   careSource.value='google';
   ui.renderFunnel(weeks);
   assert.match(placements.innerHTML,/City page.*50\.0%/);
   assert.doesNotMatch(placements.innerHTML,/Standalone/);
+  assert.doesNotMatch(pilot.innerHTML,/Phoenix/);
+  assert.match(pilot.innerHTML,/Tucson.*50\.0%/);
   ui.renderFunnel([{weekStart:'2026-12-14'}]);
   assert.match(placements.innerHTML,/No measured form views/);
 }
@@ -142,3 +157,27 @@ checkDatabase().catch(e=>{console.error(e);process.exitCode=1;});
   assert.equal(sent,false);
 }
 console.log('PASS: admin form comparison, paid traffic filter, pre-launch weeks and declined consent');
+
+// A ZIP lookup alone is never a callback start or a submitted request.
+for(const city of ['phoenix','tucson']){
+  const listeners = {};
+  const tracked = [];
+  const page = {...location,pathname:'/hospice-care/'+city+'-az',search:''};
+  const win = {location:page,crypto:window.crypto,IntersectionObserver:window.IntersectionObserver,addEventListener(){}};
+  const doc = {...document,querySelector:()=>({id:'search-form',hasAttribute:()=>true,querySelector:()=>({}),
+    addEventListener:(key,fn)=>(listeners[key]??=[]).push(fn)})};
+  vm.runInNewContext(read('analytics-tracker.js'),{...context,document:doc,window:win,location:page,
+    fetch:(_,opts)=>{tracked.push(JSON.parse(opts.body));return Promise.resolve();}});
+  const count = type=>tracked.filter(x=>x.eventType===type).length;
+  const edit = (name,value)=>listeners.input.forEach(fn=>fn({target:{name,value}}));
+  edit('zip','85004');
+  if(city==='phoenix') win.trackBhhhEvent('care_zip_check');
+  assert.equal(count('care_pilot_view'),1);
+  assert.equal(count('care_callback_start'),0);
+  assert.equal(count('form_submit_initial'),0);
+  edit('contactPhone','2025550151');
+  edit('timeline','test-timing');
+  assert.equal(count('care_callback_start'),1);
+  assert.doesNotMatch(JSON.stringify(tracked),/85004|2025550151|test-timing/);
+}
+console.log('PASS: city form steps are distinct and contain no field values');

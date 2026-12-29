@@ -142,6 +142,7 @@
     const form = document.querySelector('form[action="search-results.html"], form[data-city-request]');
     if (form) {
       const placement = form.hasAttribute('data-city-request') ? 'city' : 'standalone';
+      const pilot = placement === 'city' && /^\/hospice-care\/(phoenix|tucson)-az\/?$/.test(location.pathname);
       const signal = eventType => postEvent({ eventType, eventValue: placement }, true);
       let viewed = false;
       let entered = false;
@@ -152,6 +153,7 @@
         viewed = true;
         observer?.disconnect();
         signal('care_form_view');
+        if (pilot) signal('care_pilot_view');
       };
       // Observe the first field, even if the rest of the form is below the fold.
       const firstField = form.querySelector('input[name="zip"]') || form;
@@ -175,6 +177,18 @@
         entered = true;
         signal('care_form_start');
       };
+      if (pilot) {
+        let edited = false;
+        const onEdit = e => {
+          if (edited || window.bhhhConsentGranted === false ||
+              !['timeline','contactPhone','contactEmail','contactName'].includes(e.target?.name)) return;
+          edited = true;
+          start();
+          signal('care_callback_start');
+        };
+        form.addEventListener('input', onEdit);
+        form.addEventListener('change', onEdit);
+      }
       form.addEventListener('input', start);
       form.addEventListener('change', start);
       // One signal per form. Never send the value, error message or field name.

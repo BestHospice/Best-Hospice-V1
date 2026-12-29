@@ -142,3 +142,30 @@
   .city-direct .city-care-intro .city-call-name { display:inline }
   .city-direct .city-care-intro .city-call { flex-wrap:wrap; gap:4px }
 }
+
+/* Phoenix only. Without the enhancement, show the ordinary single-step form. */
+.city-callback[data-zip-first] [hidden],
+.city-callback[data-step] .callback-heading,
+.city-callback[data-step="zip"] > :is(label, details, button, .city-match-note, .city-fallback),
+.city-callback[data-step="zip"] > .city-fields > label:last-child,
+.city-callback[data-step="callback"] > .city-fields > label:first-child { display:none }
+.city-callback[data-step] > .city-fields { grid-template-columns:minmax(0,1fr) }
+.city-callback[data-step] :is(.zip-intro,.zip-actions,.zip-result) p {
+  margin:6px 0 0; font:400 15px/1.5 'DM Sans',sans-serif; color:#405f56;
+}
+.city-callback[data-step] .zip-step, .city-callback[data-step] .zip-intro .zip-step {
+  margin:0 0 9px; text-transform:uppercase; letter-spacing:1.7px; color:#396c57; font:700 12px/1.4 'DM Sans',sans-serif;
+}
+.city-callback[data-step] .zip-intro h2 { font-size:clamp(26px,4vw,34px); text-wrap:balance; line-height:1.15 }
+.city-callback[data-step] .zip-actions { text-align:center }
+.city-callback[data-step] .zip-actions button { width:100% }
+.city-callback[data-step] .zip-actions p { font-size:13px }
+.city-callback[data-step] .zip-actions .zip-trust { margin-top:15px; color:#235e50; font-weight:600 }
+.city-callback[data-step] .zip-actions [role=status]:empty { display:none }
+.city-callback[data-step] .zip-meta { display:flex; align-items:center; justify-content:space-between; gap:8px }
+.city-callback[data-step] .zip-meta .zip-step { margin:0 }
+.city-callback[data-step] .zip-link { background:transparent; text-decoration:underline; text-underline-offset:3px; color:#235e50; font-size:14px; padding:8px 0; min-height:44px }
+.city-callback[data-step] .zip-result h2 { line-height:1.22; text-wrap:balance }
+.city-callback[data-step="zip"] input[name=zip] { min-height:52px; font-size:18px }
+.city-callback[data-step="callback"] .zip-result p { font-size:14px; line-height:1.4 }
+.city-callback[data-step] :is(button, label) { white-space:normal }

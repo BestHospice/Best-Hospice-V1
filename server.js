@@ -3069,7 +3069,7 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script src="/cookie-consent.js?v=2" defer></script>
-    <script src="/analytics-tracker.js?v=3" defer></script>
+    <script src="/analytics-tracker.js?v=4" defer></script>
     <script src="/attribution.js" defer></script>
     <script src="/marketing-consent-loader.js?v=3" defer></script>
     <title>${title}</title>
@@ -3094,7 +3094,7 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
     <script src="/abel-chat.js?v=2" defer></script>
     <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
   <link rel="stylesheet" href="/styles/site-theme.css?v=1">
-  ${patientLanding ? '<link rel="stylesheet" href="/styles/city-care.css?v=6">' : ''}
+  ${patientLanding ? '<link rel="stylesheet" href="/styles/city-care.css?v=7">' : ''}
 </head>
   <body class="seo-page${patientLanding ? ' patient-landing' : ''}">
     <div class="page-shell">
@@ -3152,7 +3152,7 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
   </html>`;
 }
 
-function renderCityRequest(city) {
+function renderCityRequest(city, zipFirst = false) {
   return `
     <div data-care-cookies></div>
     <div class="city-request-layout">
@@ -3163,7 +3163,17 @@ function renderCityRequest(city) {
         <p class="city-assurance">Free for families<span> · No obligation · No account required</span></p>
         <a class="city-call" href="tel:+12057391592" data-care-call>Call <span class="city-call-name">Best Hospice</span> <span>(205) 739-1592</span></a>
       </div>
-      <form id="search-form" aria-labelledby="callback-title" class="city-callback city-care-card city-care-primary" action="/search-results.html" method="post" data-city-request>
+      <form id="search-form" aria-labelledby="callback-title" class="city-callback city-care-card city-care-primary" action="/search-results.html" method="post" data-city-request${zipFirst ? ' data-zip-first' : ''}>
+        ${zipFirst ? `<div class="zip-intro" hidden>
+          <p class="zip-step">Step 1 of 2</p>
+          <h2 id="zip-intro-title">Find care for someone you love</h2>
+          <p>Enter the ZIP code where care is needed to see how many participating providers match.</p>
+        </div>` : ''}
+        ${zipFirst ? `<div class="zip-result" hidden>
+          <div class="zip-meta"><span class="zip-step">Step 2 of 2</span><button type="button" class="zip-link" data-change-zip>Change ZIP</button></div>
+          <h2 id="zip-match-title" tabindex="-1"></h2>
+          <p data-match-explanation></p>
+        </div>` : ''}
         <div class="callback-heading">
           <h2 id="callback-title">Request a free callback</h2>
           <p>We’ll check your ZIP and show you if there’s a match. Local providers may call to discuss care.</p>
@@ -3172,7 +3182,7 @@ function renderCityRequest(city) {
           <label>Care ZIP code
             <input name="zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" placeholder="5-digit ZIP" autocomplete="postal-code" required>
           </label>
-          <label>When needed?
+          <label>${zipFirst ? 'How soon do you need help?' : 'When needed?'}
             <select name="timeline" required>
               <option value="">Select timing</option>
               <option>Urgently (within days)</option>
@@ -3182,7 +3192,14 @@ function renderCityRequest(city) {
             </select>
           </label>
         </div>
-        <label>Callback number
+        ${zipFirst ? `<div class="zip-actions" hidden>
+          <button type="button" data-check-zip>Find care near me <span aria-hidden="true">→</span></button>
+          <p role="status" data-zip-status></p>
+          <button type="button" class="zip-link" data-skip-preview hidden>Continue without a preview</button>
+          <p class="zip-trust">Free for families · No obligation · No account needed</p>
+          <p>Checking your ZIP won’t contact anyone.</p>
+        </div>` : ''}
+        <label>${zipFirst ? 'What’s the best number to reach you?' : 'Callback number'}
           <input name="contactPhone" type="tel" autocomplete="tel" maxlength="40" placeholder="(555) 123-4567" required>
         </label>
         <details>
@@ -3201,6 +3218,7 @@ function renderCityRequest(city) {
         <p class="city-match-note">Each provider confirms coverage and availability.</p>
       </form>
       <script src="/care-contact.js?v=3" defer></script>
+      ${zipFirst ? '<script src="/phoenix-care.js?v=1" defer></script>' : ''}
     </div>
     <div data-care-tools></div>`;
 }
@@ -3298,7 +3316,7 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
         </div>`;
   const patientHero = arizonaPilotCity ? `
     <section class="city-care-hero${inlineRequest ? ' city-direct' : ''}" aria-labelledby="city-care-title">
-      ${inlineRequest ? renderCityRequest(city) : zipIntro}
+      ${inlineRequest ? renderCityRequest(city, placeSlug === 'phoenix-az') : zipIntro}
       <div class="${inlineRequest ? 'city-direct-guides' : 'city-care-deck'}">
         ${inlineRequest ? '' : zipPanel}
         <div class="city-care-side">
@@ -3791,6 +3809,40 @@ app.get('/api/geocode', async (req, res) => {
     res.json(place);
   } catch (err) {
     res.status(502).json({ error: 'Geocoding failed' });
+  }
+});
+
+// A preview has no lead, waitlist, email or ad-conversion side effects.
+// Use the same eligibility, ZIP/radius and location deduplication as the results flow.
+app.post('/api/search/coverage-preview', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const zip = req.body?.zip;
+  if (typeof zip !== 'string' || !/^\d{5}$/.test(zip)) return res.status(400).json({ error: 'Invalid ZIP' });
+  try {
+    const location = await resolveConsumerLocation(zip);
+    if (!Number.isFinite(location.lat) || !Number.isFinite(location.lon)) {
+      return res.status(503).json({ error: 'ZIP lookup unavailable' });
+    }
+    const candidates = await prisma.provider.findMany({
+      where: { ...PUBLIC_PROVIDER_WHERE, ...CONSUMER_LEAD_ELIGIBLE_WHERE },
+      orderBy: { name: 'asc' },
+      select: { id:true, name:true, email:true, careType:true, lat:true, lon:true,
+        serviceZipCodes:true, serviceRadiusKm:true }
+    });
+    let total = 0, hospice = 0;
+    const seen = new Set();
+    for (const provider of candidates) {
+      if (!providerCoversLocation(provider, location)) continue;
+      const key = [provider.name, provider.lat, provider.lon].join('-');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (!provider.id || !provider.email) continue;
+      total++;
+      if (['hospice','hospice-care'].includes(String(provider.careType).trim().toLowerCase())) hospice++;
+    }
+    return res.json({total, hospice});
+  } catch (_) {
+    return res.status(503).json({error:'Coverage preview unavailable'});
   }
 });
 
@@ -4466,6 +4518,7 @@ app.post('/api/analytics/event', async (req, res) => {
       'click',
       'scroll',
       'care_form_view', 'care_form_start', 'care_form_invalid', 'care_call_tap', 'google_ad_arrival',
+      'care_pilot_view', 'care_zip_check', 'care_zip_result', 'care_zip_empty', 'care_zip_error', 'care_callback_start',
       'coverage_saved', 'care_matched', 'care_duplicate', 'care_request_error',
       'ads_tag_queued', 'ads_tag_callback', 'ads_tag_error',
       'form_submit_initial',
@@ -5606,6 +5659,14 @@ app.get('/api/admin/funnel-stats', async (req, res) => {
                  session_id, COUNT(*) FILTER (WHERE event_type = 'page_view')::int AS views,
                  BOOL_OR(event_type = 'google_ad_arrival') AS paid,
                  BOOL_OR(event_type = 'care_form_view') AS opened,
+                 BOOL_OR(event_type = 'care_pilot_view' AND RTRIM(path,'/') = '/hospice-care/phoenix-az') AS phoenix,
+                 BOOL_OR(event_type = 'care_pilot_view' AND RTRIM(path,'/') = '/hospice-care/tucson-az') AS tucson,
+                 COUNT(DISTINCT RTRIM(path,'/')) FILTER (WHERE event_type IN ('care_form_view','form_submit_initial')) AS form_paths,
+                 BOOL_OR(event_type = 'care_zip_check') AS zip_check,
+                 BOOL_OR(event_type = 'care_zip_result') AS zip_result,
+                 BOOL_OR(event_type = 'care_zip_empty') AS zip_empty,
+                 BOOL_OR(event_type = 'care_zip_error') AS zip_error,
+                 BOOL_OR(event_type = 'care_callback_start') AS callback_start,
                  BOOL_OR(event_type = 'care_form_invalid') AS invalid,
                  BOOL_OR(event_type = 'care_form_view' AND event_value = 'city') AS city_form,
                  BOOL_OR(event_type = 'care_form_view' AND event_value = 'standalone') AS standalone_form,
@@ -5625,6 +5686,13 @@ app.get('/api/admin/funnel-stats', async (req, res) => {
           GROUP BY 1, session_id
         )
         SELECT week_start, paid,
+          CASE WHEN opened AND form_paths = 1 AND phoenix AND NOT tucson THEN 'phoenix'
+               WHEN opened AND form_paths = 1 AND tucson AND NOT phoenix THEN 'tucson' END AS pilot,
+          COUNT(*) FILTER (WHERE zip_check)::int AS "zipChecks",
+          COUNT(*) FILTER (WHERE zip_result)::int AS "zipResults",
+          COUNT(*) FILTER (WHERE zip_empty)::int AS "zipEmpty",
+          COUNT(*) FILTER (WHERE zip_error)::int AS "zipErrors",
+          COUNT(*) FILTER (WHERE callback_start)::int AS "callbackStarts",
           CASE WHEN city_form AND standalone_form THEN 'both'
                WHEN city_form THEN 'city'
                WHEN standalone_form THEN 'standalone' END AS placement,
@@ -5643,7 +5711,7 @@ app.get('/api/admin/funnel-stats', async (req, res) => {
           COUNT(*) FILTER (WHERE tagged)::int AS tagged,
           COUNT(*) FILTER (WHERE callback)::int AS callbacks,
           COUNT(*) FILTER (WHERE blocked)::int AS "tagErrors"
-        FROM visits GROUP BY week_start, paid, placement
+        FROM visits GROUP BY week_start, paid, placement, pilot
       `,
       prisma.$queryRaw`
         WITH requests AS (
@@ -5667,10 +5735,16 @@ app.get('/api/admin/funnel-stats', async (req, res) => {
     const addCounts = (target, counts) => {
       for (const [key, value] of Object.entries(counts)) target[key] = (target[key] || 0) + Number(value);
     };
-    for (const {week_start, paid, placement, ...counts} of eventRows) {
+    for (const {week_start, paid, placement, pilot, ...counts} of eventRows) {
       const w = getWeek(week_start);
       addCounts(w, counts);
       if (paid) addCounts(w.google, counts);
+      if (pilot) {
+        w.pilots ||= {};
+        const group = w.pilots[pilot] ||= {google: {}};
+        addCounts(group, counts);
+        if (paid) addCounts(group.google, counts);
+      }
       // Older views had no placement. Keep them in totals only.
       if (placement) {
         w.forms ||= {};
