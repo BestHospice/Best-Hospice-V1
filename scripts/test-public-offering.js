@@ -38,6 +38,19 @@ for (const name of ['why','who-we-serve','faq-blog','provider-tools']) {
 }
 assert.match(read('provider-overview.html'), /Executive overview/);
 assert.match(read('provider-dashboard-home.html'), /href="provider-report.html"/);
+const terms = read('terms.html');
+assert.equal((terms.match(/<h1\b/g) || []).length, 1);
+assert.equal((terms.match(/<time\b/g) || []).length, 1);
+assert.ok(terms.includes('$' + rate + ' per month per location'), 'Partner rate in terms must match checkout');
+assert.match(terms, /href="\/compare-hospices\.html"/);
+assert.match(terms, /href="\/search\.html#search-form"/);
+assert.doesNotMatch(terms, /referral marketplace|Providers will contact you directly/i);
+for (const [, id] of terms.matchAll(/href="#([^"]+)"/g)) {
+  assert.equal(terms.split('id="' + id + '"').length, 2, 'Missing or duplicate terms section ' + id);
+}
+for (const page of [terms,read('discharge-planners.html')]) {
+  assert.doesNotMatch(page, /href="\/(terms|privacy)"/, 'Use the live .html policy URLs');
+}
 const abel = server.slice(server.indexOf('const clientSystemPrompt'), server.indexOf('// ---------- PROVIDER AUTHED ----------'));
 assert.match(abel,/Partner membership is \$\$\{PROVIDER_MONTHLY_RATE\} per month per location/);
 assert.doesNotMatch(abel, /Enterprise tiers|60 miles|providers pay to be listed|Start Questionnaire”/i);
