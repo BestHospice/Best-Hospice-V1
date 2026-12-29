@@ -1,0 +1,9 @@
+.cms-lookup { overflow-wrap:anywhere; min-width:0; }
+.cms-zip { margin:18px 0 4px; max-width:100%; }
+.cms-survey { margin:16px 0 0; padding:16px; background:#edf4ea; color:#173f37; border-radius:14px; font-size:15px; line-height:1.5; overflow-wrap:anywhere; }
+.cms-survey dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr)); gap:12px; margin:14px 0; }
+.cms-survey dl div { padding:12px; border-radius:10px; background:white; }
+.cms-survey dt { font-size:14px; }
+.cms-survey dd { margin:0; font-size:21px; font-weight:600; }
+.cms-survey dd.cms-period,.cms-survey small { font-size:13px; font-weight:400; color:#39564d; }
+.cms-survey a,.provider-name a { color:inherit; text-underline-offset:3px; }

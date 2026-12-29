@@ -3,6 +3,12 @@
 <head><meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Request Hospice, Palliative or Home Care Contact | Best Hospice</title>
+  <meta property="og:title" content="Request Hospice, Palliative or Home Care Contact | Best Hospice" />
+  <meta property="og:description" content="Request a call from participating hospice, palliative or home care providers near you. Free for families. Coverage varies by ZIP code." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://www.besthospice.com/search.html" />
+  <meta property="og:image" content="https://www.besthospice.com/BestHospiceandHomeHealthNew.png" />
+  <meta name="twitter:card" content="summary_large_image" />
     <meta name="description" content="Request a call from participating hospice, palliative or home care providers near you. Free for families. Coverage varies by ZIP code." />
   <link rel="canonical" href="https://www.besthospice.com/search.html" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,7 +17,9 @@
   <link rel="stylesheet" href="styles-modern.css" />    <link rel="stylesheet" href="/styles/main.css" />
 
 <script src="/abel-chat.js?v=2" defer></script>
-  <script src="/care-contact.js?v=4" defer></script>
+  <link rel="stylesheet" href="/styles/care-options.css?v=1">
+  <script src="/care-contact.js?v=5" defer></script>
+  <script src="/care-options.js?v=1" defer></script>
   <script src="/cookie-consent.js?v=2" defer></script>
   <script src="/analytics-tracker.js?v=3" defer></script>
   <script src="/attribution.js" defer></script>
@@ -92,7 +100,7 @@ body.search-page #search-form .input-row { margin:0 0 15px; }
 body.search-page #search-form input:not([type=checkbox]):not([type=hidden]),body.search-page #search-form select { width:100%; min-width:0; height:46px; padding:10px 12px; font-size:16px; }
 body.search-page #search-form .consent-label { display:flex; align-items:flex-start; gap:10px; font-size:12px; line-height:1.5; }
 body.search-page #search-form .consent-checkbox { flex-shrink:0; width:18px; height:18px; margin:2px 0 0; }
-body.search-page #search-form button { width:100%; display:flex; justify-content:space-between; padding:15px; font-size:16px; }
+body.search-page #search-form button[type="submit"] { width:100%; display:flex; justify-content:space-between; padding:15px; font-size:16px; }
 body.search-page #search-form .hint { font-size:12px; line-height:1.5; margin:12px 0 0; }
 body.search-page [data-care-call] { display:inline-flex; align-items:center; min-height:44px; font-size:15px; font-weight:600; color:#235e50; text-underline-offset:4px; }
 body.search-page [data-care-cookies]:empty { display:none }
@@ -161,11 +169,23 @@ body.search-page .care-trust { text-align:center; font-size:12px; margin:0; }
           </div>
           </details>
           <input id="session-id" name="sessionId" type="hidden" />
-          <div class="consent-row">
+          <label class="request-scope">Who may contact you?
+          <select name="careScope" required>
+            <option value="hospice">Hospice providers only</option>
+            <option value="palliative">Palliative care providers only</option>
+            <option value="home">Home care providers only</option>
+            <option value="any" selected>All care types / I’m not sure</option>
+          </select>
+        </label>
+        <div class="scope-preview" hidden>
+          <button type="button" data-preview>See who could call</button>
+          <p role="status" data-summary></p>
+          <details hidden><summary>See matching locations</summary><ul></ul></details>
+        </div>
+        <div class="consent-row">
             <label for="consent" class="consent-label">
               <input id="consent" name="consent" type="checkbox" required class="consent-checkbox" />
-              <span>I agree to share my request with matched providers so they can call me. More than one provider may contact me. I agree to the <a href="privacy.html">Privacy Policy</a>,
-          <a href="cookie-policy.html">Cookie Policy</a> and <a href="terms.html">Terms of Service</a>.</span>
+              <span>I agree to share my request with participating providers who may contact me. More than one provider may receive it. I accept the <a href="/terms.html">Terms</a> and have read the <a href="/privacy.html#requests">Privacy Policy</a> and <a href="/cookie-policy.html">Cookie Policy</a>.</span>
             </label>
           </div>
           <div class="input-row" style="margin-top:10px;">
@@ -227,6 +247,8 @@ body.search-page .care-trust { text-align:center; font-size:12px; margin:0; }
       const zipInput = document.getElementById('zip');
       if (zipInput && /^[0-9]{5}$/.test(incomingZip)) zipInput.value = incomingZip;
       if (/^#care-zip=[0-9]{5}$/.test(window.location.hash || '')) {
+        const options = document.querySelector?.('[name="careScope"]');
+        if (options) options.value = 'hospice';
         window.history.replaceState(null, '', '#search-form');
       }
     })();

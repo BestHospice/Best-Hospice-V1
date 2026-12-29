@@ -46,7 +46,7 @@
       steps:['In Operations → Listing, review the editable contact and listing fields. Ask support to change the business name, primary email, or care type.','In Coverage, select Radius only, ZIP codes only, or Both. Radius is measured from the listing address.','Select Save coverage after editing. With Both, a match can fall inside the radius OR match a listed service ZIP.'],
       meaning:'Keep at least one coverage method active. These settings affect Best Hospice matching; they do not update the public CMS service-area dataset.',link:operations},
     {id:'billing',title:'Billing: check your location’s account',question:'Where do I see the subscription status?',
-      example:sample(cards([['$250','Monthly Partner price per location']])+'<p>The actual Billing page shows your account’s subscription status. This demo cannot enroll or charge you.</p>'),
+      example:sample(cards([['$150','Monthly Partner price per location']])+'<p>The actual Billing page shows your account’s subscription status. This demo cannot enroll or charge you.</p>'),
       steps:['Select the correct location, then open Operations → Billing.','Review the subscription status and rate shown for that location.','Use the available subscription-management control for your existing account. Review the terms and any checkout details before confirming a paid action.'],
       meaning:'Membership is optional and covers analytics and reports. Care requests are free. Paying does not change matching or when your team is notified.',link:operations},
     {id:'more',title:'Testimonial, Job Seekers & your routine',question:'What else is here, and what should I check regularly?',

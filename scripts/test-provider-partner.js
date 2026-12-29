@@ -5,23 +5,31 @@ const { createCheckoutHandler, isPartnerPrice } = require('../provider-checkout'
 const { buildExecutiveReport, movement, reportWindow } = require('../provider-executive-report');
 const { buildProviderCmsQuality } = require('../cms-hospice-quality');
 const now = new Date('2026-12-24T15:00:00Z');
-const livePrice = 'price_1SqKyRIOrlyEgeVa9HqrgkB3';
-const price = { id:livePrice, product:'prod_TmVaTiqsfEh4TJ', livemode:true, active:true, billing_scheme:'per_unit', currency:'usd', unit_amount:25000,
+const livePrice = 'price_new_partner';
+const key = 'besthospice_partner_usd_monthly_150';
+const price = { id:livePrice, lookup_key:key, product:'prod_TmVaTiqsfEh4TJ', livemode:true, active:true, billing_scheme:'per_unit', currency:'usd', unit_amount:15000,
   recurring:{interval:'month',interval_count:1,usage_type:'licensed'} };
 const email = 'shared@example.invalid';
 const provider = { id:'b', name:'Test Hospice', address:'Test Address', email };
-function mock({override={}, configured=price, prisma, subscriptions=[], env={}, expectedPrice=livePrice}={}) {
-  const calls=[];
+function mock({override={}, configured=price, prisma, subscriptions=[], env={}, expectedPrice=livePrice,
+  active=[configured],archived=[],product={active:true,livemode:true,id:price.product}}={}) {
+  const calls=[],created=[];
   const handler = createCheckoutHandler({
     env: { STRIPE_SUCCESS_URL:'https://example.invalid/ok', STRIPE_CANCEL_URL:'https://example.invalid/cancel', STRIPE_PRICE_ID_VERIFIED:'retired', ...env },
-    stripe: { prices:{retrieve:async id=>{ assert.equal(id,expectedPrice); return configured; }},
+    stripe: { products:{retrieve:async id=>{assert.equal(id,price.product);return product;}},
+      prices:{retrieve:async id=>{ assert.equal(id,expectedPrice); return configured; },
+        list:async query=>{
+          assert.deepEqual(query.lookup_keys,[key]);
+          return {data:query.active ? active : archived,has_more:false};
+        },
+        create:async (...args)=>{created.push(args);return configured;}},
       subscriptions:{list:async()=>({data:subscriptions})},
       checkout:{sessions:{create:async (...args)=>{calls.push(args);return {url:'https://example.invalid'};}}} },
     prisma: prisma || {providerUserProvider:{findUnique:async ({where:{providerUserId_providerId:k}}) =>
       k.providerUserId==='user' && ['a','b'].includes(k.providerId) ? {provider:{ ...provider, ...override, id:k.providerId }} : null}},
     isInternalProvider:p=>p.internalRole!=null
   });
-  return {calls, run:async(body,params={},providerUserId='user')=>{
+  return {calls, created, run:async(body,params={},providerUserId='user')=>{
     const res={code:200,set(){},status(code){this.code=code;return this;},json(data){this.data=data;return this;}};
     await handler({providerUserId,body,params},res);
     return res.code;
@@ -29,15 +37,40 @@ function mock({override={}, configured=price, prisma, subscriptions=[], env={}, 
 }
 const choice={providerId:'b',plan:'verified'};
 test('the selected linked location survives shared email and checkout metadata', async()=>{
-  const {run,calls}=mock();
-  assert.equal(await run({...choice,email}),200);
+  const {run,calls,created}=mock();
+  assert.equal(await run({...choice,email,quantity:2,unit_amount:25000,price:'retired'}),200);
   assert.equal(await run({plan:'partner'},{id:'b'}),200);
   const [session, options] = calls[0];
   assert.equal(session.metadata.providerId,'b');
   assert.equal(session.subscription_data.metadata.providerId,'b');
   assert.equal(session.client_reference_id,'b');
   assert.deepEqual(session.line_items,[{price:livePrice,quantity:1}]);
+  assert.equal(created.length,0);
+  assert.match(session.custom_text.submit.message,/\$150\/month for one location.*notifications for free/);
   assert.equal(options.idempotencyKey,calls[1][1].idempotencyKey);
+});
+test('first eligible checkouts request one reusable per-location price with a shared creation key',async()=>{
+  const {run,created,calls}=mock({active:[]});
+  assert.equal(await run(choice),200);
+  assert.equal(await run({...choice,providerId:'a'}),200);
+  assert.deepEqual(created[0],[{
+    product:price.product,lookup_key:key,nickname:'Partner analytics per location',
+    currency:'usd',unit_amount:15000,billing_scheme:'per_unit',recurring:price.recurring
+  },{idempotencyKey:'create:'+key}]);
+  assert.deepEqual(created[0],created[1]);
+  assert.notEqual(calls[0][1].idempotencyKey,calls[1][1].idempotencyKey);
+});
+test('never recreate archived prices, pick ambiguous ones or enroll a blocked location',async()=>{
+  for (const config of [{archived:[price]},{active:[price,price]},{product:{id:price.product,livemode:true,active:false}},
+    {override:{stripeCustomerId:'cust'},subscriptions:[{status:'active'}]}]) {
+    const {run,calls,created}=mock({active:[],...config});
+    assert.equal(await run(choice),config.override?409:503);
+    assert.equal(created.length,0);
+    assert.equal(calls.length,0);
+  }
+  const invalid=mock({active:[],configured:{...price,unit_amount:25000}});
+  assert.equal(await invalid.run(choice),503);
+  assert.equal(invalid.calls.length,0);
 });
 test('no checkout on missing auth, ambiguous or unlinked location, mismatched path/email or retired tier',async()=>{
   const {run,calls}=mock();
@@ -60,8 +93,9 @@ test('internal, duplicate and unresolved subscriptions cannot proceed', async()=
   const {run}=mock({override:{stripeCustomerId:'cust'},subscriptions:[{status:'trialing'}]});
   assert.equal(await run(choice),409);
 });
-test('only active fixed $250 USD licensed monthly prices can open checkout', async()=>{
-  for(const change of [{product:'other'},{id:'wrong'},{livemode:false},{currency:'eur'},{unit_amount:20000},{active:false},{billing_scheme:'tiered'},{transform_quantity:{}},
+test('only active fixed $150 USD licensed monthly prices can open checkout', async()=>{
+  for(const change of [{product:'other'},{id:null},{lookup_key:'other'},{livemode:false},{currency:'eur'},
+    {unit_amount:25000},{unit_amount_decimal:'15000.001'},{unit_amount:20000},{active:false},{billing_scheme:'tiered'},{transform_quantity:{}},
     ...[{interval_count:2},{interval:'year'},{usage_type:'metered'},{trial_period_days:7}].map(p=>({recurring:{...price.recurring,...p}}))]){
     const configured={...price,...change};
     assert.equal(isPartnerPrice(configured),false);

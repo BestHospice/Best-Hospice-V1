@@ -7,7 +7,7 @@ const { v4: uuid } = require('uuid');
 const { PrismaClient } = require('@prisma/client');
 const { sendProviderNotifications, sendLeadStatusNudgeEmail, sendTestEmail, sendGenericEmail, sendJobSeekerNotification, sendDischargeReferralNotifications, emailEnabled } = require('./email');
 const { sendProviderSms, smsEnabled } = require('./sms');
-const { careContactError } = require('./care-contact');
+const { careContactError, careScopeLabel, matchesCareScope } = require('./care-contact');
 const arizonaCareGuides = require('./data/arizona-care-guides.json');
 const Stripe = require('stripe');
 const bcrypt = require('bcryptjs');
@@ -312,7 +312,7 @@ async function fixTusconProviderData() {
     console.error('Tuscon->Tucson data fix skipped', err?.message || err);
   }
 }
-const PROVIDER_MONTHLY_RATE = 250;
+const { PROVIDER_MONTHLY_RATE, checkoutBlock, createCheckoutHandler } = require('./provider-checkout');
 // One tier, one rate. Enterprise multi-location subscriptions are priced in
 // Stripe and are not represented here; see the note in the commit message.
 // Assumed revenue to a provider per admitted client. Estimate only; used in Abel's ROI answers.
@@ -320,10 +320,8 @@ const PROVIDER_MONTHLY_RATE = 250;
 const DEFAULT_REVENUE_PER_CLIENT_MONTH = 1000;
 const DEFAULT_MONTHS_PER_CLIENT = 3;
 
-// Prefer what Stripe says the provider is actually billed. There is one Partner
-// price, but Enterprise multi-location subscriptions cost something different,
-// and previously every provider was quoted $250 regardless. Falls back to the
-// Partner rate when there is no subscription yet, which is every provider today.
+// Use the actual Stripe amount for existing subscriptions and the current
+// per-location offer for estimates when no subscription amount is available.
 const providerRateById = async (providerId) => {
   if (!providerId) return PROVIDER_MONTHLY_RATE;
   try {
@@ -968,7 +966,7 @@ const serviceConfig = {
       ['How quickly can hospice care start?', 'Many providers can begin services within 24–48 hours after a physician certifies eligibility. In urgent situations, some agencies offer same-day intake.'],
       ['Does Medicare cover hospice care costs?', 'Yes. Medicare Part A covers most hospice services at little to no out-of-pocket cost, including nursing visits, medications for symptom control, medical equipment, and counseling. Eligibility requires a terminal diagnosis with a 6-month prognosis.'],
       ['Who is on the hospice care team?', 'A hospice team typically includes registered nurses, physicians, home health aides, social workers, chaplains, and bereavement counselors — all working together to support both the patient and the family.'],
-      ['How do I find hospice care providers near me?', 'Enter your ZIP code on BestHospice.com to instantly view hospice care providers in your area at no cost to your family.'],
+      ['How do I find hospice care providers near me?', 'Compare hospices by ZIP using public Medicare data. To ask for a call, submit a separate free request to participating providers. Each office confirms availability.'],
       ['What is the difference between hospice and palliative care?', 'Hospice care is for patients who have stopped curative treatment and have a prognosis of 6 months or less. Palliative care can begin at any stage of illness alongside curative treatment, focusing on symptom relief and quality of life.'],
       ['Can a patient leave hospice care?', 'Yes. Patients can revoke hospice benefits at any time and return to curative treatment. They can re-enroll in hospice later if eligibility criteria are met again.']
     ]
@@ -1426,7 +1424,8 @@ app.use((req, res, next) => {
   return res.redirect(302, `/admin.html?next=${nextPath}`);
 });
 
-require('./family-hospice-search').registerFamilySearch(app, prisma);
+const { registerFamilySearch, directoryScores, isPublicHospice } = require('./family-hospice-search');
+registerFamilySearch(app, prisma);
 
 app.get('/api/admin/session', (req, res) => {
   const session = getAdminSession(req);
@@ -1713,8 +1712,8 @@ app.get('/states/:state', async (req, res) => {
       </section>
       <section class="card" style="padding:18px; margin-bottom:18px;">
         <h2 style="margin:0 0 8px;">What Best Hospice and Home Health Does</h2>
-        <p style="margin:0 0 10px;">We connect families with verified hospice, palliative care, and home care providers — at no cost to families, with no referral commissions, and no sales pressure.</p>
-        <p style="margin:0;">Enter your ZIP code to instantly see providers near you. If we do not have providers in your area yet, we will let you know as soon as we do.</p>
+        <p style="margin:0 0 10px;">We connect families with participating hospice, palliative care, and home care providers — at no cost to families, with no referral commissions, and no sales pressure.</p>
+        <p style="margin:0;">Compare hospices by ZIP or request a call. If no participating provider matches, you can ask Best Hospice to help look for care.</p>
       </section>
       <section class="card" style="padding:18px;">
         <h2 style="margin:0 0 8px;">Need Help Now?</h2>
@@ -1821,9 +1820,19 @@ app.get('/states/:state', async (req, res) => {
 });
 
 // One hop, not two, for the same reason as the state variant.
+// Express assigns only the final word to :state. Match the longest suffix first.
+function legacyCityParts(params) {
+  const parts = (params.city + '-' + params.state).split('-');
+  for (let i = 1; i < parts.length; i++) {
+    const code = stateCodeFromName(parts.slice(i).join(' '));
+    if (code) return { city: parts.slice(0, i).join('-'), code };
+  }
+  return { city: params.city, code: '' };
+}
+
 app.get('/cities/:city-:state.html', (req, res) => {
-  const { city, state } = req.params;
-  const code = stateCodeFromName(String(state || '').replace(/-/g, ' '));
+  const { city, code } = legacyCityParts(req.params);
+  const { state } = req.params;
   const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
   if (code) return res.redirect(301, `/hospice-care/${slugify(city)}-${code}${qs}`);
   return res.redirect(301, `/cities/${city}-${state}${qs}`);
@@ -1831,6 +1840,8 @@ app.get('/cities/:city-:state.html', (req, res) => {
 
 app.get('/cities/:city-:state', async (req, res) => {
   try {
+    const { city, code } = legacyCityParts(req.params);
+    if (code) return res.redirect(301, '/hospice-care/' + slugify(city) + '-' + code + (req.originalUrl.match(/[?].*$/) || [''])[0]);
     const citySlug = String(req.params.city || '').toLowerCase();
     const stateSlug = String(req.params.state || '').toLowerCase();
     const candidates = stateCandidatesFromSlug(stateSlug);
@@ -1846,9 +1857,9 @@ app.get('/cities/:city-:state', async (req, res) => {
     const providers = providersByState.filter((p) => slugify(p.city) === citySlug);
     if (!providers.length) return res.status(404).send('City not found');
 
-    const city = providers[0].city;
+    const legacyCity = providers[0].city;
     const stateCode = String(providers[0].state || '').toLowerCase();
-    return res.redirect(301, `/hospice-care/${slugify(city)}-${stateCode}`);
+    return res.redirect(301, `/hospice-care/${slugify(legacyCity)}-${stateCode}`);
   } catch (err) {
     console.error('Dynamic city page redirect failed', err);
     res.status(500).send('Server error');
@@ -1904,6 +1915,11 @@ app.get('/newsletter', async (_req, res) => {
 <title>The Best Hospice and Home Health Brief | Newsletter Archive</title>
 <meta name="description" content="Past issues of The Best Hospice and Home Health Brief, covering hospice, palliative and home health care news for families and providers." />
 <link rel="canonical" href="${CANONICAL_DOMAIN}/newsletter" />
+<meta property="og:url" content="${CANONICAL_DOMAIN}/newsletter">
+<meta property="og:title" content="The Best Hospice and Home Health Brief">
+<meta property="og:type" content="website">
+<meta property="og:description" content="Browse past issues for families and care providers.">
+<meta property="og:image" content="${CANONICAL_DOMAIN}/BestHospiceandHomeHealthNew.png">
 <link rel="stylesheet" href="/styles/main.css" />
 <style>.archive{max-width:760px;margin:40px auto;padding:0 16px}.archive li{margin:0 0 18px;list-style:none}
 .issue-date{color:#6b7280;font-size:13px;margin-left:8px}.archive p{color:#4b5563;margin:4px 0 0;font-size:14px}</style>
@@ -2653,7 +2669,7 @@ function cityDisplayName(slugCity, providers = []) {
 //
 // "Verified" is also dropped entirely. There is no provider verification field
 // or process in the data model; planTier defaults to the string "verified",
-// which is the name of the $250 subscription tier, not a credential. Claiming
+// which is the name of the Partner subscription tier, not a credential. Claiming
 // it in a search snippet implies vetting that does not exist.
 // How each service may describe its own funding. Hospice is a Medicare Part A
 // benefit, so Medicare framing is accurate there. Non-medical home care is
@@ -2963,20 +2979,63 @@ function renderCmsLocationSection(serviceKey, placeSlug) {
 // spelling while the visible card said "Tucson".
 const LOCATION_PROVIDER_DISPLAY_LIMIT = 20;
 
+// Enrich the displayed slice only. No CMS writes or changes to care routing.
+async function publicDirectoryRows(providers) {
+  const visible = providers.slice(0, LOCATION_PROVIDER_DISPLAY_LIMIT);
+  try {
+    const scores = await directoryScores(prisma, visible);
+    return visible.map(p => ({ ...p, survey: scores.get(p.id) })).concat(providers.slice(visible.length));
+  } catch {
+    console.warn('Public survey data unavailable. Showing the directory without scores.');
+    return providers;
+  }
+}
+
+function directoryWebsite(value) {
+  try {
+    const url = new URL(value);
+    if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password ||
+        /(^|[.])godaddy[.]com$/i.test(url.hostname)) return '';
+    return url.href;
+  } catch {
+    return '';
+  }
+}
+
+function renderPublicSurvey(survey) {
+  if (!survey) return '';
+  const period = key => {
+    const range = survey.periods[key];
+    return range ? escapeHtml(range.start + ' to ' + range.end) : '';
+  };
+  return `<div class="cms-survey">
+    <strong>Medicare caregiver survey</strong>
+    <div>Matched to ${escapeHtml(cmsName(survey.name))} · CMS ${escapeHtml(survey.ccn)}</div>
+    <dl>
+      <div><dt>Would definitely recommend</dt><dd>${survey.recommend == null ? 'Unavailable' : survey.recommend + '%'}</dd>
+        ${survey.recommend == null ? '' : '<dd class="cms-period">' + period('recommend') + '</dd>'}</div>
+      <div><dt>Caregiver rating</dt><dd>${survey.stars == null ? 'Unavailable' : survey.stars + ' of 5'}</dd>
+        ${survey.stars == null ? '' : '<dd class="cms-period">' + period('stars') + '</dd>'}</div>
+    </dl>
+    <small><a href="https://data.cms.gov/provider-data/dataset/gxki-hrr8">CMS survey data</a> · ${escapeHtml(survey.release)}. Scores apply to the entire certification, which may cover several offices. Missing results do not indicate poor care.</small>
+  </div>`;
+}
+
 function renderProviderList(providers) {
   if (!providers?.length) {
-    return '<p class="text-muted">No providers listed yet for this area. We are expanding our network—check back soon.</p>';
+    return '<p class="text-muted">We have no participating offices listed here. A team based in another city may still serve your ZIP code.</p>';
   }
   return providers
     .map(
       (p) => `
       <article class="provider-card">
-        <h3 class="provider-name">${escapeHtml(normalizeTusconText(p.name))}</h3>
+        <h3 class="provider-name"><a href="/provider/${providerSlug(p)}">${escapeHtml(normalizeTusconText(p.name))}</a></h3>
         <div class="provider-details">
-          ${p.address ? `<div class="p-row">${p.address}</div>` : ''}
-          ${p.phone ? `<div class="p-row">Phone: ${p.phone}</div>` : ''}
-          ${p.website ? `<div class="p-row"><a class="p-link" href="${p.website}" target="_blank" rel="noopener">Website — click here to see the business home page</a></div>` : ''}
+          ${p.address ? `<div class="p-row">${escapeHtml(p.address)}</div>` : ''}
+          ${p.phone ? `<div class="p-row">Phone: ${escapeHtml(p.phone)}</div>` : ''}
+          ${directoryWebsite(p.website) ? `<div class="p-row"><a class="p-link" href="${escapeHtml(directoryWebsite(p.website))}" target="_blank" rel="noopener">Visit provider website</a></div>` : ''}
         </div>
+        ${renderPublicSurvey(p.survey)}
       </article>`
     )
     .join('\n');
@@ -3053,6 +3112,9 @@ function renderTrustBlock(serviceKey = 'hospice-care') {
 }
 
 function renderPageHTML({ title, description, canonical, breadcrumbItems, body, faqSchema, providerSchemas = [], noindex = false, articleSchema = null, patientLanding = false }) {
+  title = escapeHtml(title);
+  description = escapeHtml(description);
+  canonical = escapeHtml(canonical);
   const jsonLd = [];
   if (breadcrumbItems?.length) jsonLd.push(renderBreadcrumbList(breadcrumbItems));
   if (articleSchema) jsonLd.push(articleSchema);
@@ -3069,6 +3131,7 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script src="/cookie-consent.js?v=2" defer></script>
+    ${patientLanding ? '<link rel="stylesheet" href="/styles/care-options.css?v=1">' : ''}
     <script src="/analytics-tracker.js?v=4" defer></script>
     <script src="/attribution.js" defer></script>
     <script src="/marketing-consent-loader.js?v=3" defer></script>
@@ -3092,9 +3155,10 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
     <!-- Keep main.css last so it overrides base page styles -->
     <link rel="stylesheet" href="/styles/main.css" />
     <script src="/abel-chat.js?v=2" defer></script>
-    <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
+    <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>
   <link rel="stylesheet" href="/styles/site-theme.css?v=1">
-  ${patientLanding ? '<link rel="stylesheet" href="/styles/city-care.css?v=7">' : ''}
+  ${body.includes('cms-lookup') ? '<link rel="stylesheet" href="/styles/directory-survey.css">' : ''}
+  ${patientLanding ? '<link rel="stylesheet" href="/styles/city-care.css?v=8">' : ''}
 </head>
   <body class="seo-page${patientLanding ? ' patient-landing' : ''}">
     <div class="page-shell">
@@ -3150,6 +3214,26 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
     </script>
   </body>
   </html>`;
+}
+
+function emptyDirectoryHelp(serviceKey, providers) {
+  if (providers.length || serviceKey === 'hospice-care') return '';
+  const palliative = serviceKey === 'palliative-care';
+  const note = palliative
+    ? 'Ask your clinician or hospital care team about local palliative care consultations and whether visits can happen at home.'
+    : 'Ask an agency which daily tasks it can help with, the minimum visit length and the hourly cost.';
+  return `<div class="directory-help"><p>${note}</p>
+    <p><a href="/search.html?care=${palliative ? 'palliative' : 'home'}#search-form">Ask for help finding ${palliative ? 'palliative care' : 'home care'}</a> or call Best Hospice at <a href="tel:+12057391592">(205) 739-1592</a>.</p></div>`;
+}
+
+function renderDirectoryLookup(inline = false) {
+  return `<section class="content-section cms-lookup">
+    <h2>Which hospices have served your ZIP code?</h2>
+    <p>Compare caregiver ratings and recommendations from Medicare. This public list includes hospices outside our network. Check current availability with each team.</p>
+    <iframe class="cms-zip" src="/compare-hospices.html#directory-search" title="Compare Medicare hospice records by ZIP code" loading="lazy" referrerpolicy="no-referrer" width="100%" height="190" style="border:0;display:block"></iframe>
+    <a href="/compare-hospices.html">Open the full hospice comparison →</a>
+    <p>Want to speak to someone? <a href="${inline ? '#search-form' : '/search.html?care=hospice#search-form'}">Request a hospice callback</a> from participating providers. Comparing alone does not contact anyone.</p>
+  </section>`;
 }
 
 function renderCityRequest(city, zipFirst = false) {
@@ -3209,16 +3293,30 @@ function renderCityRequest(city, zipFirst = false) {
             <label>Email address<input name="contactEmail" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com"></label>
           </div>
         </details>
+        <label class="request-scope">Who may contact you?
+          <select name="careScope" required>
+            <option value="hospice">Hospice providers only</option>
+            <option value="palliative">Palliative care providers only</option>
+            <option value="home">Home care providers only</option>
+            <option value="any">All care types / I’m not sure</option>
+          </select>
+        </label>
+        <div class="scope-preview" hidden>
+          <button type="button" data-preview>See who could call</button>
+          <p role="status" data-summary></p>
+          <details hidden><summary>See matching locations</summary><ul></ul></details>
+        </div>
         <label class="city-permission">
           <input name="consent" type="checkbox" required>
-          <span>I agree to share my request with matched providers so they can call me. More than one provider may contact me. I agree to the <a href="/privacy.html">Privacy Policy</a>, <a href="/cookie-policy.html">Cookie Policy</a> and <a href="/terms.html">Terms of Service</a>.</span>
+          <span>I agree to share my request with participating providers who may contact me. More than one provider may receive it. I agree to the <a href="/privacy.html">Privacy Policy</a>, <a href="/cookie-policy.html">Cookie Policy</a> and <a href="/terms.html">Terms of Service</a>.</span>
         </label>
         <button type="submit" disabled>Request a free callback <span aria-hidden="true">→</span></button>
         <p class="city-fallback">If the form doesn’t load, <a href="tel:+12057391592" data-care-call>call Best Hospice</a>.</p>
         <p class="city-match-note">Each provider confirms coverage and availability.</p>
       </form>
-      <script src="/care-contact.js?v=3" defer></script>
-      ${zipFirst ? '<script src="/phoenix-care.js?v=1" defer></script>' : ''}
+      <script src="/care-contact.js?v=5" defer></script>
+      <script src="/care-options.js?v=1" defer></script>
+      ${zipFirst ? '<script src="/phoenix-care.js?v=2" defer></script>' : ''}
     </div>
     <div data-care-tools></div>`;
 }
@@ -3260,7 +3358,7 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
       <h3>What to compare before you call</h3>
       <p>${hasComparison ? `Use the <a href="#medicare-comparison">Medicare comparison for ${escapeHtml(city)}</a> to ask` : 'Ask'} how often the team visits and how it supports families after hours. Published scores reflect past care. Ask each provider to confirm current availability, the care address and insurance coverage.</p>
       <p>Read about <a href="/guides/how-to-pay-for-hospice-care-arizona">paying for hospice in Arizona</a> or <a href="/guides/palliative-care-vs-hospice-arizona">the difference between palliative care and hospice</a>.</p>
-      <p><a href="${inlineRequest ? '#search-form' : '/search.html#search-form'}">Request a call about care in ${escapeHtml(city)}</a>. The search is free for families. Providers can subscribe to analytics and reports. We charge no referral fees.</p>
+      <p><a href="${inlineRequest ? '#search-form' : '/search.html?care=hospice#search-form'}">Request a call about care in ${escapeHtml(city)}</a>. The search is free for families. Providers can subscribe to analytics and reports. We charge no referral fees.</p>
     </section>` : '';
   const breadcrumbItems = [
     { name: 'Home', url: `${CANONICAL_DOMAIN}/` },
@@ -3297,7 +3395,7 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
       <div class="city-care-intro"><p class="city-eyebrow">FOR FAMILIES IN ${escapeHtml(city.toUpperCase())}, ARIZONA</p>
         <h1 id="city-care-title">Hospice care in ${escapeHtml(city)}.<br><em>A clearer next step.</em></h1>
         <p class="city-care-summary">Tell us where and when care is needed so nearby hospice providers can reach you. Free for families.</p>
-        <div class="city-actions"><a class="city-request-link" href="/search.html#search-form">Request hospice care <span aria-hidden="true">→</span></a>
+        <div class="city-actions"><a class="city-request-link" href="/search.html?care=hospice#search-form">Request hospice care <span aria-hidden="true">→</span></a>
           <a class="city-call" href="tel:+12057391592" data-care-call>Call Best Hospice <span>(205) 739-1592</span></a>
         </div>
       </div>
@@ -3308,6 +3406,7 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
           <h2>Care starts<br>close to home.</h2>
           <p>Looking in ${escapeHtml(city)} or a nearby community? Your exact ZIP helps us check available partner matches.</p>
           <form action="/search.html" method="get" class="city-zip-form">
+            <input type="hidden" name="care" value="hospice">
             <label for="care-zip">ZIP code where care is needed</label>
             <div><input id="care-zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}" maxlength="5" required placeholder="5-digit ZIP" aria-describedby="city-zip-help"><button type="submit">Find care <span aria-hidden="true">→</span></button></div>
             <p id="city-zip-help">Next: tell us how to reach you and when care is needed. Entering a ZIP here does not send a request.</p>
@@ -3342,7 +3441,7 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
         <h1>${service.name} in ${cityState}: Providers, Cost & Eligibility</h1>
         <p class="hero-sub">${fillTemplate(service.direct, { cityState })}</p>
         <div class="hero-btns">
-          <a class="btn-primary" href="/search.html">Find matched providers now</a>
+          <a class="btn-primary" href="/search.html?care=${serviceKey.split('-')[0]}#search-form">Find matched providers now</a>
           <a class="btn-outline" href="/${serviceKey}/${(state || '').toLowerCase()}">Explore ${stateName}</a>
         </div>
         <div class="hero-trust">
@@ -3363,10 +3462,11 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
             <p>${guide && hasComparison ? 'The directory shows local listings. The Medicare section also includes agencies outside our network. Only matched partners can receive your care request.' : localResources}</p>
           </section>
           ${localGuide}
+          ${serviceKey === 'hospice-care' ? renderDirectoryLookup(inlineRequest) : ''}
           <section class="content-section">
-            <h2>${service.name} Providers in ${cityState}</h2>
+            <h2>Participating ${service.name.toLowerCase()} providers in ${cityState}</h2>
             <div class="provider-stack">
-              ${renderProviderList(displayProviders)}
+              ${renderProviderList(displayProviders)}${emptyDirectoryHelp(serviceKey, displayProviders)}
             </div>
           </section>
 ${renderCmsLocationSection(serviceKey, placeSlug)}
@@ -3397,7 +3497,7 @@ ${renderCmsLocationSection(serviceKey, placeSlug)}
           <section class="s-card featured">
             <h3>Need care now?</h3>
             <p>Request a callback from nearby providers. Free for families.</p>
-            <a class="btn-sidebar" href="${inlineRequest ? '#search-form' : '/search.html'}">${inlineRequest ? 'Request a free callback' : 'Start your search'}</a>
+            <a class="btn-sidebar" href="${inlineRequest ? '#search-form' : '/search.html?care=' + serviceKey.split('-')[0] + '#search-form'}">${inlineRequest ? 'Request a free callback' : 'Start your search'}</a>
           </section>
           <section class="s-card">
             <h3>Quick facts</h3>
@@ -3513,13 +3613,14 @@ function renderStatePage({ serviceKey, state, providers = [] }) {
         <div class="hero-chip"><span class="hero-chip-dot"></span>${stateName}</div>
         <h1>${service.name} in ${stateName}</h1>
         <p class="hero-sub">${stateIntro}</p>
-        ${serviceKey === 'hospice-care' && stateCode === 'az' ? '<div class="hero-btns"><a class="btn-primary" href="/search.html#search-form">Request hospice care</a><a class="btn-outline" href="tel:+12057391592" data-care-call>Call Best Hospice at (205) 739-1592</a></div>' : ''}
+        ${serviceKey === 'hospice-care' && stateCode === 'az' ? '<div class="hero-btns"><a class="btn-primary" href="/search.html?care=hospice#search-form">Request hospice care</a><a class="btn-outline" href="tel:+12057391592" data-care-call>Call Best Hospice at (205) 739-1592</a></div>' : ''}
       </div>
     </section>
     <main class="page-wrap" style="position:relative;z-index:0;padding-top:48px; padding-bottom:56px;">
+      ${serviceKey === 'hospice-care' ? renderDirectoryLookup() : ''}
       <section class="content-section">
-        <h2>Top Providers in ${stateName}</h2>
-        <div class="provider-stack">${renderProviderList(displayProviders)}</div>
+        <h2>Participating ${service.name.toLowerCase()} providers in ${stateName}</h2>
+        <div class="provider-stack">${renderProviderList(displayProviders)}${emptyDirectoryHelp(serviceKey, displayProviders)}</div>
       </section>
       <section class="content-section">
         <h2>Browse cities in ${stateName}</h2>
@@ -3584,7 +3685,7 @@ function renderHubPage({ serviceKey, states = [] }) {
         <h1>${service.name}</h1>
         <p class="hero-sub">${fillTemplate(service.direct, { cityState: 'your area' })}</p>
         <div class="hero-btns">
-          <a class="btn-primary" href="/search.html">Find matched providers now</a>
+          <a class="btn-primary" href="/search.html?care=${serviceKey.split('-')[0]}#search-form">Find matched providers now</a>
           <a class="btn-outline" href="/cities.html">Browse cities</a>
         </div>
         <div class="hero-trust">
@@ -3601,6 +3702,7 @@ function renderHubPage({ serviceKey, states = [] }) {
             <h2>${longGuide?.title || `${service.name} Guide`}</h2>
             ${(longGuide?.intro || []).map((paragraph) => `<p>${paragraph}</p>`).join('')}
           </section>
+          ${serviceKey === 'hospice-care' ? renderDirectoryLookup() : ''}
           <section class="content-section">
             <h2>Find providers by state</h2>
             ${states.length
@@ -3645,8 +3747,8 @@ function renderHubPage({ serviceKey, states = [] }) {
         <aside class="page-sidebar">
           <section class="s-card featured">
             <h3>Need care now?</h3>
-            <p>Connect with providers in minutes. Free for families and commission-free.</p>
-            <a class="btn-sidebar" href="/search.html">Start your search</a>
+            <p>Ask for a callback from participating providers. Free for families.</p>
+            <a class="btn-sidebar" href="/search.html?care=${serviceKey.split('-')[0]}#search-form">Start your search</a>
           </section>
           <section class="s-card">
             <h3>Quick links</h3>
@@ -3665,6 +3767,7 @@ function renderHubPage({ serviceKey, states = [] }) {
 }
 
 function renderProviderPage(provider) {
+  provider = { ...provider, website: directoryWebsite(provider.website) };
   const slug = providerSlug(provider);
   const cityState = cityStateString(provider.city, provider.state);
   // Stored values are 'hospice' | 'palliative' | 'home'. This previously
@@ -3687,21 +3790,21 @@ function renderProviderPage(provider) {
     : 'providing comfort-focused end-of-life support to patients and their families';
   const cityServiceUrl = `${CANONICAL_DOMAIN}/${serviceKeyForCareType(careType)}/${slugify(provider.city)}-${(provider.state || '').toLowerCase()}`;
 
-  const title = `${provider.name} | ${careLabel.replace(/\b\w/g, c => c.toUpperCase())} in ${cityState}`;
-  const description = `${provider.name} can offer ${careLabel} services in ${cityState}. View contact information, address, and services offered.`;
+  const office = provider.address ? ' at ' + normalizeTusconText(provider.address) : '';
+  const title = `${provider.name}${office} | ${careLabel.replace(/\b\w/g, c => c.toUpperCase())} in ${cityState}`;
+  const description = `View contact information for ${provider.name}${office} in ${cityState}. Ask about ${careLabel}, availability and coverage.`;
   const canonical = `${CANONICAL_DOMAIN}/provider/${slug}`;
   const breadcrumbItems = [
     { name: 'Home', url: `${CANONICAL_DOMAIN}/` },
     { name: cityState, url: cityServiceUrl },
     { name: provider.name, url: canonical }
   ];
-  const faqSchema = renderFAQSchema([
-    ['How do I contact this provider?', `Phone: ${provider.phone || 'Not provided'}. Website: ${provider.website || 'Not provided'}.`],
-    ['Where is this provider located?', provider.address ? `${provider.address}, ${cityState}` : cityState],
-    [`What services can ${provider.name} offer?`, `${provider.name} can offer ${careLabel} services in ${cityState}, including ${careServiceList}.`],
-    [`Does ${provider.name} accept Medicare?`, `Most ${careLabel} providers listed on BestHospice.com are Medicare-certified. Contact ${provider.name} directly to confirm coverage for your specific situation.`],
-    [`How do I get started with ${provider.name}?`, `You can reach ${provider.name} by phone${provider.phone ? ' at ' + provider.phone : ''} or through the contact form on BestHospice.com. Intake typically begins within 24–48 hours of your first call.`]
-  ]);
+  const questions = [
+    ['Which services are available?', `Ask ${provider.name} which services they offer at your address and when they could start.`],
+    ['Does this listing confirm coverage?', 'A directory listing does not verify licensure, insurance acceptance or current availability. Ask the agency and your insurer about your specific plan and costs.'],
+    ['How do I get started?', 'Contact the office directly to ask about this provider. A request through Best Hospice checks participating providers in your area and may reach multiple teams.']
+  ];
+  const faqSchema = renderFAQSchema(questions);
 
   const body = `
     <section class="card" style="padding:18px;">
@@ -3711,34 +3814,32 @@ function renderProviderPage(provider) {
       <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
         ${provider.phone ? `<a class="pill" href="tel:${provider.phone.replace(/\D/g,'')}">${escapeHtml(provider.phone)}</a>` : ''}
         ${provider.website ? `<a class="pill ghost-pill" href="${escapeHtml(provider.website)}" rel="nofollow noopener" target="_blank">Visit Website</a>` : ''}
-        <a class="pill ghost-pill" href="/search.html">Find More Providers</a>
+        <a class="pill ghost-pill" href="/search.html?care=${careType}#search-form">Find More Providers</a>
       </div>
     </section>
 
     <section class="card" style="padding:18px; margin-top:14px;">
-      <h2 style="margin:0 0 10px;">About ${escapeHtml(provider.name)}</h2>
-      <p style="margin:0 0 10px;">${escapeHtml(provider.name)} can offer ${careLabel} services to patients and families in ${cityState}. Their focus is on ${careGoal}.</p>
-      <p style="margin:0;">Services can include ${careServiceList}.</p>
+      <h2 style="margin:0 0 10px;">Questions for ${escapeHtml(provider.name)}</h2>
+      <p style="margin:0 0 10px;">The goal of ${careLabel} is ${careGoal}. Ask which of these services are available at your address.</p>
+      <p style="margin:0;">${careServiceList.charAt(0).toUpperCase() + careServiceList.slice(1)}.</p>
+      ${renderPublicSurvey(provider.survey)}
     </section>
 
     <section class="card" style="padding:18px; margin-top:14px;">
       <h2 style="margin:0 0 10px;">Coverage area</h2>
-      <p style="margin:0 0 10px;">${escapeHtml(provider.name)} is based in ${cityState} and serves patients in the surrounding area. Contact them directly to confirm whether they serve your specific location.</p>
+      <p style="margin:0 0 10px;">${escapeHtml(provider.name)} has a listing in ${cityState}. Contact them directly to confirm whether they serve your specific location.</p>
       <a class="pill ghost-pill" href="${cityServiceUrl}">View all ${careLabel} providers in ${cityState}</a>
     </section>
 
     <section class="card" style="padding:18px; margin-top:14px;">
       <h2 style="margin:0 0 10px;">Frequently Asked Questions</h2>
-      <details class="faq-item"><summary>How do I contact ${escapeHtml(provider.name)}?</summary><p>${provider.phone ? 'Call them at ' + escapeHtml(provider.phone) + '.' : ''} ${provider.website ? 'You can also visit their website for more information.' : ''} You can also search for providers near you on BestHospice.com.</p></details>
-      <details class="faq-item"><summary>What services can ${escapeHtml(provider.name)} offer?</summary><p>${escapeHtml(provider.name)} can offer ${careLabel} services in ${cityState}, including ${careServiceList}.</p></details>
-      <details class="faq-item"><summary>Does ${escapeHtml(provider.name)} accept Medicare?</summary><p>Most ${careLabel} providers listed on BestHospice.com are Medicare-certified. Contact ${escapeHtml(provider.name)} directly to confirm coverage for your specific situation.</p></details>
-      <details class="faq-item"><summary>How do I get started?</summary><p>Reach out to ${escapeHtml(provider.name)} directly${provider.phone ? ' at ' + escapeHtml(provider.phone) : ''}. Intake for ${careLabel} typically begins within 24–48 hours of your first contact.</p></details>
+      ${questions.map(([question, answer]) => `<details class="faq-item"><summary>${escapeHtml(question)}</summary><p>${escapeHtml(answer)}</p></details>`).join('')}
     </section>
-
+    ${isPublicHospice(provider) ? renderDirectoryLookup() : ''}
     <section class="card" style="padding:18px; margin-top:14px; text-align:center;">
-      <h2 style="margin:0 0 8px;">Compare more providers near you</h2>
-      <p style="margin:0 0 14px;">BestHospice.com lists verified ${careLabel} providers across the country. Enter your ZIP code to find and compare options near you — free for families, no referral fees.</p>
-      <a href="/search.html" class="button" style="font-size:1rem; padding:12px 28px;">Find Providers Near Me</a>
+      <h2 style="margin:0 0 8px;">Would you like a call?</h2>
+      <p>Request contact from participating providers in your area for free. A specific provider is not guaranteed.</p>
+      <a href="/search.html?care=${careType}#search-form" class="button" style="font-size:1rem; padding:12px 28px;">Request a call</a>
     </section>
     ${renderTrustBlock(serviceKeyForCareType(careType))}
   `;
@@ -3789,7 +3890,6 @@ app.get('/api/providers', async (req, res) => {
   res.json(providers);
 });
 
-const { checkoutBlock, createCheckoutHandler } = require('./provider-checkout');
 const partnerCheckout = createCheckoutHandler({ prisma, stripe, isInternalProvider });
 app.post('/api/providers/email/checkout', requireProviderAuth, partnerCheckout);
 app.post('/api/providers/:id/checkout', requireProviderAuth, partnerCheckout);
@@ -3830,6 +3930,7 @@ app.post('/api/search/coverage-preview', async (req, res) => {
         serviceZipCodes:true, serviceRadiusKm:true }
     });
     let total = 0, hospice = 0;
+    const locations = [];
     const seen = new Set();
     for (const provider of candidates) {
       if (!providerCoversLocation(provider, location)) continue;
@@ -3838,9 +3939,12 @@ app.post('/api/search/coverage-preview', async (req, res) => {
       seen.add(key);
       if (!provider.id || !provider.email) continue;
       total++;
-      if (['hospice','hospice-care'].includes(String(provider.careType).trim().toLowerCase())) hospice++;
+      if (matchesCareScope(provider, 'hospice')) hospice++;
+      if (req.body.locations === true) {
+        locations.push({id:provider.id, name:provider.name, careType:provider.careType});
+      }
     }
-    return res.json({total, hospice});
+    return res.json(req.body.locations === true ? {total, hospice, locations} : {total, hospice});
   } catch (_) {
     return res.status(503).json({error:'Coverage preview unavailable'});
   }
@@ -4077,6 +4181,9 @@ app.post('/api/notify', rateLimit, async (req, res) => {
   if (!EMAIL_ENABLED) return res.status(500).json({ error: 'Email not configured' });
   try {
     const { mode, leadId, zip, answers, providers, captchaToken, sessionId, attribution } = req.body || {};
+    const scope = req.body?.careScope;
+    const requestedCare = careScopeLabel(scope);
+    if (!requestedCare) return res.status(400).json({error:'Select who may contact you.'});
     const normalizedSessionId = String(sessionId || '').trim().slice(0, 128) || null;
     const notifyMode = String(mode || 'initial').toLowerCase() === 'details' ? 'details' : 'initial';
     if (!zip || !answers || !Array.isArray(providers) || !providers.length) {
@@ -4116,7 +4223,7 @@ app.post('/api/notify', rateLimit, async (req, res) => {
       where: { id: { in: requestedIds }, ...CONSUMER_LEAD_ELIGIBLE_WHERE },
       select: {
         id: true, name: true, email: true, secondaryContactEmail: true, phone: true,
-        lat: true, lon: true, serviceRadiusKm: true, serviceZipCodes: true
+        lat: true, lon: true, serviceRadiusKm: true, serviceZipCodes: true, careType: true
       }
     });
 
@@ -4125,11 +4232,11 @@ app.post('/api/notify', rateLimit, async (req, res) => {
     // consumer radius. A geocode failure leaves lat/lon null, which matches no
     // radius-mode provider - so an outage narrows the set and can never broadcast.
     //
-    // Provider careType is deliberately not consulted. Ordinary consumer requests
-    // intentionally reach all eligible nearby partners regardless of care type,
-    // because families frequently do not know which level of care they need.
+    // Free eligibility is independent of service. Respect the family's narrower
+    // selection after checking coverage, on both initial and optional requests.
     const consumerLocation = await resolveConsumerLocation(zip);
-    const toList = candidates.filter((p) => providerCoversLocation(p, consumerLocation));
+    const covered = candidates.filter((p) => providerCoversLocation(p, consumerLocation));
+    const toList = covered.filter(p => matchesCareScope(p, scope));
 
     // No eligible provider covers this request.
     // Route the family into New Territory Outreach rather than failing on them:
@@ -4141,7 +4248,7 @@ app.post('/api/notify', rateLimit, async (req, res) => {
       const wlZip = String(zip || '').trim();
       const wlEmail = String(answers?.contactEmail || '').trim() || 'Not provided';
       const wlPhone = String(answers?.contactPhone || '').trim() || 'Not provided';
-      const wlTimeline = String(answers?.timeline || '').trim() || 'Not specified';
+      const wlTimeline = (scope && scope !== 'any' ? requestedCare + ' | ' : '') + (String(answers?.timeline || '').trim() || 'Not specified');
       try {
         await ensureWaitlistTable();
         await prisma.waitlistRequest.create({
@@ -4204,7 +4311,7 @@ app.post('/api/notify', rateLimit, async (req, res) => {
     let careTimes = 'Not specified';
     let careDaysAndTimes = `Timeline: ${careDays}`;
     let services = Array.isArray(answers.services) && answers.services.length ? answers.services : [];
-    let careTypeSelections = Array.isArray(answers.careType) && answers.careType.length ? answers.careType : [];
+    let careTypeSelections = scope && scope !== 'any' ? [requestedCare] : Array.isArray(answers.careType) && answers.careType.length ? answers.careType : [];
     let servicePayload = [...services, ...careTypeSelections.map((c) => `Care Type: ${c}`)];
     let funding = answers.funding || 'Not specified';
     let otherDetails = answers.moreDetails || '';
@@ -7046,7 +7153,10 @@ app.get('/api/blog/posts', async (_req, res) => {
     const posts = await prisma.blogPost.findMany({
       orderBy: { createdAt: 'desc' },
       take: 50,
-      include: { comments: true }
+      select: {
+        id: true, title: true, body: true, authorCity: true, authorState: true, createdAt: true,
+        comments: { select: { id: true, body: true, authorCity: true, authorState: true, createdAt: true } }
+      }
     });
     const data = posts.map((p) => ({
       id: p.id,
@@ -7061,8 +7171,7 @@ app.get('/api/blog/posts', async (_req, res) => {
         body: c.body,
         authorCity: c.authorCity,
         authorState: c.authorState,
-        createdAt: c.createdAt,
-        authorEmail: c.authorEmail
+        createdAt: c.createdAt
       }))
     }));
     res.json({ ok: true, posts: data });
@@ -8805,7 +8914,6 @@ const CORE_CONTENT_PAGES = [
   '/refund-policy.html',
   '/search.html',
   '/compare-hospices.html',
-  '/search-results.html',
   '/phoenix',
   '/sitemap.html',
   '/hospice-care-near-me'
@@ -8846,9 +8954,7 @@ async function buildSitemapUrls() {
     }
   }
 
-  providers.forEach((p) => {
-    urls.add(`${CANONICAL_DOMAIN}/provider/${providerSlug(p)}`);
-  });
+  // Individual profiles are noindex. Keep the public location pages above.
 
   // cities/ and states/ are deliberately absent: those URLs now 301 to the
   // dynamic location pages, and a sitemap must only contain canonical URLs.
@@ -8887,7 +8993,7 @@ app.get('/:service(hospice-care|palliative-care|home-care)/:city-:state', async 
     // correctly; these are never rendered as providers for this service.
     const naming = providers.length ? providers : await providersByLocation(slugCity, stateCode, null);
     const cityName = cityDisplayName(slugCity, naming);
-    const html = renderCityPage({ serviceKey: service, city: cityName, state: stateCode, providers });
+    const html = renderCityPage({ serviceKey: service, city: cityName, state: stateCode, providers: await publicDirectoryRows(providers) });
     res.send(html);
   } catch (err) {
     console.error('City page failed', err);
@@ -8902,7 +9008,7 @@ app.get('/:service(hospice-care|palliative-care|home-care)/:state([a-z]{2})', as
       where: { ...PUBLIC_PROVIDER_WHERE, state: { equals: state, mode: 'insensitive' }, careType: normalizeCareType(service) }
     });
     const providers = providersRaw.map(normalizeProviderCitySpelling).sort(byName);
-    const html = renderStatePage({ serviceKey: service, state, providers });
+    const html = renderStatePage({ serviceKey: service, state, providers: await publicDirectoryRows(providers) });
     res.send(html);
   } catch (err) {
     console.error('State page failed', err);
@@ -8943,7 +9049,8 @@ app.get('/provider/:slug', async (req, res) => {
     // must not resolve to anything, and it must never point at the real CMS
     // organisation whose data the account may later reference.
     if (!provider) return res.status(404).send('Provider not found');
-    const html = renderProviderPage(provider);
+    const [listing] = await publicDirectoryRows([provider]);
+    const html = renderProviderPage(listing);
     res.send(html);
   } catch (err) {
     console.error('Provider page failed', err);
@@ -9154,24 +9261,9 @@ ${urls.map((u) => `<url><loc>${u}</loc><priority>0.6</priority></url>`).join('\n
   res.type('text/xml').send(body);
 });
 
-app.get('/sitemap-providers.xml', async (_req, res) => {
-  const providers = await fetchAllProviders();
-  // Provider.updatedAt is a genuine content-modification timestamp, so this is
-  // the one sitemap where lastmod is honest. Elsewhere it is omitted rather
-  // than faked: regenerating a sitemap does not mean a page changed.
-  const entries = providers.map((p) => {
-    const url = `${CANONICAL_DOMAIN}/provider/${providerSlug(p)}`;
-    const stamp = p.updatedAt ? new Date(p.updatedAt) : null;
-    const lastmod = stamp && !Number.isNaN(stamp.getTime())
-      ? `<lastmod>${stamp.toISOString().split('T')[0]}</lastmod>` : '';
-    return `<url><loc>${url}</loc>${lastmod}<priority>0.5</priority></url>`;
-  });
-  const body = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${entries.join('\n')}
-</urlset>`;
-  res.type('text/xml').send(body);
-});
+// Previously submitted provider maps now point to the indexable locations.
+app.get('/sitemap-providers.xml', (_req, res) => res.redirect(301, '/sitemap-locations.xml'));
+app.get('/home-care-landing', (req, res) => res.redirect(301, '/home-care-landing.html' + (req.originalUrl.match(/[?].*$/) || [''])[0]));
 
 // ─── DISCHARGE PLANNER PAGES ─────────────────────────────────────────────────
 app.get('/discharge-planners', (_req, res) => {
@@ -9710,7 +9802,6 @@ Allow: /
 Sitemap: ${CANONICAL_DOMAIN}/sitemap.xml
 Sitemap: ${CANONICAL_DOMAIN}/sitemap-pages.xml
 Sitemap: ${CANONICAL_DOMAIN}/sitemap-locations.xml
-Sitemap: ${CANONICAL_DOMAIN}/sitemap-providers.xml
 `);
 });
 

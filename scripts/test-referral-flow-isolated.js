@@ -30,11 +30,11 @@ for(const path of ['/api/notify','/api/provider/leads','/api/search/providers'])
 const start=source.indexOf('async function processNotificationJob('),end=source.indexOf('\n}',start)+2;
 vm.runInContext(source.slice(start,end),ctx);
 const response=()=>({code:200,status(n){this.code=n;return this;},json(v){this.body=v;return this;}});
-async function notify(email,ids=['near','far','internal','off']){const res=response();await routes['/api/notify']({body:{zip:'96813',answers:{timeline:'Testing only',contactEmail:email,contactPhone:'(205) 555-0100'},providers:ids.map(id=>({id,email:'forged@example.invalid'}))},headers:{},ip:'127.0.0.1'},res);assert.equal(res.code,200);return res.body;}
+async function notify(email,ids=['near','far','internal','off'],careScope){const res=response();await routes['/api/notify']({body:{careScope,zip:'96813',answers:{timeline:'Testing only',contactEmail:email,contactPhone:'(205) 555-0100'},providers:ids.map(id=>({id,email:'forged@example.invalid'}))},headers:{},ip:'127.0.0.1'},res);assert.equal(res.code,200);return res.body;}
 async function dashboard(id){const res=response();await routes['/api/provider/leads']({providerUserId:id,query:{since:'2026-01-01'},ip:'127.0.0.1'},res);assert.equal(res.code,200);return res.body;}
 (async()=>{try{
  await prisma.$executeRawUnsafe('TRUNCATE TABLE "Provider", "Lead", "NotificationJob" CASCADE');
- for(const [id,extra] of [['near',{}],['far',{lat:33.4,lon:-112}],['internal',{internalRole:'cms_reference'}],['off',{receiveClientLeads:false}]])await prisma.provider.create({data:{id,name:`Synthetic ${id}`,email:`${id}@example.invalid`,address:'Synthetic address',city:'Test',state:'HI',zip:'96813',lat:21.3179,lon:-157.8521,serviceRadiusKm:60,billingMode:'free',...extra}});
+ for(const [id,extra] of [['near',{careType:'hospice'}],['far',{lat:33.4,lon:-112}],['internal',{internalRole:'cms_reference'}],['off',{receiveClientLeads:false}]])await prisma.provider.create({data:{id,name:`Synthetic ${id}`,email:`${id}@example.invalid`,address:'Synthetic address',city:'Test',state:'HI',zip:'96813',lat:21.3179,lon:-157.8521,serviceRadiusKm:60,billingMode:'free',...extra}});
  const result=await notify();assert.equal(result.notified,1);assert.equal(result.queued,true);
  let jobs=await prisma.notificationJob.findMany();assert.equal(jobs.length,1);assert.equal(jobs[0].providerId,'near');assert.equal(jobs[0].payload.providerEmail,'near@example.invalid');
  assert.equal(jobs[0].payload.clientPhone,'(205) 555-0100');
@@ -90,5 +90,13 @@ async function dashboard(id){const res=response();await routes['/api/provider/le
  }
  assert.equal(captured.length,2+queued.length);
  console.log('PASS: free, paid, trial, past-due, unpaid, canceled and incomplete accounts share one queue time and dashboard access');
+ await prisma.provider.create({data:{id:'onlyHome',name:'Synthetic home care',email:'home@example.invalid',address:'Synthetic address',city:'Test',state:'HI',zip:'96813',careType:'home',serviceRadiusKm:60,serviceZipCodes:'96813',lat:21.3179,lon:-157.8521}});
+ for(const [scope,expected] of [['hospice',['near']],['home',['onlyHome']],['any',['near','onlyHome']]]){
+   const response=await notify(scope+'@example.invalid',['onlyHome','near'],scope);
+   assert.ok(response.leadId);
+   const jobs=await prisma.notificationJob.findMany({where:{leadId:response.leadId}});
+   assert.deepEqual(jobs.map(j=>j.providerId).sort(),expected);
+ }
+ console.log('PASS: server narrows even a mixed list of requested recipients by care selection');
  console.log('No network transport used. Production untouched.');
  }finally{await prisma.$disconnect();}})().catch(e=>{console.error(e);process.exitCode=1;});

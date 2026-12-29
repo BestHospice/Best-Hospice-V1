@@ -2,12 +2,13 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const {careContactError} = require('../care-contact');
+const fake = {id:'fake',email:'none@example.invalid',lat:33,lon:-112,name:'Test',careType:'hospice'};
+const home = {...fake,id:'home',careType:'home-care',name:'Synthetic home'};
 const code = fs.readFileSync('search-results.js', 'utf8');
 const page = fs.readFileSync('search-results.html', 'utf8');
 assert.doesNotMatch(page,/leaflet\.(js|css)|id="flow-skip"/);
 const matched = {ok:true,mode:'initial',leadId:'test',queued:true,notified:1};
-async function simulate(result, mapMode='blocked', withProvider=true) {
+async function simulate(result, mapMode='blocked', withProvider=true, query='', rows=withProvider?[fake]:[], expectedIds=['fake']) {
   const els={}, actions=[], events=[];
   const element = () => {
     const classes = new Set(['hidden']);
@@ -22,17 +23,18 @@ async function simulate(result, mapMode='blocked', withProvider=true) {
   const window={addEventListener(){},trackBhhhEvent:n=>events.push(n),trackBhhhAcceptedRequest:()=>events.push('conversion')};
   const map={setView(){return this},invalidateSize(){}};
   const L={map:()=>map,tileLayer:()=>({addTo(){}}),marker:()=>({addTo(){return this},bindPopup(){events.push('marker')}})};
-  const fetch=async path=>{
+  const fetch=async (path,opts)=>{
+    if(path==='/api/notify') assert.deepEqual(JSON.parse(opts.body).providers.map(p=>p.id),expectedIds);
     actions.push(path);
     const mocks={'/api/config/turnstile':{},'/api/geocode?zip=85001':{label:'Phoenix',lat:33,lon:-112},
-      '/api/search/providers':withProvider?[{id:'fake',email:'none@example.invalid',lat:33,lon:-112,name:'Test'}]:[],
+      '/api/search/providers':rows,
       '/api/notify':result, '/api/waitlist/notify':{ok:true}};
     assert.ok(Object.hasOwn(mocks,path));
     return {ok:!!mocks[path],json:async()=>mocks[path]};
   };
-  await vm.runInNewContext(code,{careContactError,window,document,fetch,L,AbortController,console:{error(){}},
+  await vm.runInNewContext(code,{...require('../care-contact'),window,document,fetch,L,AbortController,console:{error(){}},
     setTimeout(){},clearTimeout(){},requestAnimationFrame:fn=>fn(),
-    careRequestParams:new URLSearchParams('zip=85001&timeline=Within+a+month&contactPhone=6025550100&consent=on')});
+    careRequestParams:new URLSearchParams('zip=85001&timeline=Within+a+month&contactPhone=6025550100&consent=on'+query)});
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(actions.filter(a=>a==='/api/notify').length,withProvider?1:0);
   const accepted = result===matched && withProvider;
@@ -54,5 +56,9 @@ async function simulate(result, mapMode='blocked', withProvider=true) {
   for(const mode of ['blocked','pending','ok']) await simulate(matched,mode);
   for(const result of [null,{ok:false},{ok:true},{ok:true,notified:1},{ok:true,deduplicated:true},{ok:true,waitlisted:true,notified:0}]) await simulate(result);
   await simulate(null,'blocked',false);
+  await simulate(matched,'blocked',true,'&careScope=hospice',[home,fake]);
+  await simulate(matched,'blocked',true,'&careScope=any&previewIds=home',[home,fake],['home']);
+  await simulate(null,'blocked',false,'&careScope=hospice',[home]);
+  await simulate(null,'blocked',false,'&careScope=hospice&previewIds=',[fake]);
   console.log('PASS: map loaded, blocked and stalled, confirmed matches, duplicates, invalid responses and coverage requests');
 })().catch(e=>{console.error(e);process.exitCode=1});

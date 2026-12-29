@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8" />
+  <meta name="robots" content="noindex, follow" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     // Also support families arriving from a cached copy of the old form.
@@ -11,6 +12,12 @@
     })();
   </script>
   <title>Search Results | Best Hospice and Home Health</title>
+  <meta property="og:title" content="Search Results | Best Hospice and Home Health" />
+  <meta property="og:description" content="View matched hospice, palliative, and home care providers in your area and continue to optional detailed questions." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://www.besthospice.com/search-results.html" />
+  <meta property="og:image" content="https://www.besthospice.com/BestHospiceandHomeHealthNew.png" />
+  <meta name="twitter:card" content="summary_large_image" />
   <meta name="referrer" content="strict-origin" />
   <meta name="description" content="View matched hospice, palliative, and home care providers in your area and continue to optional detailed questions." />
   <link rel="canonical" href="https://www.besthospice.com/search-results.html" />
@@ -54,6 +61,7 @@
         <h3 class="optional-title">You're in good hands.</h3>
         <p id="reassurance-message" role="status" class="note optional-subtitle">Please stay on this page while we check your ZIP code.</p>
         <p class="note optional-subtitle">There’s no charge to request a call. Need help? <a href="tel:+12057391592" data-care-call>Call Best Hospice at (205) 739-1592</a>.</p>
+        <p class="note optional-subtitle">Best Hospice is free for families. Our team can review your request and follow up. See <a href="/privacy.html#requests">how we share and use your information</a>.</p>
         <div id="captcha-container" class="hidden" style="margin-top:8px;">
           <div id="turnstile-widget"></div>
         </div>
@@ -61,14 +69,14 @@
       </section>
 
       <section id="no-providers-card" class="card optional-details-card hidden">
-        <h3 class="optional-title">We're expanding to your area soon.</h3>
-        <p class="note optional-subtitle">We don't have partner providers near <span id="no-provider-city">your city</span> yet, but we're actively growing our network every week.</p>
-        <p class="note optional-subtitle">We don't want to leave you without help. Here are some options:</p>
+        <h3 class="optional-title">We can help you look for care.</h3>
+        <p class="note optional-subtitle">No participating provider matched your selection near <span id="no-provider-city">your city</span>. Other agencies may serve this area.</p>
+        <p class="note optional-subtitle">You can also explore other options.</p>
         <ol class="bullets" style="margin-top:0;">
           <li>We can use your phone number to follow up when a partner becomes available.</li>
           <li>Call us directly at <a href="tel:+12057391592">(205) 739-1592</a> and we'll do our best to point you in the right direction.</li>
           <li>Email us at <a href="mailto:contact@besthospice.com">contact@besthospice.com</a>.</li>
-          <li>Visit Medicare's Care Compare at <a href="https://www.medicare.gov/care-compare" target="_blank" rel="noopener">medicare.gov/care-compare</a> to search for hospice providers in your area in the meantime.</li>
+          <li><a href="/compare-hospices.html">Compare hospices by ZIP</a> or visit Medicare’s Care Compare at <a href="https://www.medicare.gov/care-compare" target="_blank" rel="noopener">medicare.gov/care-compare</a> to search for hospice providers in your area in the meantime.</li>
         </ol>
         <p class="note optional-subtitle">We're sorry we couldn't match you today. Your family deserves the best care possible and we're working hard to make that happen everywhere.</p>
         <div class="input-row" style="margin-top:8px;">
@@ -93,7 +101,7 @@
           <p id="lead-confirmation" class="note hidden" style="margin:8px 0 4px; font-size:16px; font-weight:600;"></p>
           <p id="notify-mini" class="note hidden" style="margin:0 0 10px; font-size:12px;"></p>
           <ul id="results" class="results"></ul>
-          <p class="note" style="margin:10px 0 0; font-size:12px;">Listings are ordered by estimated distance from the ZIP code. Payment does not affect matching or notification timing. Contact several providers and compare.</p>
+          <p class="note" style="margin:10px 0 0; font-size:12px;">Listings are ordered by estimated distance from the ZIP code. <strong>Partner</strong> means the provider participates in our network. Confirm services, credentials and availability directly.</p>
         </div>
       </section>
 
@@ -119,11 +127,13 @@
             <option value="">Select one</option>
             <option>Hospice Care</option>
             <option>Palliative Care</option>
+            <option>Home Care</option>
             <option>Home Health</option>
             <option>Not sure</option>
           </select>
           <label for="detail-notes" class="label">Any specific needs or questions? (optional)</label>
-          <textarea id="detail-notes" rows="4" class="input-text" placeholder="Anything providers should know"></textarea>
+          <p class="note" id="notes-help">These notes go to providers. Leave out diagnoses, medical records, insurance and ID numbers.</p>
+          <textarea aria-describedby="notes-help" id="detail-notes" rows="4" class="input-text" placeholder="For example, the best time to call. Leave out medical records and ID numbers."></textarea>
           <div class="optional-choice">
             <button type="submit" class="button">Send Additional Details to Providers</button>
             <button id="details-skip" class="button ghost" type="button" style="font-size:13px; padding:8px 14px; opacity:0.7;">Skip for now</button>
@@ -148,7 +158,7 @@
     </footer>
   </div>
 
-  <script src="/care-contact.js?v=2"></script>
-  <script src="search-results.js?v=6" defer></script>
+  <script src="/care-contact.js?v=5"></script>
+  <script src="search-results.js?v=7" defer></script>
 </body>
 </html>

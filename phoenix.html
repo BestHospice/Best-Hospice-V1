@@ -3,11 +3,19 @@
 <head><meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Find Hospice Care Near You | Best Hospice and Home Health</title>
+  <meta property="og:title" content="Find Hospice Care Near You | Best Hospice and Home Health" />
+  <meta property="og:description" content="Find hospice, palliative, and home care providers near you. Free for families. Fast matched results." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://www.besthospice.com/phoenix" />
+  <meta property="og:image" content="https://www.besthospice.com/BestHospiceandHomeHealthNew.png" />
+  <meta name="twitter:card" content="summary_large_image" />
   <meta name="description" content="Find hospice, palliative, and home care providers near you. Free for families. Fast matched results." />
   <link rel="canonical" href="https://www.besthospice.com/phoenix" />
   <link rel="stylesheet" href="styles-modern.css?v=1" />
   <link rel="stylesheet" href="/styles/main.css" />
-  <script src="/care-contact.js?v=2" defer></script>
+  <link rel="stylesheet" href="/styles/care-options.css?v=1">
+  <script src="/care-contact.js?v=5" defer></script>
+  <script src="/care-options.js?v=1" defer></script>
   <script src="/cookie-consent.js" defer></script>
   <script src="/analytics-tracker.js?v=2" defer></script>
   <script src="/attribution.js" defer></script>
@@ -22,7 +30,7 @@
       <p class="tagline" style="margin:0 0 18px; font-size:18px; text-align:center;">We connect families with partner providers - compassionately and at no cost.</p>
 
       <p style="text-align:center"><a href="tel:+12057391592" style="display:inline-flex;align-items:center;min-height:44px" data-care-call>Call Best Hospice at (205) 739-1592</a></p>
-      <form id="phoenix-lead-form" class="search" action="search-results.html" method="get" style="margin:0 auto; max-width:640px; padding:16px; border:1px solid var(--border); border-radius:14px; background:#f8fbff;">
+      <form id="phoenix-lead-form" class="search" action="search-results.html" method="post" style="margin:0 auto; max-width:640px; padding:16px; border:1px solid var(--border); border-radius:14px; background:#f8fbff;">
         <p class="eyebrow" style="margin:0 0 8px;">Start here</p>
         <label for="contactName" class="label">Your name</label>
         <div class="input-row">
@@ -51,17 +59,30 @@
           <input id="contactEmail" name="contactEmail" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" />
         </div>
         <input id="sessionId" name="sessionId" type="hidden" />
+        <label class="request-scope">Who may contact you?
+          <select name="careScope" required>
+            <option value="hospice" selected>Hospice providers only</option>
+            <option value="palliative">Palliative care providers only</option>
+            <option value="home">Home care providers only</option>
+            <option value="any">All care types / I’m not sure</option>
+          </select>
+        </label>
+        <div class="scope-preview" hidden>
+          <button type="button" data-preview>See who could call</button>
+          <p role="status" data-summary></p>
+          <details hidden><summary>See matching locations</summary><ul></ul></details>
+        </div>
         <div class="consent-row">
           <label for="consent" class="consent-label">
             <input id="consent" name="consent" type="checkbox" required class="consent-checkbox" />
-            <span>I agree and consent to the <a href="privacy.html">Privacy Policy</a>
-          <a href="cookie-policy.html">Cookie Policy</a> and <a href="terms.html">Terms of Service</a>.</span>
+            <span>I agree to share my request with participating providers who may contact me. More than one provider may receive it. I accept the <a href="/terms.html">Terms</a> and have read the <a href="/privacy.html#requests">Privacy Policy</a> and <a href="/cookie-policy.html">Cookie Policy</a>.</span>
           </label>
         </div>
         <div class="input-row" style="margin-top:12px;">
-          <button type="submit" class="button" style="font-size:20px; padding:14px 24px; width:100%;">Find Providers in My Area</button>
+          <button type="submit" disabled class="button" style="font-size:20px; padding:14px 24px; width:100%;">Request a call about care</button>
         </div>
-      </form>
+        <p data-call-fallback>Can’t submit? Call <a href="tel:+12057391592">(205) 739-1592</a>.</p>
+        </form>
 
       <div class="card" style="margin-top:14px; padding:14px; display:grid; grid-template-columns:minmax(0,120px) 1fr; gap:14px; align-items:center; background:#f8fbff;">
         <img src="founderpic.jpg" alt="Crawford Outland" style="width:110px; height:110px; object-fit:cover; border-radius:12px; margin:0 auto;">

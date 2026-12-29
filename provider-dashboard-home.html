@@ -205,7 +205,7 @@
               <select id="roi-monthly" style="margin-left:8px; padding:6px; border:1px solid #d1d5db; border-radius:8px;">
                 <!-- Relabelled on load from the rate the server reports, so a
                      legacy subscriber does not see the Partner price. -->
-                <option value="250">$250 · Partner</option>
+                <option value="150">$150 · Partner</option>
               </select>
             </label>
             <label style="font-weight:700;">Revenue per client per month:
@@ -252,7 +252,7 @@
             <span id="sub-banner-detail" class="sub-detail"></span>
           </div>
         <div class="metrics" style="margin-top:8px;">
-          <div class="metric-card"><h4>Monthly subscription</h4><div id="bill-monthly">$250</div></div>
+          <div class="metric-card"><h4 id="bill-label">Partner price per month</h4><div id="bill-monthly">$150</div></div>
           <div class="metric-card"><h4>Coverage settings</h4><div id="coverage-summary">Radius only</div></div>
         </div>
           <div style="margin-top:10px;">
@@ -509,7 +509,8 @@
     let totalNotificationsCache = 0;
     let providersList = [];
     let activeProviderId = null;
-    let planMonthly = 250;
+    const partnerMonthly = 150;
+    let planMonthly = partnerMonthly;
 
     function setStatus(msg){ statusEl.textContent = msg || ''; }
 
@@ -559,10 +560,6 @@
       if(!res.ok) throw new Error(data.error || 'Request failed');
       return data;
     }
-    // One Partner tier at $250 per month per location.
-    function planToPrice(){
-      return 250;
-    }
 
     async function loadMetrics(){
       try{
@@ -593,14 +590,17 @@
         }
         renderSubscriptionBanner(data.subscription);
         if (data.provider) {
-          // data.subscription.monthlyRate is what Stripe bills; fall back to the
-          // Partner rate for providers who have not subscribed yet.
-          planMonthly = Number(data.subscription && data.subscription.monthlyRate) || planToPrice();
-          document.getElementById('bill-monthly').textContent = `$${planMonthly}`;
+          const sub = data.subscription;
+          const subscribed = sub?.hasSubscription && !['canceled','incomplete_expired'].includes(sub.status);
+          const billed = subscribed && Number(sub.monthlyRate) > 0;
+          planMonthly = billed ? Number(sub.monthlyRate) : partnerMonthly;
+          document.getElementById('bill-label').textContent = billed ? 'Monthly subscription rate' : 'Optional Partner price per month';
+          document.getElementById('bill-monthly').textContent = '$' + planMonthly;
           const monthlySelect = document.getElementById('roi-monthly');
           if (monthlySelect) {
             const opt = monthlySelect.options[0];
-            if (opt) { opt.value = String(planMonthly); opt.textContent = `$${planMonthly} — Partner`; }
+            opt.value = String(planMonthly);
+            opt.textContent = '$' + planMonthly + (billed ? ' · Current plan' : ' · Partner');
             monthlySelect.value = String(planMonthly);
           }
         }
@@ -683,8 +683,6 @@
 
     function updateBillingCards() {
       const revenuePerClient = Math.max(0, parseInt(document.getElementById('roi-revenue-per-client').value || '8000', 10));
-      const enteredMonthly = Math.max(0, parseInt(document.getElementById('roi-monthly').value || String(planMonthly), 10) || 0);
-      planMonthly = enteredMonthly;
       // "Revenue per client per month" is monthly, so a client is worth that times their stay.
       const revenue = totalNotificationsCache * revenuePerClient * monthsPerClient();
       document.getElementById('bill-revenue').textContent = revenue ? `$${revenue.toLocaleString()}` : '$0';
@@ -693,7 +691,6 @@
         const m = monthsPerClient();
         basis.textContent = `${totalNotificationsCache} referrals x $${revenuePerClient.toLocaleString()}/mo x ${m} month${m === 1 ? '' : 's'}`;
       }
-      document.getElementById('bill-monthly').textContent = `$${enteredMonthly.toLocaleString()}`;
     }
 
     document.getElementById('logout').addEventListener('click', ()=>{
@@ -765,7 +762,7 @@
     document.getElementById('calc-converted').addEventListener('click', () => {
       const num = Math.max(0, parseInt(document.getElementById('converted-leads').value || '0', 10));
       const months = Math.max(1, parseInt(document.getElementById('roi-months').value || '1', 10));
-      const monthly = Math.max(0, parseInt(document.getElementById('roi-monthly').value || '250', 10));
+      const monthly = Math.max(0, Number(document.getElementById('roi-monthly').value || planMonthly));
       const revenuePerClient = Math.max(0, parseInt(document.getElementById('roi-revenue-per-client').value || '8000', 10));
       const est = num * revenuePerClient * monthsPerClient();
       const spend = months * monthly;

@@ -12,9 +12,10 @@ for(const city of ['Phoenix','Tucson','Scottsdale','Chandler','Mesa','Glendale',
  assert.equal((html.match(/src="\/attribution.js"/g)||[]).length,1);
  assert.ok(!html.includes('connect.facebook.net') && !html.includes('www.googletagmanager.com'));
  const embedded = !['Tempe','Payson','Yuma'].includes(city);
- const directLink = html.indexOf('href="/search.html#search-form"');
+ const directLink = html.indexOf('href="/search.html?care=hospice#search-form"');
+ assert.ok(html.includes('/compare-hospices.html#directory-search'));
  if (city === 'Tempe') {
-   assert.equal(directLink, -1);
+   assert.ok(directLink >= 0);
  } else {
    const slug=ctx.slugify(city)+'-az';
    const guide=ctx.arizonaCareGuides[slug];
@@ -36,7 +37,7 @@ for(const city of ['Phoenix','Tucson','Scottsdale','Chandler','Mesa','Glendale',
    assert.ok(!html.includes('A Phoenix or Tucson office'));
    assert.ok(guide.related.every(slug=>ctx.arizonaCareGuides[slug]));
    assert.equal(html.includes('data-zip-first'),city==='Phoenix');
-   assert.equal(html.includes('src="/phoenix-care.js?v=1"'),city==='Phoenix');
+   assert.equal(html.includes('src="/phoenix-care.js?v=2"'),city==='Phoenix');
    if (embedded) {
      assert.ok(html.includes('src="/analytics-tracker.js?v=4"'));
      assert.equal(directLink, -1);
@@ -45,8 +46,10 @@ for(const city of ['Phoenix','Tucson','Scottsdale','Chandler','Mesa','Glendale',
      assert.match(html, /action="\/search-results.html" method="post" data-city-request/);
      assert.ok(html.includes('Hospice care <em>in '+city+'</em>'));
      assert.ok(html.indexOf('data-city-request') < html.indexOf('class="city-care-side"'));
-     assert.ok(html.includes('src="/care-contact.js?v=3"'));
+     assert.ok(html.includes('src="/care-contact.js?v=5"'));
      assert.match(html, /name="contactPhone"[^>]+required/);
+     assert.match(html, /name="careScope" required>\s*<option value="hospice"/);
+     assert.ok(html.includes('src="/care-options.js?v=1"'));
      assert.match(html, /name="timeline" required/);
      assert.match(html, /name="consent" type="checkbox" required>/);
      assert.doesNotMatch(html,/name="contact(Name|Email)"[^>]*required/);

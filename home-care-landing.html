@@ -4,9 +4,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Find Home Care Near You — Free, Commission-Free, Instant | Best Hospice</title>
   <meta name="description" content="Find partner home care providers near you. Free for families. No sales pressure. Daily living support, companionship, and skilled nursing — search by ZIP code." />
-  <link rel="canonical" href="https://www.besthospice.com/home-care-landing" />
+  <link rel="canonical" href="https://www.besthospice.com/home-care-landing.html" />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://www.besthospice.com/home-care-landing" />
+  <meta property="og:url" content="https://www.besthospice.com/home-care-landing.html" />
   <meta property="og:title" content="Find Home Care Near You — Free, Commission-Free, Instant | Best Hospice" />
   <meta property="og:description" content="Find partner home care providers near you. Free for families. No sales pressure." />
   <meta property="og:image" content="https://www.besthospice.com/BestHospiceandHomeHealthNew.png" />
@@ -15,7 +15,9 @@
 
   <link rel="stylesheet" href="styles-modern.css?v=1" />
   <link rel="stylesheet" href="/styles/main.css" />
-  <script src="/care-contact.js?v=2" defer></script>
+  <link rel="stylesheet" href="/styles/care-options.css?v=1">
+  <script src="/care-contact.js?v=5" defer></script>
+  <script src="/care-options.js?v=1" defer></script>
   <script src="/cookie-consent.js" defer></script>
   <script src="/analytics-tracker.js?v=2" defer></script>
   <script src="/attribution.js" defer></script>
@@ -47,7 +49,7 @@
       <p style="margin:0 0 14px; color:#475569;">Enter your details below and we'll show you partner home care providers in your area. Free, fast, and no obligation.</p>
 
       <p style="text-align:center"><a href="tel:+12057391592" style="display:inline-flex;align-items:center;min-height:44px" data-care-call>Call Best Hospice at (205) 739-1592</a></p>
-      <form id="home-care-lead-form" class="search" action="search-results.html" method="get">
+      <form id="home-care-lead-form" class="search" action="search-results.html" method="post">
         <label for="zip" class="label">ZIP code where care is needed</label>
         <div class="input-row">
           <input id="zip" name="zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" placeholder="e.g. 85001" required />
@@ -74,17 +76,31 @@
 
         <input id="sessionId" name="sessionId" type="hidden" />
 
+        <label class="request-scope">Who may contact you?
+          <select name="careScope" required>
+            <option value="hospice">Hospice providers only</option>
+            <option value="palliative">Palliative care providers only</option>
+            <option value="home" selected>Home care providers only</option>
+            <option value="any">All care types / I’m not sure</option>
+          </select>
+        </label>
+        <div class="scope-preview" hidden>
+          <button type="button" data-preview>See who could call</button>
+          <p role="status" data-summary></p>
+          <details hidden><summary>See matching locations</summary><ul></ul></details>
+        </div>
         <div class="consent-row">
           <label for="consent" class="consent-label">
             <input id="consent" name="consent" type="checkbox" required class="consent-checkbox" />
-            <span>I agree and consent to the <a href="privacy.html">Privacy Policy</a>, <a href="cookie-policy.html">Cookie Policy</a> and <a href="terms.html">Terms of Service</a>.</span>
+            <span>I agree to share my request with participating providers who may contact me. More than one provider may receive it. I accept the <a href="/terms.html">Terms</a> and have read the <a href="/privacy.html#requests">Privacy Policy</a> and <a href="/cookie-policy.html">Cookie Policy</a>.</span>
           </label>
         </div>
 
         <div class="input-row" style="margin-top:14px;">
-          <button type="submit" class="button" style="font-size:20px; padding:14px 24px; width:100%;">Find Home Care Providers Near Me</button>
+          <button type="submit" disabled class="button" style="font-size:20px; padding:14px 24px; width:100%;">Request a call about care</button>
         </div>
-      </form>
+        <p data-call-fallback>Can’t submit? Call <a href="tel:+12057391592">(205) 739-1592</a>.</p>
+        </form>
     </section>
 
     <!-- Trust: founder -->

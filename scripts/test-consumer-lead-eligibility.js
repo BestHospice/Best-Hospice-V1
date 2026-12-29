@@ -211,8 +211,9 @@ section('/api/notify — client ids may only narrow');
   ok(/if \(!toList\.length\)/.test(code) && /waitlisted: true, notified: 0/.test(code),
      '46. zero eligible providers falls through to New Territory Outreach');
   ok(/notified: jobs\.length/.test(code), '47. the success response reports an authoritative `notified` count');
-  ok(!/careType.*(filter|where|in:)/.test(code) && !/careType: /.test(code.replace(/careType: careTypeText/g, '')),
-     '48. NO careType filter was introduced');
+  ok(!/where: \{[^}]*careType/.test(code) && code.includes('careType: true') &&
+     code.includes('covered.filter(p => matchesCareScope(p, scope))'),
+     '48. care selection narrows eligible providers only after coverage is checked');
   ok(/careType: careTypeText/.test(code),
      '   …while the requested care type is still passed to providers as context');
 }

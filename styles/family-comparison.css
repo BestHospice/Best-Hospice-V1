@@ -166,3 +166,12 @@ header>a:last-child{font-size:13px}
 .hero h1{font-size:clamp(29px,8.5vw,39px)}
 }
 @media(max-width:365px){.lookup{padding:12px;gap:7px}.lookup .cta{padding:10px;font-size:14px}.row-actions button{font-size:12px;padding:5px 7px}}
+
+/* A compact, same-origin view inside the public directories. */
+.directory-view { background:transparent; }
+.directory-view main { display:flow-root; width:100%; }
+.directory-view :is(header,footer,.hero,.how,.tip,.about) { display:none; }
+.directory-view .lookup { margin:0 0 8px; }
+.directory-view .actions { margin:0; padding:18px 0; }
+.directory-view main:has(#comparison[hidden]) .actions { display:none; }
+.directory-view .actions p { max-width:44ch; }

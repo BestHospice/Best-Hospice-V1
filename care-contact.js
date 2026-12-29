@@ -15,8 +15,24 @@ function careContactError(phone, email) {
   return '';
 }
 
+// A family's selection can only narrow the existing, free coverage rules.
+// Existing requests without this field retain the general contact option.
+function careScopeLabel(scope) {
+  if (scope === 'hospice') return 'Hospice Care';
+  if (scope === 'home') return 'Home Care';
+  if (scope === 'palliative') return 'Palliative Care';
+  if (scope === undefined || scope === 'any') return 'Not sure';
+  return null;
+}
+function matchesCareScope(provider, scope) {
+  if (!careScopeLabel(scope)) return false;
+  if (scope === undefined || scope === 'any') return true;
+  const type = String(provider.careType || '').trim().toLowerCase();
+  return type === scope || type === scope + '-care';
+}
+
 if (typeof module !== 'undefined') {
-  module.exports = { careContactError };
+  module.exports = { careContactError, careScopeLabel, matchesCareScope };
 } else {
   const phone = document.querySelector('input[name="contactPhone"]');
   const email = document.querySelector('input[name="contactEmail"]');

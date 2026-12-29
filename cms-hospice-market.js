@@ -229,8 +229,11 @@ async function buildProviderCmsMarket(prisma, providerId, options = {}) {
       WHERE f.source = ${source} AND f.ccn = ${ccn}
     ),
     own_facility AS (SELECT DISTINCT fid FROM own),
-    shared AS (
-      SELECT sa."facilityId" AS fid, sa.zip
+    -- Collapse overlapping ZIPs before the totals join. Bulk imports can
+    -- temporarily leave row estimates too low for a nested join plan.
+    shared AS MATERIALIZED (
+      SELECT sa."facilityId" AS fid, count(*)::int AS shared_zip_count,
+             array_agg(sa.zip ORDER BY sa.zip) AS shared_zips
       FROM "CmsFacilityServiceArea" sa
       JOIN "CmsRelease" fr ON fr.id = sa."firstSeenReleaseId" AND fr.source = sa.source
       JOIN "CmsRelease" lr ON lr.id = sa."lastSeenReleaseId"  AND lr.source = sa.source
@@ -239,14 +242,15 @@ async function buildProviderCmsMarket(prisma, providerId, options = {}) {
         AND sa."facilityId" <> (SELECT fid FROM own_facility)
         AND fr."releaseKey" <= (SELECT key FROM anchor)
         AND lr."releaseKey" >= (SELECT key FROM anchor)
+    GROUP BY sa."facilityId"
     ),
-    totals AS (
+    totals AS MATERIALIZED (
       SELECT sa."facilityId" AS fid, count(*)::int AS total
       FROM "CmsFacilityServiceArea" sa
       JOIN "CmsRelease" fr ON fr.id = sa."firstSeenReleaseId" AND fr.source = sa.source
       JOIN "CmsRelease" lr ON lr.id = sa."lastSeenReleaseId"  AND lr.source = sa.source
       WHERE sa.source = ${source}
-        AND sa."facilityId" IN (SELECT DISTINCT fid FROM shared)
+        AND sa."facilityId" IN (SELECT fid FROM shared)
         AND fr."releaseKey" <= (SELECT key FROM anchor)
         AND lr."releaseKey" >= (SELECT key FROM anchor)
       GROUP BY sa."facilityId"
@@ -255,13 +259,12 @@ async function buildProviderCmsMarket(prisma, providerId, options = {}) {
            f.name                                  AS name,
            f.city                                  AS city,
            f.state                                 AS state,
-           count(*)::int                           AS shared_zip_count,
-           array_agg(shared.zip ORDER BY shared.zip) AS shared_zips,
+           shared.shared_zip_count                AS shared_zip_count,
+           shared.shared_zips                     AS shared_zips,
            totals.total                            AS competitor_zip_count
     FROM shared
     JOIN "CmsFacility" f ON f.id = shared.fid AND f.source = ${source}
     JOIN totals ON totals.fid = shared.fid
-    GROUP BY f.ccn, f.name, f.city, f.state, totals.total
   `;
 
   // ---- per-ZIP density, in ONE aggregate query ----------------------------

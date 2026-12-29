@@ -6,6 +6,9 @@ const read = file => fs.readFileSync(require('node:path').join(__dirname, '..', 
 
 for (const file of ['search.html', 'phoenix.html', 'home-care-landing.html']) {
   const html = read(file);
+  assert.match(html, /action="search-results.html" method="post"/);
+  assert.match(html, /<button type="submit" disabled/);
+  assert.match(html, /More than one provider/);
   const phone = html.match(/<input[^>]*name="contactPhone"[^>]*>/)[0];
   const email = html.match(/<input[^>]*name="contactEmail"[^>]*>/)[0];
   assert.match(phone, /type="tel"/);
@@ -13,7 +16,7 @@ for (const file of ['search.html', 'phoenix.html', 'home-care-landing.html']) {
   assert.match(email, /type="email"/);
   assert.doesNotMatch(email, /\brequired\b/);
   assert.match(html, /<select[^>]*name="timeline"[^>]*required/);
-  assert.match(html, /src="\/care-contact.js(?:\?v=[24])?"/);
+  assert.match(html, /src="\/care-contact.js\?v=5"/);
   assert.doesNotMatch(html, /gtag\(['"]event['"],\s*['"]conversion['"]/);
 }
 for (const phone of ['(205) 555-0100', '2055550100', '+1 205 555 0100', '+44 20 7946 0999']) {
@@ -35,7 +38,7 @@ const button = { style: {}, addEventListener(type, fn) { this.retry = fn; } };
 const status = { style: {} };
 const ctx = {
   window: { bhAttribution: () => ({ first: { landingPage: "/guides/example" } }) },
-  currentZip: '96813', currentTimeline: 'Within a week', currentContactEmail: '',
+  currentScope:undefined, ...require('../care-contact'), currentZip: '96813', currentTimeline: 'Within a week', currentContactEmail: '',
   currentContactPhone: '2055550100', currentGeoLabel: 'Honolulu',
   extractCityFromLabel: label => label, waitlistSubmitBtn: button, waitlistStatusEl: status,
   fetch: async (url, options) => {

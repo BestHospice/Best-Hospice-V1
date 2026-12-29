@@ -15,7 +15,7 @@
   const intro = get('.zip-intro');
   const actions = get('.zip-actions');
   const result = get('.zip-result');
-  const details = [...form.querySelectorAll('select,input:not([name="zip"]),button[type="submit"]')];
+  const details = [...form.querySelectorAll('select,input:not([name="zip"]):not([name="previewIds"]),button[type="submit"]')];
   let verifiedZip = '';
   let busy = false;
   const track = event => {
@@ -29,6 +29,7 @@
     zip.readOnly = !first;
     for (const input of details) input.disabled = first;
     consent.checked = false;
+    if (first) form.querySelector('[name="careScope"]').value = 'hospice';
     skip.hidden = true;
     status.textContent = '';
   }
@@ -46,12 +47,12 @@
       title.textContent = n ? n + ' hospice ' + (n === 1 ? 'location matches ' : 'locations match ') + verifiedZip
         : 'No hospice locations match ' + verifiedZip;
       explanation.textContent = (other ? other + ' other care ' + (other === 1 ? 'location matches' : 'locations match') + (n ? ' too. ' : '. ') : '') +
-        'Your request can go to all matching providers. Each confirms services and availability.';
+        'Start with hospice only, or choose another option below.';
     }
-    get('.city-match-note').textContent = 'No one has been contacted yet. We’ll check for matches again when you submit.';
-    submit.firstChild.nodeValue = counts && !counts.total ? 'Ask Best Hospice for help ' :
-      (counts && !counts.hospice ? 'Request a call about other care ' : 'Request a free callback ');
+    get('.city-match-note').textContent = 'No one has been contacted yet. We check coverage again when you submit.';
+    submit.firstChild.nodeValue = counts && !counts.hospice ? 'Ask Best Hospice for help ' : 'Request a free callback ';
     stage(false);
+    form.dispatchEvent(new CustomEvent('coverage-preview',{detail:counts}));
     title.focus({preventScroll:true});
     form.scrollIntoView({block:'nearest'});
   }
@@ -76,7 +77,7 @@
     try {
       const response = await window.fetch('/api/search/coverage-preview', {
         method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({zip:requested}), signal:controller.signal, cache:'no-store'
+        body:JSON.stringify({zip:requested,locations:true}), signal:controller.signal, cache:'no-store'
       });
       if (!response.ok) throw Error('No preview');
       const data = await response.json();

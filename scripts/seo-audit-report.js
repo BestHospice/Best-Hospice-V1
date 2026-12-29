@@ -141,7 +141,7 @@ function recommend(p, gsc, maxSim) {
 
   // URL set: live sitemaps + static SEO files
   const sitemapUrls = new Set();
-  for (const sm of ['sitemap-pages.xml', 'sitemap-locations.xml', 'sitemap-providers.xml']) {
+  for (const sm of ['sitemap-pages.xml', 'sitemap-locations.xml']) {
     const r = await get(`${BASE}/${sm}`);
     [...r.html.matchAll(/<loc>(.*?)<\/loc>/g)].forEach((m) => sitemapUrls.add(m[1]));
   }

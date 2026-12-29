@@ -86,4 +86,66 @@ function registerFamilySearch(app, prisma) {
   });
 }
 
-module.exports = { registerFamilySearch, lookup, publicResults, validZip };
+
+// For directory pages, match only the reviewed certification. A nearby
+// office or a matching agency name cannot establish this relationship.
+const { sharedCertification } = require('./cms-shared-certifications');
+const { cmsSourceForCareType } = require('./cms-provider-resolver');
+const isPublicHospice = p => Boolean(p.id && !p.internalRole && cmsSourceForCareType(p.careType) === 'cms_hospice');
+
+async function directoryScores(prisma, providers) {
+  const source = 'cms_hospice';
+  const offices = providers.filter(isPublicHospice);
+  if (!offices.length) return new Map();
+  const ids = new Set(offices.map(p => p.id));
+  for (const p of offices) {
+    const shared = sharedCertification(p.id, source);
+    if (shared) ids.add(shared.anchorProviderId);
+  }
+  const verified = await prisma.providerExternalIdentity.findMany({
+    where: { providerId: { in: [...ids] }, source, identifierType: 'ccn', verifiedAt: { not: null } },
+    select: { providerId: true, externalId: true }
+  });
+  const matches = new Map();
+  for (const p of offices) {
+    const group = sharedCertification(p.id, source);
+    const direct = verified.filter(v => v.providerId === p.id);
+    const anchors = group ? verified.filter(v => v.providerId === group.anchorProviderId) : direct;
+    if (anchors.length !== 1 || direct.length > 1) continue;
+    const ccn = anchors[0].externalId;
+    if (!/^[A-Z0-9]{6}$/.test(ccn) || (group && ccn !== group.ccn) ||
+        direct.some(v => v.externalId !== ccn)) continue;
+    matches.set(p.id, ccn);
+  }
+  const ccns = [...new Set(matches.values())];
+  if (!ccns.length) return new Map();
+  const rows = await prisma.$queryRaw`
+    WITH current_release AS (
+      SELECT r.id, r."releaseKey" FROM "CmsRelease" r
+      WHERE r.source = 'cms_hospice'
+        AND EXISTS (SELECT 1 FROM "CmsFacility" f
+                    WHERE f."lastSeenReleaseId" = r.id AND f.source = r.source)
+      ORDER BY r."releaseKey" DESC LIMIT 1
+    )
+    SELECT rel."releaseKey" AS release, f.ccn, f.name, f.city, f.state, f.zip,
+           m."measureCode" AS code, m."valueNumeric" AS value, m.suppressed,
+           to_char(m."periodStart", 'YYYY-MM-DD') AS start,
+           to_char(m."periodEnd", 'YYYY-MM-DD') AS end_date
+    FROM current_release rel
+    JOIN "CmsFacility" f ON f."lastSeenReleaseId" = rel.id AND f.source = 'cms_hospice'
+    LEFT JOIN "CmsFacilityMeasure" m ON m."facilityId" = f.id
+      AND m."releaseId" = rel.id AND m.source = f.source
+      AND m."measureCode" IN ('RECOMMEND_TBV','SUMMARY_STAR_RATING')
+    WHERE f.ccn = ANY(${ccns}::text[])
+  `;
+  if (!rows.length) return new Map();
+  const data = publicResults(rows);
+  const scores = new Map();
+  for (const [id, ccn] of matches) {
+    const office = data.offices.find(o => o.ccn === ccn);
+    if (office) scores.set(id, { ...office, periods: data.periods, release: data.release });
+  }
+  return scores;
+}
+
+module.exports = { registerFamilySearch, lookup, publicResults, validZip, directoryScores, isPublicHospice };

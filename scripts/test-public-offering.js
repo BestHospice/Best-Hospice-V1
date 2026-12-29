@@ -3,7 +3,16 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const read = name => fs.readFileSync(require('node:path').join(__dirname, '..', name), 'utf8');
 const server = read('server.js');
-const rate = Number(server.match(/const PROVIDER_MONTHLY_RATE = (\d+);/)[1]);
+const { PROVIDER_MONTHLY_RATE: rate } = require('../provider-checkout');
+assert.equal(rate, 150);
+for (const file of ['provider.html','provider-billing.html','terms.html','provider-demo.js',
+  'admin-main.html','admin-provider-detail.html','provider-dashboard-home.html','care-resources.html',
+  'faq-blog.html','llms.txt','views/llms.html']) {
+  assert.ok(read(file).includes('$' + rate), file);
+  assert.doesNotMatch(read(file), /\$250(?!\d)/, file);
+}
+assert.match(read('provider-dashboard-home.html'), /value="150">\$150 · Partner/);
+assert.match(read('provider.html'), /receive care request notifications for free/);
 const pages = {};
 for (const name of ['index','why','who-we-serve','faq-blog','provider-tools','provider','provider-billing','search','discharge-planners']) {
   const html = read(name + '.html');
@@ -55,3 +64,17 @@ const abel = server.slice(server.indexOf('const clientSystemPrompt'), server.ind
 assert.match(abel,/Partner membership is \$\$\{PROVIDER_MONTHLY_RATE\} per month per location/);
 assert.doesNotMatch(abel, /Enterprise tiers|60 miles|providers pay to be listed|Start Questionnaire”/i);
 console.log('PASS public offering, structured answers, membership rates, provider tools and Abel');
+
+const privacy = read('privacy.html');
+assert.equal((privacy.match(/<h1>/g)||[]).length,1);
+assert.equal((privacy.match(/<time /g)||[]).length,1);
+for (const [,id] of privacy.matchAll(/href="#([^"]+)"/g)) assert.equal(privacy.split('id="'+id+'"').length,2);
+for (const item of ['ZIP code','phone number','payer category','Google Ads','Meta Pixel','Anthropic','Stripe','contact@besthospice.com','several by email']) assert.ok(privacy.includes(item));
+assert.doesNotMatch(server.slice(server.indexOf("app.get('/api/blog/posts'"),server.indexOf('// Blog: create post')),/authorEmail/);
+for (const path of ['llms.txt','views/llms.html','care-resources.html','home-care-search.html','hospice-az.html','hospice-care-near-me.html']) {
+  assert.doesNotMatch(read(path), /subscription to receive|pay to be listed|to receive referrals|discounted Enterprise|per-referral commission/i,path);
+}
+assert.doesNotMatch(server,/lists verified \$\{|providers listed on BestHospice.com are Medicare-certified|urls.add\(\x60\$\{CANONICAL_DOMAIN\}\/provider\//);
+assert.doesNotMatch(read('robots.txt'),/sitemap-providers/);
+assert.doesNotMatch(read('search-results.html'),/reflects their partnership level|outside of your matched providers/);
+console.log('PASS privacy, blog public fields, directory claims and sitemap');

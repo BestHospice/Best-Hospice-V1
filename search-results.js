@@ -9,6 +9,7 @@ let pendingCaptchaReject = null;
 let currentNearbyProviders = [];
 let currentLeadId = null;
 let currentZip = '';
+let currentScope;
 let currentTimeline = '';
 let currentContactEmail = '';
 let currentContactPhone = '';
@@ -347,6 +348,7 @@ async function notifyInitialLead() {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       mode: 'initial',
+      careScope: currentScope,
       attribution: (typeof window !== 'undefined' && window.bhAttribution) ? window.bhAttribution() : null,
       zip: currentZip,
       providers: currentNearbyProviders.map((p) => ({
@@ -363,7 +365,7 @@ async function notifyInitialLead() {
         timeline: currentTimeline,
         contactEmail: currentContactEmail,
         contactPhone: currentContactPhone || '',
-        relationship: 'me',
+        relationship: 'other',
         fullName: {
           first: nameParts.firstName,
           last: nameParts.lastName
@@ -383,6 +385,7 @@ async function notifyEnhancedDetails(detailsAnswers) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       mode: 'details',
+      careScope: currentScope,
       attribution: (typeof window !== 'undefined' && window.bhAttribution) ? window.bhAttribution() : null,
       leadId: currentLeadId,
       zip: currentZip,
@@ -449,6 +452,10 @@ async function handleOptionalDetailsSubmit(event) {
 async function startResultsFlow() {
   try {
     const params = careRequestParams;
+    currentScope = params.get('careScope') ?? undefined;
+    if (currentScope && currentScope !== 'any' && careScopeLabel(currentScope)) {
+      detailCareType.value = careScopeLabel(currentScope);
+    }
     currentZip = (params.get('zip') || '').trim();
     currentTimeline = (params.get('timeline') || '').trim();
     currentContactEmail = (params.get('contactEmail') || '').trim();
@@ -460,7 +467,8 @@ async function startResultsFlow() {
     }
 
     const contactError = careContactError(currentContactPhone, currentContactEmail);
-    if (!/^\d{5}$/.test(currentZip) || !currentTimeline || contactError) {
+    if (!/^\d{5}$/.test(currentZip) || !currentTimeline || contactError ||
+        (currentScope !== undefined && (!careScopeLabel(currentScope) || params.get('consent') !== 'on'))) {
       setStatus('Missing required search details. Please start again.', true);
       reassuranceCard.classList.remove('hidden');
       reassuranceMessage.textContent = contactError || 'Please return to the search page and enter your ZIP code and timing.';
@@ -485,6 +493,8 @@ async function startResultsFlow() {
     const radiusKm = 96.6;
     await loadRemoteProviders();
     const directoryHits = getNearbyProviders(geo.lat, geo.lon, providerDirectory, radiusKm, currentZip);
+    // Only narrow after deduplicating, exactly as in the ZIP preview.
+    const preview = params.has('previewIds') ? new Set(params.get('previewIds').split(',')) : null;
 
     const unique = [];
     const seen = new Set();
@@ -492,13 +502,14 @@ async function startResultsFlow() {
       const key = `${p.name}-${p.lat}-${p.lon}`;
       if (seen.has(key)) continue;
       seen.add(key);
+      if (!p.id || !p.email || !matchesCareScope(p, currentScope) || (preview && !preview.has(p.id))) continue;
       unique.push(p);
     }
     unique.sort((a, b) => {
       return (a.distance || 0) - (b.distance || 0);
     });
 
-    currentNearbyProviders = unique.filter((p) => !!p.id && !!p.email);
+    currentNearbyProviders = unique;
     const cityName = extractCityFromLabel(geo.label, currentZip);
     if (!currentNearbyProviders.length) {
       showNoProvidersState(cityName);
@@ -613,7 +624,8 @@ async function saveCoverageRequest() {
         zip: currentZip,
         city: cityName,
         attribution: window.bhAttribution?.() || null,
-        timeline: currentTimeline,
+        timeline: currentScope && currentScope !== 'any'
+          ? careScopeLabel(currentScope) + ' | ' + currentTimeline : currentTimeline,
         contactEmail: currentContactEmail,
         contactPhone: currentContactPhone
       })

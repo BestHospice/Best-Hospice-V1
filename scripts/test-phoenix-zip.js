@@ -16,16 +16,16 @@ const rows = [provider, {...provider,id:'duplicate'},
 let route;
 vm.runInNewContext(src.slice(start,src.indexOf('\n});',start)+4),{
   app:{post:(_,handler)=>{route=handler;}},PUBLIC_PROVIDER_WHERE:{internalRole:null},
-  ...require('../consumer-lead-eligibility'),
+  ...require('../consumer-lead-eligibility'), ...require('../care-contact'),
   resolveConsumerLocation:async zip=>({zip,lat:zip==='00000'?null:zip==='85004'?33.45:30,lon:-112.07}),
   prisma:{provider:{findMany:async({where})=>{
     assert.deepEqual({...where},{internalRole:null,receiveClientLeads:true});
     return rows.filter(row=>Object.entries(where).every(([k,v])=>row[k]===v));
   }}}
 });
-async function preview(zip){
+async function preview(zip,locations=false){
   let code=200;
-  return route({body:{zip}},{set:(k,v)=>assert.deepEqual([k,v],['Cache-Control','no-store']),
+  return route({body:{zip,locations}},{set:(k,v)=>assert.deepEqual([k,v],['Cache-Control','no-store']),
     status(n){code=n;return this;},json:body=>[code,{...body}]});
 }
 (async()=>{
@@ -33,5 +33,8 @@ async function preview(zip){
   assert.equal((await preview('00000'))[0],503);
   assert.deepEqual(await preview('85004'),[200,{total:2,hospice:1}]);
   assert.deepEqual(await preview('12345'),[200,{total:0,hospice:0}]);
+  assert.deepEqual(JSON.parse(JSON.stringify(await preview('85004', true))),[200,{total:2,hospice:1,locations:[
+    {id:'a',name:'A',careType:'hospice'},{id:'b',name:'B',careType:'home-care'}
+  ]}]);
   console.log('PASS: count-only coverage, active unpaid locations, exclusions, duplicates, no match and lookup failure');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,0 +1,24 @@
+#search-form .request-scope, .search .request-scope {
+  display:grid; gap:6px; width:100%; margin:12px 0 0; font-size:14px;
+  line-height:1.45; font-weight:600; color:#183f37; text-align:left;
+}
+.request-scope select {
+  box-sizing:border-box; width:100%; min-width:0; min-height:46px; padding:9px 8px;
+  font:400 16px/1.25 system-ui,sans-serif; background:white; color:#183f37;
+  border:1px solid #a9bcb4; border-radius:11px;
+}
+.scope-preview[hidden], .scope-preview [hidden], #search-form[data-step="zip"] .scope-preview,
+#search-form[data-step="zip"] .request-scope {display:none}
+.scope-preview {font-size:14px;line-height:1.5;color:#264f43;text-align:left;overflow-wrap:anywhere}
+form .scope-preview button[data-preview] {
+  display:inline-block; min-height:42px; padding:4px 0; background:transparent; box-shadow:none;
+  text-decoration:underline; text-underline-offset:3px; color:#235e50; font:600 14px system-ui,sans-serif;
+  cursor:pointer;border:none; width:auto;
+}
+form .scope-preview button[data-preview]:hover { color:#183f37; background:#edf5ed; box-shadow:none }
+form .scope-preview button[data-preview][hidden] {display:none}
+.scope-preview [data-summary] {font-size:14px;margin:6px 0;color:inherit;line-height:1.45}
+.scope-preview [data-summary]:empty {display:none}
+.scope-preview summary {cursor:pointer; color:#1c5b4d; font-weight:600; padding:6px 0}
+.scope-preview ul {margin:5px 0;max-height:180px;overflow:auto;padding-left:22px}
+.scope-preview li {margin:5px 0}

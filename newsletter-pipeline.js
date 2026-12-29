@@ -258,7 +258,7 @@ async function generateContent(articles, issueNumber) {
   const anthropic = new Anthropic();
   const date = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 
-  const systemPrompt = `You are a newsletter writer for Best Hospice and Home Health, a free service that connects families with verified hospice and home care providers across the United States. You write a biweekly newsletter called "The Best Hospice and Home Health Brief" that goes out to families navigating elder care decisions.
+  const systemPrompt = `You are a newsletter writer for Best Hospice and Home Health, a free family resource for Medicare hospice comparisons and requests for contact from participating providers where available. Providers can subscribe to analytics and reports. Never imply credential verification, paid referrals or guaranteed availability. You write a biweekly newsletter called "The Best Hospice and Home Health Brief" that goes out to families navigating elder care decisions.
 
 Your writing style is warm, clear, and direct. You write like a knowledgeable friend who happens to understand healthcare, not like a corporate publication. Use plain language. Write in full sentences and paragraphs. Do not use bullet point lists or numbered lists. Do not use dashes of any kind, including em dashes and en dashes. Instead of dashes, use commas, semicolons, or restructure the sentence entirely. Avoid words and phrases that signal AI writing: do not use "delve", "navigate", "landscape", "it's worth noting", "importantly", "in conclusion", "in summary", "furthermore", or "moreover". Vary your sentence length naturally. Occasionally use a short, punchy sentence for emphasis.
 

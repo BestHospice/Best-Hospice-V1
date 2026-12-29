@@ -1,6 +1,17 @@
 'use strict';
 (() => {
   const el = id => document.getElementById(id);
+  // The same comparison runs in our directories, isolated from contact forms
+  // and tracking scripts. Only the frame height changes on the parent page.
+  const frame = location.hash === '#directory-search' ? window.frameElement : null;
+  if (frame?.classList.contains('cms-zip')) {
+    document.body.classList.add('directory-view');
+    for (const a of document.links) a.target = '_top';
+    const main = document.querySelector('main');
+    new ResizeObserver(() => {
+      frame.style.height = Math.ceil(main.getBoundingClientRect().height) + 2 + 'px';
+    }).observe(main);
+  }
   const selectors = [el('left'), el('right')];
   const compareNames = new Intl.Collator('en-US', { sensitivity: 'base' });
   const month = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -9,7 +20,7 @@
   const phrase = period => month.format(new Date(period.start)) + ' to ' + month.format(new Date(period.end));
   const countText = n => n + (n === 1 ? ' hospice' : ' hospices');
   const officeLabel = row => title(row.city) + ', ' + row.state + ' ' + row.zip;
-  const carePath = '/search.html#search-form';
+  const carePath = '/search.html?care=hospice#search-form';
   let request;
   let records = [];
   let listRows = [];

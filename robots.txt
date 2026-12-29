@@ -3,4 +3,3 @@ Allow: /
 Sitemap: https://www.besthospice.com/sitemap.xml
 Sitemap: https://www.besthospice.com/sitemap-pages.xml
 Sitemap: https://www.besthospice.com/sitemap-locations.xml
-Sitemap: https://www.besthospice.com/sitemap-providers.xml

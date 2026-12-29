@@ -567,9 +567,9 @@
         <details>
           <summary>Phoenix ZIP check and Tucson callback form</summary>
           <p class="note">Since December 29, 2026. Each column counts consenting sessions per week. Visitors who used more than one form page that week are excluded here. The cities have different audiences. Use this comparison as a guide.</p>
-          <p class="note">ZIP results mean at least one participating location matched. A visitor can try several ZIPs. Callback starts count edits to timing or contact details. Queued means the site accepted a request for a provider. It does not confirm contact.</p>
+          <p class="note">ZIP results count any participating location before the visitor chooses a care type. A visitor can try several ZIPs. Callback starts count edits to timing or contact details. Queued means the site accepted a request for a provider. It does not confirm contact. A Google tag callback is a signal from the browser. Only Google Ads can confirm credit for a conversion.</p>
           <div class="table-wrap"><table>
-            <thead><tr><th>Week of</th><th>Page</th><th>Form views</th><th>ZIP checks</th><th>ZIP results</th><th>Zero matches</th><th>Lookup errors</th><th>Callback starts</th><th>Submitted</th><th>Queued</th><th>Queued / views</th><th>Coverage requests</th></tr></thead>
+            <thead><tr><th>Week of</th><th>Page</th><th>Form views</th><th>ZIP checks</th><th>ZIP results</th><th>Zero matches</th><th>Lookup errors</th><th>Callback starts</th><th>Submitted</th><th>Queued</th><th>Queued / views</th><th>Coverage requests</th><th>Google tag queued</th><th>Tag callback</th><th>Tag load errors</th></tr></thead>
             <tbody id="care-pilots"></tbody>
           </table></div>
         </details>
@@ -759,7 +759,7 @@
           <div>
             <label class="add-label" for="add-plan-tier">Plan tier</label>
             <select id="add-plan-tier" class="dash-input-text">
-              <option value="verified" selected>Partner $250/mo</option>
+              <option value="verified" selected>Partner $150/mo</option>
             </select>
           </div>
           <div>
@@ -1433,13 +1433,13 @@
         if (!data?.formViews) return '';
         const first = key === 'phoenix';
         const counts = [data.formViews, data.zipChecks, data.zipResults, data.zipEmpty, data.zipErrors,
-          data.callbackStarts, data.formSubmits, data.matched, data.coverage]
+          data.callbackStarts, data.formSubmits, data.matched, data.coverage, data.tagged, data.callbacks, data.tagErrors]
           .map((v,i) => !first && i >= 1 && i <= 4 ? 'N/A' : fmtNum(v || 0));
         counts.splice(8,0, (100 * (data.matched || 0) / data.formViews).toFixed(1) + '%');
         return `<tr><td>${w.weekStart}</td><td>${first ? 'Phoenix' : 'Tucson'}</td>${counts.map(v => `<td>${v}</td>`).join('')}</tr>`;
       })).join('');
       document.getElementById('care-pilots').innerHTML = pilotRows ||
-        '<tr><td colspan="12">No measured pilot form views for this selection yet.</td></tr>';
+        '<tr><td colspan="15">No measured pilot form views for this selection yet.</td></tr>';
       const placements = {city:'City page', standalone:'Standalone', both:'Both'};
       const formRows = rows.flatMap(w => Object.entries(placements).map(([key,label]) => {
         const group = w.forms?.[key];
@@ -1706,7 +1706,7 @@
                 ${p.email ? `<div style="font-size:12px;"><a href="mailto:${p.email}">${p.email}</a></div>` : ''}
               </td>
               <td>${p.planTier}</td>
-              <td>$${fmtNum(p.monthlyRate)}</td>
+              <td>$${fmtNum(p.state === 'off' ? 0 : p.monthlyRate)}</td>
               <td><span class="sub-pill ${p.state}">${labels[p.state]}</span>${detail}</td>
               <td><span class="sub-pill ${billingPill[p.billingState] || 'off'}">${p.billingLabel}</span></td>
               <td>${renewsText}</td>

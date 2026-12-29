@@ -127,7 +127,7 @@ checkDatabase().catch(e=>{console.error(e);process.exitCode=1;});
   const careSource = {value:'all', addEventListener(){}};
   const cells = {formViews:4,formStarts:2,validationIssues:1,formSubmits:1,matched:1,coverage:0,errors:0};
   const weeks = [{weekStart:'2026-12-21',pilots:{
-    phoenix:{...cells,zipChecks:3},tucson:{...cells,google:{...cells,formViews:2}}
+    phoenix:{...cells,zipChecks:3},tucson:{...cells,google:{...cells,formViews:2,tagged:1,callbacks:1,tagErrors:0}}
   },forms:{
     city:{...cells,google:{...cells,formViews:2}}, standalone:{...cells,google:{}}
   }}];
@@ -145,6 +145,8 @@ checkDatabase().catch(e=>{console.error(e);process.exitCode=1;});
   assert.doesNotMatch(placements.innerHTML,/Standalone/);
   assert.doesNotMatch(pilot.innerHTML,/Phoenix/);
   assert.match(pilot.innerHTML,/Tucson.*50\.0%/);
+  assert.equal((pilot.innerHTML.match(/<td>/g)||[]).length,15);
+  assert.ok(pilot.innerHTML.endsWith('<td>1</td><td>1</td><td>0</td></tr>'));
   ui.renderFunnel([{weekStart:'2026-12-14'}]);
   assert.match(placements.innerHTML,/No measured form views/);
 }

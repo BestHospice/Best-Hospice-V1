@@ -71,3 +71,38 @@ test('care ZIP handoff preserves leading zeros and leaves other controls alone',
     assert.equal(input.value,want);assert.equal(cleared,Boolean(want));
   }
 });
+
+test('directory scores require a current unambiguous link and never include other service types',async()=>{
+  const { directoryScores } = require('../family-hospice-search');
+  const {sharedCertification} = require('../cms-shared-certifications');
+  const member = '414310a3-2940-4b12-8aa5-db30ae8e383d';
+  const {anchorProviderId,ccn} = sharedCertification(member,'cms_hospice');
+  const offices=['direct','missing','ambiguous',member].map(id=>({id,careType:'hospice'}));
+  offices.push({id:'home',careType:'home'},{id:'internal',careType:'hospice',internalRole:'cms_reference'}, {id:'other', careType:'unknown'});
+  const links = [['direct',sample.ccn],['ambiguous','999999'],['ambiguous','111111'],[anchorProviderId,ccn]];
+  const db = {
+    providerExternalIdentity:{findMany:async({where})=>{
+      assert.deepEqual(where.verifiedAt,{not:null});
+      assert.equal(where.identifierType,'ccn');
+      assert.equal(where.source,'cms_hospice');
+      assert.deepEqual(where.providerId.in,['direct','missing','ambiguous',member,anchorProviderId]);
+      return links.map(([providerId,externalId])=>({providerId,externalId}));
+    }},
+    async $queryRaw(sql,ids){
+      assert.match(sql.join(''),/m\."releaseId" = rel.id/);
+      return ids.map(code=>({...sample,ccn:code,suppressed:code===ccn}));
+    }
+  };
+  const scores=await directoryScores(db,offices);
+  assert.deepEqual([...scores.keys()],['direct',member]);
+  assert.equal(scores.get('direct').recommend,0);
+  assert.equal(scores.get(member).recommend,null);
+  assert.equal(scores.get('direct').privateField,undefined);
+  links.push([member,'222222']);
+  assert.equal((await directoryScores(db,offices)).has(member),false);
+  links.pop();
+  links.pop();
+  assert.equal((await directoryScores(db,offices)).has(member),false);
+  db.$queryRaw=async()=>[];
+  assert.equal((await directoryScores(db,offices)).size,0);
+});
