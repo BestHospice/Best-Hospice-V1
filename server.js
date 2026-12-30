@@ -1415,6 +1415,48 @@ app.use((req, res, next) => {
   return next();
 });
 
+// Count successful document responses independently of optional browser analytics.
+// Only an allowlisted public route and an Eastern day reach the counter. Never
+// store visitor IDs, click IDs, query strings, IPs, ZIPs or individual requests.
+const adLandingPaths = new Set([
+  ...['phoenix','tucson','chandler','mesa','scottsdale','glendale','fountain-hills']
+    .map(city => '/hospice-care/' + city + '-az'),
+  '/search.html', '/guides/how-to-pay-for-hospice-care-arizona'
+]);
+let landingTable;
+function ensureLandingTable() {
+  return landingTable ||= prisma.$executeRaw`
+    CREATE TABLE IF NOT EXISTS ad_landing_totals (
+      day DATE NOT NULL, page TEXT NOT NULL, responses INTEGER NOT NULL,
+      PRIMARY KEY (day, page)
+    )`.catch(err => { landingTable = null; throw err; });
+}
+async function recordAdLanding(page) {
+  await ensureLandingTable();
+  await prisma.$executeRaw`
+    INSERT INTO ad_landing_totals(day, page, responses)
+    VALUES ((NOW() AT TIME ZONE 'America/New_York')::date, ${page}, 1)
+    ON CONFLICT (day,page) DO UPDATE SET responses = ad_landing_totals.responses + 1`;
+}
+function countAdDocument(req, res, next) {
+  const page = req.path.replace(/\/$/, '');
+  if (req.method !== 'GET' || !adLandingPaths.has(page)) return next();
+  const q = req.query;
+  const marked = q.gclid || q.wbraid || q.gbraid ||
+    (q.utm_source === 'google' && q.utm_medium === 'cpc');
+  if (!marked || q.noanalytics === '1' ||
+      /bot|spider|crawl|preview|facebookexternalhit|headless|lighthouse/i.test(req.headers['user-agent'] || '') ||
+      /prefetch|prerender/i.test([req.headers.purpose, req.headers['sec-purpose']].join(' ')) ||
+      (req.headers['sec-fetch-dest'] && req.headers['sec-fetch-dest'] !== 'document')) return next();
+  res.once('finish', () => {
+    if (res.statusCode === 200 && /^text\/html/i.test(res.getHeader('content-type') || '')) {
+      recordAdLanding(page).catch(() => console.warn('Ad landing count unavailable'));
+    }
+  });
+  next();
+}
+app.use(countAdDocument);
+
 app.use((req, res, next) => {
   if ((req.method !== 'GET' && req.method !== 'HEAD') || !ADMIN_PROTECTED_PAGES.has(req.path)) {
     return next();
@@ -3132,7 +3174,7 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script src="/cookie-consent.js?v=2" defer></script>
     ${patientLanding ? '<link rel="stylesheet" href="/styles/care-options.css?v=1">' : ''}
-    <script src="/analytics-tracker.js?v=4" defer></script>
+    <script src="/analytics-tracker.js?v=5" defer></script>
     <script src="/attribution.js" defer></script>
     <script src="/marketing-consent-loader.js?v=3" defer></script>
     <title>${title}</title>
@@ -4625,6 +4667,7 @@ app.post('/api/analytics/event', async (req, res) => {
       'click',
       'scroll',
       'care_form_view', 'care_form_start', 'care_form_invalid', 'care_call_tap', 'google_ad_arrival',
+      'care_field_edit', 'care_field_error',
       'care_pilot_view', 'care_zip_check', 'care_zip_result', 'care_zip_empty', 'care_zip_error', 'care_callback_start',
       'coverage_saved', 'care_matched', 'care_duplicate', 'care_request_error',
       'ads_tag_queued', 'ads_tag_callback', 'ads_tag_error',
@@ -4636,6 +4679,10 @@ app.post('/api/analytics/event', async (req, res) => {
     ]);
     if (!allowedEvents.has(eventType)) {
       return res.status(400).json({ error: 'Unsupported event type' });
+    }
+    if (['care_field_edit','care_field_error'].includes(eventType) &&
+        (metadata || !['area','timing','phone','permission','optional'].includes(eventValue))) {
+      return res.status(400).json({ error: 'Unknown form step' });
     }
 
     const durationMs = Number.isFinite(durationMsRaw) && durationMsRaw >= 0 ? Math.round(durationMsRaw) : null;
@@ -5757,6 +5804,17 @@ app.get('/api/admin/funnel-stats', async (req, res) => {
     }
 
     await ensureLeadAttributionColumns();
+    const firstDay = from.toISOString().slice(0,10);
+    const lastDay = to.toISOString().slice(0,10);
+    // The date picker and the Monday week boundary should use the same zone,
+    // including daylight saving transitions. Lead.createdAt stores UTC without a zone.
+    const [bounds] = await prisma.$queryRaw`
+      SELECT ${firstDay}::date::timestamp AT TIME ZONE 'America/New_York' AS lo,
+             (${lastDay}::date + 1)::timestamp AT TIME ZONE 'America/New_York' AS hi`;
+    const landings = ensureLandingTable().then(() => prisma.$queryRaw`
+      SELECT day::text AS day, page, responses FROM ad_landing_totals
+      WHERE day BETWEEN ${firstDay}::date AND ${lastDay}::date
+      ORDER BY day DESC, responses DESC, page`).catch(() => null);
     // One row per session/week. A retry, refresh or second button tap must not
     // inflate the number of people observed at each step.
     const [eventRows, leadRows] = await Promise.all([
@@ -5774,6 +5832,8 @@ app.get('/api/admin/funnel-stats', async (req, res) => {
                  BOOL_OR(event_type = 'care_zip_empty') AS zip_empty,
                  BOOL_OR(event_type = 'care_zip_error') AS zip_error,
                  BOOL_OR(event_type = 'care_callback_start') AS callback_start,
+                 ARRAY_AGG(DISTINCT event_value) FILTER (WHERE event_type = 'care_field_edit') AS edits,
+                 ARRAY_AGG(DISTINCT event_value) FILTER (WHERE event_type = 'care_field_error') AS issues,
                  BOOL_OR(event_type = 'care_form_invalid') AS invalid,
                  BOOL_OR(event_type = 'care_form_view' AND event_value = 'city') AS city_form,
                  BOOL_OR(event_type = 'care_form_view' AND event_value = 'standalone') AS standalone_form,
@@ -5789,7 +5849,7 @@ app.get('/api/admin/funnel-stats', async (req, res) => {
                  BOOL_OR(event_type = 'ads_tag_callback') AS callback,
                  BOOL_OR(event_type = 'ads_tag_error') AS blocked
           FROM website_events
-          WHERE created_at >= ${from} AND created_at <= ${to}
+          WHERE created_at >= ${bounds.lo} AND created_at < ${bounds.hi}
           GROUP BY 1, session_id
         )
         SELECT week_start, paid,
@@ -5808,6 +5868,20 @@ app.get('/api/admin/funnel-stats', async (req, res) => {
           COUNT(*) FILTER (WHERE opened)::int AS "formViews",
           COUNT(*) FILTER (WHERE started)::int AS "formStarts",
           COUNT(*) FILTER (WHERE started AND NOT submitted)::int AS "noSubmit",
+          COUNT(*) FILTER (WHERE NOT opened AND NOT started AND NOT submitted)::int AS "noView",
+          COUNT(*) FILTER (WHERE opened AND NOT started AND NOT submitted)::int AS "viewOnly",
+          COUNT(*) FILTER (WHERE submitted AND NOT (matched OR coverage OR duplicate OR failed))::int AS "noResult",
+          COUNT(*) FILTER (WHERE submitted AND (matched OR coverage OR duplicate OR failed))::int AS "withResult",
+          COUNT(*) FILTER (WHERE 'area' = ANY(edits))::int AS "areaEdits",
+          COUNT(*) FILTER (WHERE 'timing' = ANY(edits))::int AS "timingEdits",
+          COUNT(*) FILTER (WHERE 'phone' = ANY(edits))::int AS "phoneEdits",
+          COUNT(*) FILTER (WHERE 'permission' = ANY(edits))::int AS "permissionEdits",
+          COUNT(*) FILTER (WHERE 'optional' = ANY(edits))::int AS "optionalEdits",
+          COUNT(*) FILTER (WHERE 'area' = ANY(issues))::int AS "areaErrors",
+          COUNT(*) FILTER (WHERE 'timing' = ANY(issues))::int AS "timingErrors",
+          COUNT(*) FILTER (WHERE 'phone' = ANY(issues))::int AS "phoneErrors",
+          COUNT(*) FILTER (WHERE 'permission' = ANY(issues))::int AS "permissionErrors",
+          COUNT(*) FILTER (WHERE 'optional' = ANY(issues))::int AS "optionalErrors",
           COUNT(*) FILTER (WHERE submitted)::int AS "formSubmits",
           COUNT(*) FILTER (WHERE matched)::int AS matched,
           COUNT(*) FILTER (WHERE coverage)::int AS coverage,
@@ -5826,10 +5900,12 @@ app.get('/api/admin/funnel-stats', async (req, res) => {
                  "adminStatus", "lastChannel",
                  EXISTS (SELECT 1 FROM "NotificationJob" j WHERE j."leadId" = l.id
                            AND j.payload->>'notificationType' = 'initial') AS queued
-          FROM "Lead" l WHERE "createdAt" >= ${from} AND "createdAt" <= ${to}
+          FROM "Lead" l WHERE "createdAt" >= (${bounds.lo}::timestamptz AT TIME ZONE 'UTC')
+                          AND "createdAt" < (${bounds.hi}::timestamptz AT TIME ZONE 'UTC')
         )
         SELECT week_start, COUNT(*)::int AS leads, COUNT(*) FILTER (WHERE queued)::int AS accepted,
                COUNT(*) FILTER (WHERE queued AND "lastChannel" = 'google_paid')::int AS "paidAccepted",
+               COUNT(*) FILTER (WHERE queued AND "lastChannel" = 'google_organic')::int AS "organicAccepted",
                COUNT(*) FILTER (WHERE "adminStatus" = 'admitted')::int AS admits
         FROM requests GROUP BY week_start
       `
@@ -5868,7 +5944,8 @@ app.get('/api/admin/funnel-stats', async (req, res) => {
       ok: true,
       from: from.toISOString().slice(0, 10),
       to: to.toISOString().slice(0, 10),
-      weeks
+      weeks,
+      adLandings: await landings
     });
   } catch (err) {
     console.error('Admin funnel stats failed', err);

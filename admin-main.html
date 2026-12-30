@@ -639,16 +639,37 @@
 
       <div class="card">
         <h2>Weekly Funnel</h2>
-        <p class="note">Server records for all sources. Accepted means an initial provider notification was queued. Delivery, contact and admission are separate outcomes. Google Ads uses the last recorded traffic source here and may report a different total in Google.</p>
+        <p class="note">All sources, by Eastern week. Accepted means an initial provider notification was queued. Delivery, contact and admission are separate outcomes. The Google columns use the last recorded source of accepted requests. Some requests have no known source.</p>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Week of</th><th>Lead records</th><th>Accepted</th><th>From Google Ads</th><th>Admitted</th><th>Admit %</th></tr></thead>
+            <thead><tr><th>Week of</th><th>Lead records</th><th>Accepted</th><th>Google Ads</th><th>Google organic</th><th>Admitted</th><th>Admit %</th></tr></thead>
             <tbody id="funnel-body"></tbody>
           </table>
         </div>
+        <details>
+          <summary>Google ad landing pages served <span id="ad-response-total"></span></summary>
+          <p class="note">Daily totals since December 30, 2026 for seven Arizona cities, the request page and the Arizona cost guide. Counts successful HTML responses with a Google ad marker, including repeat loads. Cached visits may be missing. These counts cannot tell us who saw a page or left. The visit filter below applies only to consented analytics.</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Day (Eastern)</th><th>Page</th><th>Responses</th></tr></thead>
+            <tbody id="ad-response-rows"></tbody>
+          </table></div>
+        </details>
         <h3>Where families stop</h3>
         <label for="care-source">Show visits from</label>
         <select id="care-source"><option value="all">All tracked sources</option><option value="google">Google Ads only</option></select>
+        <p class="note">Last observed step for each consenting visit per week. Missing events can reflect blocked tracking, a direct call or a visit still in progress. Check server records above before concluding a request failed.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Week of</th><th>No form seen</th><th>Saw form, no edit</th><th>Edited, no submit</th><th>Submitted, no result recorded</th><th>Submitted with result</th></tr></thead>
+          <tbody id="care-stops"></tbody>
+        </table></div>
+        <details>
+          <summary>Which fields caused trouble?</summary>
+          <p class="note">Since December 30, 2026. An edit or validation error counts once per step per consenting visit each week, including corrected errors. Steps can happen in any order. No entered values are recorded in these counts.</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Week of</th><th>Form step</th><th>Edited</th><th>Validation error</th></tr></thead>
+            <tbody id="care-fields"></tbody>
+          </table></div>
+        </details>
         <p class="note">Each step counts distinct consenting sessions per week. Starts require an edit. “No submit” means a start without a submission that week. Call taps do not confirm calls. Saved requests without a match appear under “No coverage.”</p>
         <div class="table-wrap">
           <table>
@@ -1505,6 +1526,23 @@
     let funnelWeeks = [];
     careSource.addEventListener('change', () => renderFunnel(funnelWeeks));
 
+    function renderAdResponses(rows) {
+      const total = document.getElementById('ad-response-total');
+      const body = document.getElementById('ad-response-rows');
+      body.replaceChildren();
+      if (!Array.isArray(rows) || !rows.length) {
+        total.textContent = Array.isArray(rows) ? '(none recorded in range)' : '(unavailable)';
+        return;
+      }
+      total.textContent = '(' + fmtNum(rows.reduce((n, row) => n + Number(row.responses), 0)) + ')';
+      for (const row of rows) {
+        const tr = body.insertRow();
+        tr.insertCell().textContent = row.day;
+        tr.insertCell().textContent = row.page.replace(/^\/hospice-care\//,'').replace(/-az$/,'').replaceAll('-', ' ');
+        tr.insertCell().textContent = fmtNum(row.responses);
+      }
+    }
+
     function renderFunnel(weeks, empty = 'No data in the selected range.') {
       funnelWeeks = Array.isArray(weeks) ? weeks : [];
       const rows = funnelWeeks.slice().reverse();
@@ -1520,7 +1558,15 @@
           return `<tr><td>${w.weekStart}</td>${cells.join('')}</tr>`;
         }).join('') || `<tr><td colspan="${keys.length+1}">${empty}</td></tr>`;
       };
-      render(funnelBody, ['leads','accepted','paidAccepted','admits','admitRatePct'], false);
+      render(funnelBody, ['leads','accepted','paidAccepted','organicAccepted','admits','admitRatePct'], false);
+      render(document.getElementById('care-stops'), ['noView','viewOnly','noSubmit','noResult','withResult'], true);
+      const steps = {area:'ZIP', timing:'Timing', phone:'Phone', permission:'Sharing permission', optional:'Optional details'};
+      document.getElementById('care-fields').innerHTML = rows.flatMap(w => {
+        const data = careSource.value === 'google' ? w.google || {} : w;
+        if (!Object.keys(steps).some(k => data[k+'Edits'] || data[k+'Errors'])) return [];
+        return Object.entries(steps).map(([key,label]) =>
+          `<tr><td>${w.weekStart}</td><td>${label}</td><td>${fmtNum(data[key+'Edits'] || 0)}</td><td>${fmtNum(data[key+'Errors'] || 0)}</td></tr>`);
+      }).join('') || '<tr><td colspan="4">No field activity recorded for this selection yet.</td></tr>';
       render(document.getElementById('care-steps'), ['sessions','formViews','formStarts','noSubmit','formSubmits','matched','coverage','duplicates','errors','calls','formCompletes'], true);
       const pilotRows = rows.flatMap(w => ['phoenix','tucson'].map(key => {
         const group = w.pilots?.[key];
@@ -1957,10 +2003,12 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if(token!==overviewVersion)return;
+        renderAdResponses(data.adLandings);
         renderFunnel(data.weeks || []);
       } catch (err) {
         if(token!==overviewVersion)return;
         console.error('Funnel stats load failed', err);
+        renderAdResponses(null);
         renderFunnel([], 'Could not load funnel data.');
       }
     }

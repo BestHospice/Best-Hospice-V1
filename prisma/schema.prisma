@@ -744,6 +744,15 @@ model NewsletterSubscriber {
   @@map("newsletter_subscribers")
 }
 
+model AdLandingTotal {
+  day       DateTime @db.Date
+  page      String
+  responses Int
+
+  @@id([day, page])
+  @@map("ad_landing_totals")
+}
+
 model WebsiteEvent {
   id           String   @id
   viewerId     String   @map("viewer_id")

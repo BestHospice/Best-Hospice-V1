@@ -177,22 +177,32 @@
         entered = true;
         signal('care_form_start');
       };
-      if (pilot) {
-        let edited = false;
-        const onEdit = e => {
-          if (edited || window.bhhhConsentGranted === false ||
-              !['timeline','contactPhone','contactEmail','contactName'].includes(e.target?.name)) return;
+      // Only fixed step labels, once per event and step. Do not inspect values,
+      // validation messages, checkbox state or which care option was chosen.
+      const fields = new Map([['zip','area'],['timeline','timing'],['contactPhone','phone'],
+        ['consent','permission'],['contactEmail','optional'],['contactName','optional']]);
+      const sent = new Set();
+      const fieldSignal = (eventType, e) => {
+        const eventValue = fields.get(e?.target?.name);
+        const key = eventType + '/' + eventValue;
+        if (!eventValue || sent.has(key) || window.bhhhConsentGranted === false) return;
+        sent.add(key);
+        postEvent({eventType, eventValue}, true);
+      };
+      let edited = false;
+      const onEdit = e => {
+        if (window.bhhhConsentGranted === false) return;
+        start();
+        fieldSignal('care_field_edit', e);
+        if (pilot && !edited && ['timeline','contactPhone','contactEmail','contactName'].includes(e?.target?.name)) {
           edited = true;
-          start();
           signal('care_callback_start');
-        };
-        form.addEventListener('input', onEdit);
-        form.addEventListener('change', onEdit);
-      }
-      form.addEventListener('input', start);
-      form.addEventListener('change', start);
-      // One signal per form. Never send the value, error message or field name.
-      form.addEventListener('invalid', () => {
+        }
+      };
+      form.addEventListener('input', onEdit);
+      form.addEventListener('change', onEdit);
+      form.addEventListener('invalid', e => {
+        fieldSignal('care_field_error', e);
         if (invalid || window.bhhhConsentGranted === false) return;
         view();
         invalid = true;

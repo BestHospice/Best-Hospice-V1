@@ -85,10 +85,21 @@ async function checkDatabase() {
       const noop=async()=>{};
       let route;
       const start=server.indexOf("app.get('/api/admin/funnel-stats'");
-      vm.runInNewContext(server.slice(start,server.indexOf('\n});',start)+4),{
+      const counter = server.slice(server.indexOf('const adLandingPaths'),server.indexOf('app.use(countAdDocument)'));
+      const scope = {
         app:{get:(_,fn)=>route=fn},hasAdminAccess:()=>true,prisma:tx,console,
         ensureWebsiteEventsTable:noop,ensureLeadAdminStatusColumns:noop,ensureLeadAttributionColumns:noop
-      });
+      };
+      vm.runInNewContext(counter + server.slice(start,server.indexOf('\n});',start)+4),scope);
+      await scope.ensureLandingTable();
+      const page = '/hospice-care/tucson-az';
+      await Promise.all([scope.recordAdLanding(page),scope.recordAdLanding(page)]);
+      const totals = await tx.$queryRaw`SELECT responses FROM ad_landing_totals WHERE page=${page}`;
+      assert.equal(totals[0].responses,2);
+      await tx.$executeRaw`UPDATE ad_landing_totals SET day='2026-12-22' WHERE page=${page}`;
+      for (const [eventType,eventValue] of [['care_field_edit','phone'],['care_field_edit','phone'],['care_field_error','phone'],['care_field_error','timing']]) {
+        await tx.websiteEvent.create({data:{id:require('node:crypto').randomUUID(),viewerId:'ad',sessionId:'ad',eventType,eventValue,path:page,createdAt:new Date('2026-12-23T04:59:59Z')}});
+      }
       for (const [id,names] of [['ad',['google_ad_arrival','care_pilot_view','care_callback_start','care_form_view','care_form_invalid','care_form_invalid','care_form_start','care_form_start','form_submit_initial','care_matched','ads_tag_queued','ads_tag_callback']],['organic',['care_form_view','care_form_start','care_call_tap']],['ad2',['google_ad_arrival','care_form_view']],['ad3',['google_ad_arrival','page_view']]]) {
         for(const eventType of names)await tx.websiteEvent.create({data:{id:require('node:crypto').randomUUID(),viewerId:id,sessionId:id,eventType,eventValue:eventType==='care_form_view'?(id==='ad'?'city':'standalone'):null,path:id==='ad'?'/hospice-care/tucson-az':'/search.html',createdAt:ts}});
       }
@@ -101,6 +112,16 @@ async function checkDatabase() {
       let result;
       await route({query:{from:'2026-12-22',to:'2026-12-22'}},{json:r=>{result=r},status:()=>{throw Error('Route failed')}});
       const week=result.weeks[0];
+      assert.equal(result.adLandings[0].responses,2);
+      assert.equal(week.google.phoneEdits,1);
+      assert.equal(week.google.phoneErrors,1);
+      assert.equal(week.google.timingErrors,1);
+      assert.equal(week.google.areaErrors,0);
+      assert.equal(week.google.noView,1);
+      assert.equal(week.google.viewOnly,1);
+      assert.equal(week.google.withResult,1);
+      assert.equal(week.google.noResult,0);
+      for (const group of [week,week.google]) assert.equal(group.noView + group.viewOnly + group.noSubmit + group.noResult + group.withResult,group.sessions);
       assert.equal(week.pilots.tucson.google.callbackStarts,1);
       assert.equal(week.pilots.tucson.google.matched,1);
       for(const k of ['formViews','zipChecks','zipResults','zipEmpty','zipErrors'])assert.equal(week.pilots.phoenix[k],1,k);
@@ -149,6 +170,19 @@ checkDatabase().catch(e=>{console.error(e);process.exitCode=1;});
   assert.ok(pilot.innerHTML.endsWith('<td>1</td><td>1</td><td>0</td></tr>'));
   ui.renderFunnel([{weekStart:'2026-12-14'}]);
   assert.match(placements.innerHTML,/No measured form views/);
+  ui.renderFunnel([{weekStart:'2026-12-28',organicAccepted:2,phoneEdits:4,google:{phoneEdits:2,phoneErrors:1,noView:3,viewOnly:2,noSubmit:1}}]);
+  assert.match(elements['care-fields'].innerHTML,/Phone<\/td><td>2<\/td><td>1/);
+  assert.match(elements['care-stops'].innerHTML,/2026-12-28<\/td><td>3<\/td><td>2<\/td><td>1/);
+  assert.match(ui.funnelBody.innerHTML,/<td>2<\/td>/);
+  const cellsOut = [];
+  elements['ad-response-rows'] = {replaceChildren:()=>{cellsOut.length=0;},insertRow:()=>({
+    insertCell:()=>{const cell={};cellsOut.push(cell);return cell;}
+  })};
+  ui.renderAdResponses([{day:'2026-12-30',page:'/hospice-care/fountain-hills-az',responses:4}]);
+  assert.deepEqual(cellsOut.map(c=>c.textContent),['2026-12-30','fountain hills','4']);
+  ui.renderAdResponses(null);
+  assert.equal(cellsOut.length,0);
+  assert.match(elements['ad-response-total'].textContent,/unavailable/);
 }
 {
   let sent = false;
@@ -178,8 +212,33 @@ for(const city of ['phoenix','tucson']){
   assert.equal(count('care_callback_start'),0);
   assert.equal(count('form_submit_initial'),0);
   edit('contactPhone','2025550151');
+  edit('contactPhone','2025550151');
   edit('timeline','test-timing');
+  edit('unrecognized','not-an-event');
+  for (const name of ['contactPhone','contactPhone','consent']) listeners.invalid.forEach(fn=>fn({target:{name}}));
+  assert.deepEqual(tracked.filter(x=>x.eventType==='care_field_edit').map(x=>x.eventValue),['area','phone','timing']);
+  assert.deepEqual(tracked.filter(x=>x.eventType==='care_field_error').map(x=>x.eventValue),['phone','permission']);
+  assert.doesNotMatch(JSON.stringify(tracked),/not-an-event|unrecognized/);
   assert.equal(count('care_callback_start'),1);
   assert.doesNotMatch(JSON.stringify(tracked),/85004|2025550151|test-timing/);
 }
 console.log('PASS: city form steps are distinct and contain no field values');
+{
+  const calls = [];
+  const counter = server.slice(server.indexOf('const adLandingPaths'),server.indexOf('app.use(countAdDocument)'));
+  const scope = {};
+  vm.runInNewContext(counter,scope);
+  scope.recordAdLanding = async (...args) => { calls.push(args); };
+  const run = (extra={},statusCode=200,mime='text/html') => {
+    let next=0;
+    scope.countAdDocument({method:'GET',headers:{},path:'/search.html',query:{gclid:'hidden'},...extra},
+      {statusCode,getHeader:()=>mime,once:(name,fn)=>{assert.equal(name,'finish');fn();}},()=>next++);
+    assert.equal(next,1);
+  };
+  for(const extra of [{method:'HEAD'},{query:{}},{headers:{purpose:'prefetch'}},{headers:{'user-agent':'Googlebot'}},
+    {headers:{'sec-fetch-dest':'iframe'}},{path:'/admin-main.html'},{query:{gclid:'hidden',noanalytics:'1'}}]) run(extra);
+  run({},302);run({},500);run({},200,'application/json');
+  run();run({query:{utm_source:'google',utm_medium:'cpc'},path:'/hospice-care/tucson-az/'});
+  assert.deepEqual(calls,[['/search.html'],['/hospice-care/tucson-az']]);
+  console.log('PASS: response counter accepts only page labels and ignores bots, prefetches, failures and non-ad traffic');
+}

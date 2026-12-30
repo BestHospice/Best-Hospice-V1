@@ -39,7 +39,7 @@ for(const city of ['Phoenix','Tucson','Scottsdale','Chandler','Mesa','Glendale',
    assert.equal(html.includes('data-zip-first'),city==='Phoenix');
    assert.equal(html.includes('src="/phoenix-care.js?v=2"'),city==='Phoenix');
    if (embedded) {
-     assert.ok(html.includes('src="/analytics-tracker.js?v=4"'));
+     assert.ok(html.includes('src="/analytics-tracker.js?v=5"'));
      assert.equal(directLink, -1);
      assert.match(html, /href="#search-form"/);
      assert.equal((html.match(/<form /g)||[]).length,1);
