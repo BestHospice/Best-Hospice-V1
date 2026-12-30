@@ -1872,6 +1872,13 @@ function legacyCityParts(params) {
   return { city: params.city, code: '' };
 }
 
+// Retired Arizona city links may still be bookmarked or linked externally.
+app.get(/^\/cities\/hospice-care-([a-z-]+-az)(?:\.html)?\/?$/, (req,res,next) => {
+  const slug = req.params[0];
+  if (!Object.hasOwn(arizonaCareGuides,slug)) return next();
+  return res.redirect(301, '/hospice-care/' + slug + (req.originalUrl.match(/[?].*$/) || [''])[0]);
+});
+
 app.get('/cities/:city-:state.html', (req, res) => {
   const { city, code } = legacyCityParts(req.params);
   const { state } = req.params;
@@ -2943,7 +2950,7 @@ const cmsName = (s) => String(s == null ? '' : s).toLowerCase()
 // A CMS listing is a public data fact, never a commercial relationship. This
 // renders in its own section, separate from the participating-provider list,
 // and gives CMS records no contact link and no provider-page link.
-function renderCmsLocationSection(serviceKey, placeSlug) {
+function renderCmsLocationSection(serviceKey, placeSlug, inlineRequest = false) {
   const d = (cmsLocationSummary.places || {})[`${serviceKey}/${placeSlug}`];
   if (!d) return '';
   const n = d.cohortSize;
@@ -2960,22 +2967,35 @@ function renderCmsLocationSection(serviceKey, placeSlug) {
                 <td data-label="Care Index (0 to 10)" style="text-align:right;white-space:nowrap;">${score(h.hci)}</td>
               </tr>`).join('');
   const levels = d.routineHomeCareOnly
-    ? `<p><strong>Worth asking about:</strong> ${d.routineHomeCareOnly} of the ${d.levelsReported} hospices that reported levels of care provided <em>only</em> routine home care during the measure period &mdash; meaning no continuous home care during a crisis and no general inpatient care. Ask any hospice which levels of care they actually staff.</p>`
+    ? `<p><strong>Levels of care.</strong> ${d.routineHomeCareOnly} of the ${d.levelsReported} hospices that reported levels of care provided <em>only</em> routine home care during the measure period &mdash; meaning no continuous home care during a crisis and no general inpatient care. Ask any hospice which levels of care they actually staff.</p>`
     : '<p>Ask which levels of care the hospice can provide at the care address today.</p>';
-  const agencyBlock = d.agencies?.length ? `
-            <h3>Compare individual hospices in the Medicare data</h3>
-            <p>These public records are listed alphabetically by agency. The office city may differ from the area served. A listing does not confirm a Best Hospice partnership or current availability.</p>
+  const azReport = cmsLocationSummary.arizona;
+  const agencyBlock = azReport && d.agencies?.length ? `
+            <h3 id="agency-scores">Family recommendations and hospice quality scores</h3>
+            <p>${d.recommendations} of these ${n} hospices have a published recommendation percentage. ${d.extraRecommendations ? `${d.extraRecommendations} of those have no published star rating. Check the recommendation column even if the stars are missing.` : ''}</p>
+            <p>“Recommend” is the share of surveyed caregivers who would definitely recommend the hospice. The Care Index combines ten measures of care. “Visits” shows the share of eligible patients visited by a registered nurse or medical social worker on at least two of their last three days.</p>
+            <p class="text-small">CMS release ${escapeHtml(azReport.release)}. Care Index ${escapeHtml(azReport.periods.hciOverall)}. Visits ${escapeHtml(azReport.periods.visitsLastDays)}. Recommendations ${escapeHtml(azReport.periods.wouldRecommend)}. Family stars ${escapeHtml(azReport.periods.starRating)}.</p>
+            <details class="az-agencies"${n <= 8 ? ' open' : ''}>
+            <summary>Compare all ${n} hospices by name</summary>
+            <p>Listed alphabetically. Office location does not guarantee service at your address, current availability or participation in Best Hospice.</p>
+            <div data-az-find hidden>
+              <label>Find a hospice or office city<input type="search" autocomplete="off" placeholder="Name or city"></label>
+              <span role="status" aria-live="polite"></span>
+            </div>
             <div style="overflow-x:auto" tabindex="0" role="region" aria-label="Hospice quality measures by agency">
               <table class="compare-table agency-comparison">
-                <thead><tr><th scope="col">Hospice and office city</th><th scope="col">Care Index (0 to 10)</th><th scope="col">Visits in the last days of life</th><th scope="col">Family survey (out of 5)</th></tr></thead>
+                <thead><tr><th scope="col">Hospice and office city</th><th scope="col">Care Index (0 to 10)</th><th scope="col">Visits in the last days of life</th><th scope="col">Family stars (out of 5)</th><th scope="col">Recommend</th></tr></thead>
                 <tbody>${d.agencies.map(h => `<tr>
                   <th scope="row">${escapeHtml(cmsName(h.name))}<div class="text-small">${escapeHtml(cmsName(h.city))}, ${escapeHtml(d.state)}</div></th>
                   <td data-label="Care Index (0 to 10)">${h.hci == null ? 'Unavailable' : score(h.hci)}</td>
                   <td data-label="Visits in final days">${h.visits == null ? 'Unavailable' : cell(h.visits, '%')}</td>
-                  <td data-label="Survey (out of 5)">${h.star == null ? 'Unavailable' : Number(h.star)}</td>
+                  <td data-label="Family stars (out of 5)">${h.star == null ? 'Unavailable' : Number(h.star)}</td>
+                  <td data-label="Recommend">${h.recommend == null ? 'Unavailable' : cell(h.recommend, '%')}</td>
                 </tr>`).join('')}</tbody>
               </table>
             </div>
+            </details>
+            <p><a href="${inlineRequest ? '#search-form' : '/search.html?care=hospice#search-form'}">Request a free callback from matching providers</a>. The list above is for comparison. A search here does not select a hospice or send anyone your information.</p>
             <p class="text-small">An unavailable score means Medicare did not publish a value for this measure. You can still ask the team for a typical visit schedule and a plan for urgent calls.</p>` : '';
   const ratedBlock = d.topRated.length ? `
             <h3>Family survey results in ${escapeHtml(d.label)}</h3>
@@ -2989,6 +3009,7 @@ function renderCmsLocationSection(serviceKey, placeSlug) {
           <section class="content-section" id="medicare-comparison">
             <h2>${d.state === 'AZ' && d.scope === 'city' ? 'Compare hospice care in' : 'The hospice market in'} ${escapeHtml(d.label)}</h2>
             <p><strong>${n} Medicare-certified hospices</strong> ${d.scope === 'state' ? `operate in ${escapeHtml(d.label)}` : (d.serviceZip ? `reported serving ZIP ${escapeHtml(d.serviceZip)}` : `are included in this comparison. ${d.basedHere} have a ${escapeHtml(d.label)} address. The rest reported serving at least one ZIP with a hospice office in the city`)}. ${d.ratedCount} have a published family-experience survey result.</p>
+            ${agencyBlock}
             ${levels}
             <h3>How ${escapeHtml(d.label)} compares</h3>
             <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%;max-width:100%;"><table class="compare-table">
@@ -3009,7 +3030,7 @@ function renderCmsLocationSection(serviceKey, placeSlug) {
               <tbody>${ownRows}</tbody>
             </table></div>
             <p class="text-small">Ownership is self-reported to Medicare. It is not a quality measure, but families often want to know it.</p>
-            ${agencyBlock || ratedBlock}
+            ${agencyBlock ? '' : ratedBlock}
             <p class="text-small">Source: <a href="https://data.cms.gov/provider-data" rel="nofollow noopener" target="_blank">CMS Provider Data Catalog</a> hospice datasets, Care Index period ${escapeHtml(d.measurePeriod || cmsLocationSummary.measurePeriod || '')}. Medicare refreshes these quarterly, and the measures describe past reporting periods rather than current care. Best Hospice and Home Health is an independent directory and is not affiliated with Medicare, CMS, or any U.S. government agency.</p>
           </section>`;
 }
@@ -3200,7 +3221,7 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
     <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>
   <link rel="stylesheet" href="/styles/site-theme.css?v=1">
   ${body.includes('cms-lookup') ? '<link rel="stylesheet" href="/styles/directory-survey.css">' : ''}
-  ${patientLanding ? '<link rel="stylesheet" href="/styles/city-care.css?v=8">' : ''}
+  ${patientLanding ? '<link rel="stylesheet" href="/styles/city-care.css?v=9"><script src="/az-agencies.js" defer></script>' : ''}
 </head>
   <body class="seo-page${patientLanding ? ' patient-landing' : ''}">
     <div class="page-shell">
@@ -3385,7 +3406,8 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
   const inlineRequest = arizonaPilotCity && [
     'phoenix-az', 'tucson-az', 'scottsdale-az', 'chandler-az', 'mesa-az', 'glendale-az', 'fountain-hills-az'
   ].includes(placeSlug);
-  const title = guide ? guide.title : cityMeta.title;
+  const summary = cmsLocationSummary.places?.[`${serviceKey}/${placeSlug}`];
+  const title = guide ? guide.title.replace('{count} ', summary?.agencies?.length ? summary.agencies.length + ' ' : '') : cityMeta.title;
   const description = guide
     ? guide.description || `Find hospice care in ${cityState}. Compare Medicare quality measures, check your ZIP and request a call from a local hospice. Free for families.` : cityMeta.description;
   const cityFaqs = guide ? [[guide.question, guide.answer], ...(service.faq || [])] : (service.faq || []);
@@ -3394,7 +3416,9 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
     <section class="content-section">
       <h2>Choosing hospice care in ${escapeHtml(cityState)}</h2>
       <p><a href="/compare-hospices.html">Compare hospices by care ZIP code</a> using Medicare caregiver surveys. A hospice can serve your neighborhood even if its office is in another city.</p>
+      <h3>${escapeHtml(guide.prompt)}</h3>
       <p>${escapeHtml(guide.intro)}</p>
+      ${['tucson-az','phoenix-az'].includes(placeSlug) ? `<p><a href="/guides/hospice-care-${placeSlug.slice(0,-3)}-arizona">Read the ${escapeHtml(city)} guide to care transitions and coverage</a></p>` : ''}
       <h3>Support for family caregivers</h3>
       <p><a href="${escapeHtml(guide.url)}">${escapeHtml(guide.resource)}</a> ${escapeHtml(guide.help)}</p>
       <h3>What to compare before you call</h3>
@@ -3500,6 +3524,7 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
         <div class="left-col">
           <section class="content-section">
             <h2>Local overview</h2>
+            ${guide && summary?.agencies?.length ? `<p class="az-shortcuts"><a href="#agency-scores">Compare ${summary.agencies.length} hospices near ${escapeHtml(city)}</a> · <a href="/guides/arizona-hospice-quality-report">Arizona hospice quality report</a></p>` : ''}
             <p>${providerLine}</p>
             <p>${guide && hasComparison ? 'The directory shows local listings. The Medicare section also includes agencies outside our network. Only matched partners can receive your care request.' : localResources}</p>
           </section>
@@ -3511,7 +3536,7 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
               ${renderProviderList(displayProviders)}${emptyDirectoryHelp(serviceKey, displayProviders)}
             </div>
           </section>
-${renderCmsLocationSection(serviceKey, placeSlug)}
+${renderCmsLocationSection(serviceKey, placeSlug, inlineRequest)}
           <section class="content-section">
             <h2>Cost & Coverage</h2>
             <p>${arizonaPilotCity ? 'Medicare covers hospice services in the plan of care for eligible patients. Up to $5 per outpatient prescription for pain and symptom management and 5% coinsurance for inpatient respite care can apply. Room and board generally is not covered. Ask the hospice to verify your benefits and explain any costs before enrolling.' : fillTemplate(service.cost, { stateName })}</p>
@@ -3659,6 +3684,7 @@ function renderStatePage({ serviceKey, state, providers = [] }) {
       </div>
     </section>
     <main class="page-wrap" style="position:relative;z-index:0;padding-top:48px; padding-bottom:56px;">
+      ${serviceKey === 'hospice-care' && stateCode === 'az' ? `<section class="content-section"><h2>Arizona hospice quality report</h2><p><a href="/guides/arizona-hospice-quality-report">See which hospices have public family feedback</a> and what to ask if a rating is missing. Compare <a href="/hospice-care/tucson-az#agency-scores">Tucson</a>, <a href="/hospice-care/phoenix-az#agency-scores">Phoenix</a> and <a href="/hospice-care/payson-az#agency-scores">Payson</a> agencies by name.</p></section>` : ''}
       ${serviceKey === 'hospice-care' ? renderDirectoryLookup() : ''}
       <section class="content-section">
         <h2>Participating ${service.name.toLowerCase()} providers in ${stateName}</h2>

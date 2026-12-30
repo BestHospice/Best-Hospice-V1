@@ -49,7 +49,19 @@ function parseCSV(text) {
     .map((r) => Object.fromEntries(header.map((h, i) => [h, r[i]])));
 }
 
-const read = (name) => parseCSV(fs.readFileSync(path.join(RAW, name + '.csv'), 'utf8'));
+const archive = process.env.CMS_HOSPICE_ARCHIVE;
+const manifest = archive && JSON.parse(fs.readFileSync(path.join(archive,'manifest.json'),'utf8'));
+function read(name) {
+  if (!archive) return parseCSV(fs.readFileSync(path.join(RAW, name + '.csv'), 'utf8'));
+  const file = manifest.files[name];
+  const bytes = require('node:zlib').gunzipSync(fs.readFileSync(path.join(archive, name+'.csv.gz')));
+  if (manifest.source !== 'hospice' || manifest.status !== 'complete' ||
+      file.datasetId !== DATASETS[name] || file.sha256Raw !== require('node:crypto').createHash('sha256').update(bytes).digest('hex'))
+    throw Error('Unverified hospice archive file '+name);
+  const rows = parseCSV(bytes.toString('utf8'));
+  if (rows.length !== file.rowCount) throw Error('Incomplete rows in '+name);
+  return rows;
+}
 
 // CMS writes the literal string "Not Available" when a measure is suppressed
 // or the provider has too few cases. Treat that as absent, never as zero.
@@ -112,12 +124,18 @@ function build() {
     };
   }
 
+  const periods = {};
+  function trackPeriod(key, value) {
+    if (!value || (periods[key] && periods[key] !== value)) throw Error('Missing or mixed periods for '+key);
+    periods[key] = value;
+  }
   let period = null;
   for (const r of read('provider')) {
     const m = MEASURES[r['Measure Code']];
     const h = hospices[r['CMS Certification Number (CCN)']];
     if (!m || !h) continue;
     if (r['Measure Code'] === 'H_012_00_OBSERVED') period = str(r['Measure Date Range']) || period;
+    if (['hciOverall','visitsLastDays'].includes(m.key)) trackPeriod(m.key,str(r['Measure Date Range']));
     h.measures[m.key] = m.unit === 'yesno' ? str(r['Score']) : num(r['Score']);
     if (h.measures[m.key] === null) delete h.measures[m.key];
   }
@@ -126,6 +144,7 @@ function build() {
     const h = hospices[r['CMS Certification Number (CCN)']];
     if (!m || !h) continue;
     const v = m.unit === 'stars' ? num(r['Star Rating']) : num(r['Score']);
+    if (['starRating','wouldRecommend'].includes(m.key)) trackPeriod(m.key,str(r.Date));
     if (v !== null) h.cahps[m.key] = v;
   }
   for (const r of read('zip')) {
@@ -156,7 +175,7 @@ function build() {
       (zipCity[h.zip] = zipCity[h.zip] || []).push(`${h.city.toUpperCase()}|${h.state.toUpperCase()}`);
     }
   }
-  return { generated: new Date().toISOString(), measurePeriod: period, hospices, benchmarks, zipCity,
+  return { generated: new Date().toISOString(), measurePeriod: period, periods, releaseKey:manifest?.releaseKey, hospices, benchmarks, zipCity,
            labels: { measures: MEASURES, cahps: CAHPS } };
 }
 

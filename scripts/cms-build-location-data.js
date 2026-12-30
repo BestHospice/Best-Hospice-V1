@@ -8,7 +8,7 @@
  * at runtime, this emits only the numbers the page actually shows, only for
  * places we have deliberately enabled. Regenerate after each CMS release.
  *
- *   node scripts/cms-build-location-data.js
+ *   CMS_HOSPICE_ARCHIVE=reports/cms-archive/hospice/2026-11-05 node scripts/cms-build-location-data.js --arizona-only
  */
 const fs = require('fs');
 const path = require('path');
@@ -42,7 +42,7 @@ const ENABLED = [
   { key: 'hospice-care/silver-spring-md', scope: 'city', city: 'SILVER SPRING', state: 'MD', label: 'Silver Spring, Maryland' }
 ];
 
-const data = JSON.parse(fs.readFileSync(SRC, 'utf8'));
+const data = process.env.CMS_HOSPICE_ARCHIVE ? require('./cms-ingest').build() : JSON.parse(fs.readFileSync(SRC, 'utf8'));
 const H = Object.values(data.hospices);
 const avg = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 const r1 = (v) => (v == null ? null : Math.round(v * 10) / 10);
@@ -67,6 +67,22 @@ function cohort(p) {
 // --arizona-only preserves the period and data on unrelated pages.
 const arizonaOnly = process.argv.includes('--arizona-only');
 const out = arizonaOnly ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : { generated: new Date().toISOString(), measurePeriod: data.measurePeriod, places: {} };
+// Read one verified snapshot for all Arizona pages. Do not mix the older
+// normalized file with a newer statewide report.
+if (!data.releaseKey || !['starRating','wouldRecommend','visitsLastDays','hciOverall'].every(k=>data.periods?.[k])) {
+  throw Error('Set CMS_HOSPICE_ARCHIVE to the complete CMS release directory before rebuilding.');
+}
+const az = H.filter(h=>h.state==='AZ');
+if (!az.length || new Set(az.map(h=>h.ccn)).size!==az.length) throw Error('Incomplete Arizona roster');
+const hasStar = h=>h.cahps.starRating!=null;
+const hasRec = h=>h.cahps.wouldRecommend!=null;
+out.arizona = {
+  release:data.releaseKey, periods:data.periods, total:az.length,
+  stars:az.filter(hasStar).length, recommendations:az.filter(hasRec).length,
+  both:az.filter(h=>hasRec(h)&&hasStar(h)).length,
+  hci:az.filter(h=>h.measures.hciOverall!=null).length,
+  visits:az.filter(h=>h.measures.visitsLastDays!=null).length
+};
 
 for (const p of ENABLED) {
   if (arizonaOnly && p.state !== 'AZ') continue;
@@ -98,10 +114,13 @@ for (const p of ENABLED) {
     vldState: r1(sb.visitsLastDays), vldNational: r1(nb.visitsLastDays),
     ownership: Object.entries(own).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ type: k, n: v })),
     ratedCount: rated.length,
-    // Show every reporting agency in smaller markets, even without survey stars.
-    ...(p.scope === 'city' && p.state === 'AZ' && all.length <= 8 ? {
+    // Keep the statewide denominator separate. City groups overlap.
+    ...(p.scope === 'city' && p.state === 'AZ' ? {
+      recommendations: all.filter(hasRec).length,
+      extraRecommendations: all.filter(h=>hasRec(h)&&!hasStar(h)).length,
       agencies: all.slice().sort((a, b) => a.name.localeCompare(b.name)).map(h => ({
         name: h.name, city: h.city, hci: r1(h.measures.hciOverall),
+        recommend:h.cahps.wouldRecommend ?? null,
         visits: r1(h.measures.visitsLastDays), star: h.cahps.starRating ?? null
       }))
     } : {}),
@@ -114,8 +133,10 @@ for (const p of ENABLED) {
   };
 }
 
+const report = require('./build-arizona-report').render(out);
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, JSON.stringify(out, null, 2));
+fs.writeFileSync(path.join(ROOT,'guides','arizona-hospice-quality-report.html'),report);
 const bytes = fs.statSync(OUT).size;
 console.log(`wrote ${path.relative(ROOT, OUT)} (${(bytes / 1024).toFixed(1)} KB) for ${Object.keys(out.places).length} place(s)`);
 for (const [k, v] of Object.entries(out.places)) {

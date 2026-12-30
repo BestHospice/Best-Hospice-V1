@@ -169,3 +169,16 @@
 .city-callback[data-step="zip"] input[name=zip] { min-height:52px; font-size:18px }
 .city-callback[data-step="callback"] .zip-result p { font-size:14px; line-height:1.4 }
 .city-callback[data-step] :is(button, label) { white-space:normal }
+
+/* The public CMS directory stays separate from the participating provider form. */
+#agency-scores {scroll-margin-top:100px}
+.az-agencies {border:1px solid #cbd9cf;border-radius:16px;padding:14px;background:#f7f9f3;min-width:0}
+.az-agencies summary {color:#185246;font-weight:650;cursor:pointer;line-height:1.5}
+.az-agencies [data-az-find] {margin:12px 0;color:#285847;font-size:14px}
+.az-agencies input {display:block;width:100%;box-sizing:border-box;min-height:46px;border:1px solid #95aea5;border-radius:10px;background:white;color:#173f37;font:inherit;font-size:16px;margin:5px 0;padding:8px 12px}
+#medicare-comparison .az-agencies tr[hidden] {display:none!important}
+.az-agencies th {overflow-wrap:anywhere}
+.az-agencies table {font-variant-numeric:tabular-nums}
+.az-agencies td {text-align:right}
+.az-agencies summary:focus-visible,.az-agencies input:focus-visible{outline:3px solid #a66520;outline-offset:3px}
+@media(max-width:480px){.az-agencies{padding:10px}#medicare-comparison .az-agencies td[data-label]{padding:8px;gap:6px;font-size:14px}}

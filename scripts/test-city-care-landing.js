@@ -31,7 +31,7 @@ for(const city of ['Phoenix','Tucson','Scottsdale','Chandler','Mesa','Glendale',
        assert.ok(fs.readFileSync('guides/'+name+'.html','utf8').includes('/hospice-care/'+slug));
      }
    }
-   assert.ok(html.includes(guide.url) && html.includes(guide.title) && html.includes(guide.question));
+   assert.ok(html.includes(guide.url) && html.includes(guide.title.replace('{count}',String(summary.cohortSize))) && html.includes(guide.question));
    assert.ok(html.includes(summary.measurePeriod) && html.includes(summary.cohortSize + ' Medicare-certified hospices'));
    assert.ok(html.includes('href="tel:+12057391592" data-care-call'));
    assert.ok(!html.includes('A Phoenix or Tucson office'));

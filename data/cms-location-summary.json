@@ -38,6 +38,354 @@
         }
       ],
       "ratedCount": 20,
+      "recommendations": 30,
+      "extraRecommendations": 10,
+      "agencies": [
+        {
+          "name": "A AND B HOSPICE INC",
+          "city": "TUCSON",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "ACCORD HOSPICE OF THE WHITE MOUNTAINS, LLC",
+          "city": "SHOW LOW",
+          "hci": 9,
+          "recommend": 94,
+          "visits": 80.2,
+          "star": null
+        },
+        {
+          "name": "ADVISACARE HOSPICE OF SOUTHERN ARIZONA",
+          "city": "TUCSON",
+          "hci": 9,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "AEGIS HOSPICE, INC.",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 85,
+          "visits": 62,
+          "star": 4
+        },
+        {
+          "name": "AGAPE HOSPICE & PALLIATIVE CARE",
+          "city": "TUCSON",
+          "hci": 10,
+          "recommend": 90,
+          "visits": 73.8,
+          "star": 4
+        },
+        {
+          "name": "AMEDISYS HOSPICE",
+          "city": "TUCSON",
+          "hci": 9,
+          "recommend": 92,
+          "visits": 89.8,
+          "star": null
+        },
+        {
+          "name": "ANTHEM EAST LLC",
+          "city": "TUCSON",
+          "hci": 7,
+          "recommend": null,
+          "visits": 90.7,
+          "star": null
+        },
+        {
+          "name": "ARIA HOSPICE COMFORT CARE",
+          "city": "TUCSON",
+          "hci": 10,
+          "recommend": 89,
+          "visits": 94.8,
+          "star": 5
+        },
+        {
+          "name": "ARISTA HOSPICE",
+          "city": "TUCSON",
+          "hci": 9,
+          "recommend": null,
+          "visits": 76.8,
+          "star": null
+        },
+        {
+          "name": "BAYADA HOSPICE",
+          "city": "TUCSON",
+          "hci": 10,
+          "recommend": 90,
+          "visits": 80.1,
+          "star": null
+        },
+        {
+          "name": "BRISTOL HOSPICE - TUCSON",
+          "city": "TUCSON",
+          "hci": 9,
+          "recommend": 80,
+          "visits": 83.3,
+          "star": 4
+        },
+        {
+          "name": "CASA DE LA LUZ HOSPICE",
+          "city": "TUCSON",
+          "hci": 10,
+          "recommend": 87,
+          "visits": 78.1,
+          "star": 3
+        },
+        {
+          "name": "CATALINA HOSPICE PLLC",
+          "city": "TUCSON",
+          "hci": 9,
+          "recommend": 88,
+          "visits": 48.4,
+          "star": 4
+        },
+        {
+          "name": "CHARTER HEALTHCARE OF TUCSON, LLC",
+          "city": "TUCSON",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "CHOICE HOSPICE",
+          "city": "SAFFORD",
+          "hci": 8,
+          "recommend": 82,
+          "visits": 80.4,
+          "star": null
+        },
+        {
+          "name": "CHOICE HOSPICE OF ARIZONA",
+          "city": "TUCSON",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "COPPER STATE HOSPICE INC",
+          "city": "TUCSON",
+          "hci": 8,
+          "recommend": 82,
+          "visits": 73,
+          "star": null
+        },
+        {
+          "name": "DEPENDABLE HOSPICE AND PALLIATIVE CARE, LLC",
+          "city": "TUCSON",
+          "hci": 10,
+          "recommend": 80,
+          "visits": 71.9,
+          "star": 3
+        },
+        {
+          "name": "DESERT HARMONY HOSPICE OF TUCSON",
+          "city": "TUCSON",
+          "hci": 10,
+          "recommend": 85,
+          "visits": 62.5,
+          "star": 3
+        },
+        {
+          "name": "EDEN HOSPICE",
+          "city": "SAFFORD",
+          "hci": 9,
+          "recommend": 73,
+          "visits": 60.6,
+          "star": null
+        },
+        {
+          "name": "EMBLEM HOSPICE TUCSON",
+          "city": "TUCSON",
+          "hci": 10,
+          "recommend": 80,
+          "visits": 64.8,
+          "star": null
+        },
+        {
+          "name": "ESSENCE HOSPICE CARE OF ARIZONA LLC",
+          "city": "TUCSON",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "G AND S HOSPICE INC",
+          "city": "TUCSON",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "GENTIVA II",
+          "city": "GREEN VALLEY",
+          "hci": 10,
+          "recommend": 84,
+          "visits": 69,
+          "star": 4
+        },
+        {
+          "name": "GRACE HOSPICE POWERED BY UPLIFT HOSPICE",
+          "city": "TUCSON",
+          "hci": 8,
+          "recommend": 75,
+          "visits": 38.8,
+          "star": 2
+        },
+        {
+          "name": "HAVEN HOSPICE",
+          "city": "TUCSON",
+          "hci": 10,
+          "recommend": 84,
+          "visits": 63.5,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE COMPASSUS - WHITE MOUNTAIN",
+          "city": "LAKESIDE",
+          "hci": 10,
+          "recommend": 84,
+          "visits": 88.9,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE IN THE DESERT LLC",
+          "city": "TUCSON",
+          "hci": 10,
+          "recommend": null,
+          "visits": 80.8,
+          "star": null
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY - CENTRAL",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 93,
+          "visits": 60.9,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY EAST",
+          "city": "GILBERT",
+          "hci": 10,
+          "recommend": 93,
+          "visits": 58.3,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE OF THE WEST",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 82,
+          "visits": 80.2,
+          "star": 3
+        },
+        {
+          "name": "OSHYN HOSPICE AND PALLIATIVE CARE",
+          "city": "TUCSON",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "PLACITA HOSPICE LLC",
+          "city": "TUCSON",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "POSITIVE NATURE HOSPICE LLC",
+          "city": "TUCSON",
+          "hci": 6,
+          "recommend": null,
+          "visits": 45.7,
+          "star": null
+        },
+        {
+          "name": "PRESTIGE HEALTH HOSPICE",
+          "city": "TUCSON",
+          "hci": 8,
+          "recommend": null,
+          "visits": 51.6,
+          "star": null
+        },
+        {
+          "name": "SAGE HOSPICE AND PALLIATIVE CARE",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 82,
+          "visits": 66.4,
+          "star": 3
+        },
+        {
+          "name": "SAVIOR HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 80,
+          "visits": 63.7,
+          "star": 2
+        },
+        {
+          "name": "SOULISTIC HOSPICE",
+          "city": "TUBAC",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 72.5,
+          "star": 3
+        },
+        {
+          "name": "SUNSET HOSPICE LLC",
+          "city": "TUCSON",
+          "hci": 9,
+          "recommend": 91,
+          "visits": 84,
+          "star": null
+        },
+        {
+          "name": "T M C HOSPICE AKA PEPPI'S HOUSE",
+          "city": "TUCSON",
+          "hci": 9,
+          "recommend": 93,
+          "visits": 60,
+          "star": 5
+        },
+        {
+          "name": "THEMA HEALTH SERVICES",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 80,
+          "visits": 63.3,
+          "star": 3
+        },
+        {
+          "name": "TRADITIONS HEALTH",
+          "city": "TUCSON",
+          "hci": 10,
+          "recommend": 71,
+          "visits": 64.8,
+          "star": null
+        },
+        {
+          "name": "UPLIFT HOSPICE",
+          "city": "SCOTTSDALE",
+          "hci": 8,
+          "recommend": 85,
+          "visits": 40.7,
+          "star": null
+        }
+      ],
       "topRated": [
         {
           "name": "T M C HOSPICE AKA PEPPI'S HOUSE",
@@ -157,6 +505,1130 @@
         }
       ],
       "ratedCount": 27,
+      "recommendations": 48,
+      "extraRecommendations": 21,
+      "agencies": [
+        {
+          "name": "A TLC HOSPICE LLC",
+          "city": "CHANDLER",
+          "hci": 6,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "ABILITY HOSPICE",
+          "city": "MESA",
+          "hci": 8,
+          "recommend": null,
+          "visits": 38.6,
+          "star": null
+        },
+        {
+          "name": "ADVENT HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "ADVISACARE HOSPICE, LLC",
+          "city": "GILBERT",
+          "hci": 9,
+          "recommend": 77,
+          "visits": 44,
+          "star": null
+        },
+        {
+          "name": "AEGIS HOSPICE, INC.",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 85,
+          "visits": 62,
+          "star": 4
+        },
+        {
+          "name": "AGAPE HOSPICE PINAL COUNTY",
+          "city": "CASA GRANDE",
+          "hci": 9,
+          "recommend": null,
+          "visits": 84.6,
+          "star": null
+        },
+        {
+          "name": "AGAVE HOSPICE AND PALLIATIVE CARE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 83.6,
+          "star": 3
+        },
+        {
+          "name": "AHC HOME HEALTH OF ARIZONA, LLC",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 72,
+          "visits": 67.1,
+          "star": null
+        },
+        {
+          "name": "ALECA HOSPICE",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 77,
+          "visits": 46.2,
+          "star": null
+        },
+        {
+          "name": "ALL CARE HOSPICE INC",
+          "city": "SCOTTSDALE",
+          "hci": 7,
+          "recommend": null,
+          "visits": 27.9,
+          "star": null
+        },
+        {
+          "name": "ALWAYS PRESENT HOSPICE",
+          "city": "GILBERT",
+          "hci": 9,
+          "recommend": 86,
+          "visits": 57.2,
+          "star": 3
+        },
+        {
+          "name": "AMERICAN PREMIER HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 89,
+          "visits": 72.5,
+          "star": null
+        },
+        {
+          "name": "AMERICARE HOSPICE AND PALLIATIVE CARE",
+          "city": "MESA",
+          "hci": 9,
+          "recommend": 78,
+          "visits": 78.8,
+          "star": null
+        },
+        {
+          "name": "ANGELS TOUCH HOSPICE CARE INC",
+          "city": "PHOENIX",
+          "hci": 6,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "ANTHEM HOSPICE CARE",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 50.5,
+          "star": 4
+        },
+        {
+          "name": "APOLLO HOSPICE INC",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "ARCH HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "ARIZONA AMERICAN HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 52.2,
+          "star": null
+        },
+        {
+          "name": "ARIZONA CARE HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 83,
+          "visits": 45.6,
+          "star": null
+        },
+        {
+          "name": "ARIZONA HOSPICE CARE INC",
+          "city": "PHOENIX",
+          "hci": 6,
+          "recommend": null,
+          "visits": 33.3,
+          "star": null
+        },
+        {
+          "name": "ARIZONA LIFE HOSPICE",
+          "city": "MESA",
+          "hci": 9,
+          "recommend": null,
+          "visits": 60.3,
+          "star": null
+        },
+        {
+          "name": "ASCENSION HOSPICE LLC",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 91,
+          "visits": 65.1,
+          "star": null
+        },
+        {
+          "name": "ASPEN HOSPICE",
+          "city": "GLENDALE",
+          "hci": 7,
+          "recommend": null,
+          "visits": 45.8,
+          "star": null
+        },
+        {
+          "name": "ASSISTED HOSPICE CARE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 79,
+          "visits": 41.7,
+          "star": null
+        },
+        {
+          "name": "ASTRA HOSPICE CARE",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "AURORA HOSPICE LLC",
+          "city": "MESA",
+          "hci": 7,
+          "recommend": null,
+          "visits": 3.8,
+          "star": null
+        },
+        {
+          "name": "AVIANT HOSPICE PHOENIX",
+          "city": "GILBERT",
+          "hci": 10,
+          "recommend": null,
+          "visits": 65.1,
+          "star": null
+        },
+        {
+          "name": "AZ BEST HOSPICE CARE, INC",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "AZ HOSPICE CARE INC",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": null,
+          "visits": 23.4,
+          "star": null
+        },
+        {
+          "name": "AZ SUNSET HOSPICE",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 18.3,
+          "star": null
+        },
+        {
+          "name": "AZUL HOSPICE & PALLIATIVE CARE",
+          "city": "SCOTTSDALE",
+          "hci": 9,
+          "recommend": null,
+          "visits": 57.4,
+          "star": null
+        },
+        {
+          "name": "BELIEF HOSPICE",
+          "city": "MESA",
+          "hci": 6,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "BEST SUPPORT HOSPICE INC",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "BILLET HOSPICE INC- PEORIA",
+          "city": "PEORIA",
+          "hci": 10,
+          "recommend": null,
+          "visits": 59.3,
+          "star": null
+        },
+        {
+          "name": "BLISS HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": null,
+          "visits": 67.9,
+          "star": null
+        },
+        {
+          "name": "BRIDGES HEALTH SERVICES, INC",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 31.4,
+          "star": null
+        },
+        {
+          "name": "CANYON HOME CARE & HOSPICE",
+          "city": "GLENDALE",
+          "hci": 9,
+          "recommend": 93,
+          "visits": 85.8,
+          "star": null
+        },
+        {
+          "name": "CARELIFE HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": null,
+          "visits": 44.7,
+          "star": null
+        },
+        {
+          "name": "CAREMEDIX HOSPICE",
+          "city": "MESA",
+          "hci": 9,
+          "recommend": null,
+          "visits": 61,
+          "star": null
+        },
+        {
+          "name": "CASA DE LA LUZ EAST VALLEY",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": null,
+          "visits": 73.8,
+          "star": null
+        },
+        {
+          "name": "CHOICE HOSPICE",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": 82,
+          "visits": 79.2,
+          "star": 2
+        },
+        {
+          "name": "COMFORTING HOSPICE CENTER INC",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "COMPASSUS - PHOENIX",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": 88,
+          "visits": 86,
+          "star": null
+        },
+        {
+          "name": "COPPER SKY HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "CREEK VIEW HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "D'AMORE HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "DESERT SKY HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": null,
+          "visits": 67.6,
+          "star": null
+        },
+        {
+          "name": "DESERT VALLEY HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 90,
+          "visits": 70.9,
+          "star": 4
+        },
+        {
+          "name": "DEVOTED HOSPICE CARE INC",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "DIGNITY HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": null,
+          "visits": 60.6,
+          "star": null
+        },
+        {
+          "name": "DIVINE HOSPICE AND PALLIATIVE CARE, LLC",
+          "city": "GLENDALE",
+          "hci": 10,
+          "recommend": null,
+          "visits": 24.4,
+          "star": null
+        },
+        {
+          "name": "EDEN HOSPICE CARE INC",
+          "city": "PRESCOTT",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "ELEMENTS OF ELDER CARE LLC",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": 86,
+          "visits": 67.6,
+          "star": null
+        },
+        {
+          "name": "ELEVATE HOSPICE AND PALLIATIVE CARE LLC",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 39,
+          "star": null
+        },
+        {
+          "name": "EMBLEM HOSPICE",
+          "city": "TEMPE",
+          "hci": 10,
+          "recommend": null,
+          "visits": 56.6,
+          "star": null
+        },
+        {
+          "name": "EMBLEM HOSPICE CENTRAL",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": null,
+          "visits": 57.6,
+          "star": null
+        },
+        {
+          "name": "EMBLEM HOSPICE WEST",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": null,
+          "visits": 61.9,
+          "star": null
+        },
+        {
+          "name": "ENCORE HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": null,
+          "visits": 80.7,
+          "star": null
+        },
+        {
+          "name": "ENDEAVOR HOSPICE",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": null,
+          "visits": 89.6,
+          "star": null
+        },
+        {
+          "name": "ENHABIT HOSPICE",
+          "city": "MESA",
+          "hci": 8,
+          "recommend": null,
+          "visits": 76.3,
+          "star": null
+        },
+        {
+          "name": "ENVY HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "ETERNITY HOSPICE & PALLIATIVE CARE",
+          "city": "PHOENIX",
+          "hci": 6,
+          "recommend": null,
+          "visits": 18.2,
+          "star": null
+        },
+        {
+          "name": "EXPERT HOSPICE CARE INC",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 70.3,
+          "star": null
+        },
+        {
+          "name": "FAITH HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 54.5,
+          "star": 4
+        },
+        {
+          "name": "FAMILY FIRST HOSPICE, INC",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "GARNET HOSPICE CARE INC",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "GENTIVA II",
+          "city": "CASA GRANDE",
+          "hci": 10,
+          "recommend": 83,
+          "visits": 76.2,
+          "star": null
+        },
+        {
+          "name": "GLOBAL HOSPICE ARIZONA",
+          "city": "SCOTTSDALE",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "GOLDEN CARE HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "GOLDEN YEAR HOSPICE CARE INC",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "GOOD SAMARITAN HOSPICE",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "HAVEN HOSPICE",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 83,
+          "visits": 60.4,
+          "star": null
+        },
+        {
+          "name": "HEARTS OF HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "HIDDEN HILLS HOSPICE",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "HOLY CROSS HOSPICE",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 96,
+          "visits": 93.1,
+          "star": null
+        },
+        {
+          "name": "HOSPICE AT HEART TO HEART INC",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "HOSPICE AT HOME OF ARIZONA, LLC",
+          "city": "MESA",
+          "hci": 9,
+          "recommend": 85,
+          "visits": 84.5,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE COMPASSUS - WHITE MOUNTAIN",
+          "city": "LAKESIDE",
+          "hci": 10,
+          "recommend": 84,
+          "visits": 88.9,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE COMPASSUS-CASA GRANDE",
+          "city": "CASA GRANDE",
+          "hci": 10,
+          "recommend": 87,
+          "visits": 85.5,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE OF AMERICA, LLC",
+          "city": "MESA",
+          "hci": 9,
+          "recommend": null,
+          "visits": 36.4,
+          "star": null
+        },
+        {
+          "name": "HOSPICE OF HOPE, LLC",
+          "city": "GLENDALE",
+          "hci": 8,
+          "recommend": null,
+          "visits": 46,
+          "star": null
+        },
+        {
+          "name": "HOSPICE OF STARS INC",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 8.3,
+          "star": null
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY - CENTRAL",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 93,
+          "visits": 60.9,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY - WEST (031515)",
+          "city": "PEORIA",
+          "hci": 10,
+          "recommend": 92,
+          "visits": 60.9,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY EAST",
+          "city": "GILBERT",
+          "hci": 10,
+          "recommend": 93,
+          "visits": 58.3,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE OF THE WEST",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 82,
+          "visits": 80.2,
+          "star": 3
+        },
+        {
+          "name": "HOSPICE PROMISE, LLC",
+          "city": "GLENDALE",
+          "hci": 8,
+          "recommend": 82,
+          "visits": 23.8,
+          "star": null
+        },
+        {
+          "name": "IN MY HOME HOSPICE CARE",
+          "city": "TEMPE",
+          "hci": 7,
+          "recommend": null,
+          "visits": 38.9,
+          "star": null
+        },
+        {
+          "name": "INFINITY HOSPICE CARE, LLC",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 84,
+          "visits": 80.3,
+          "star": 3
+        },
+        {
+          "name": "INTEGRITY HOSPICE CARE, LLC",
+          "city": "GOLD CANYON",
+          "hci": 5,
+          "recommend": null,
+          "visits": 25.9,
+          "star": null
+        },
+        {
+          "name": "KIND HEARTS HOSPICE INC",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "LAVENDER HOSPICE",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": null,
+          "visits": 14.7,
+          "star": null
+        },
+        {
+          "name": "LOVING HANDS HOSPICE, INC",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "MANOR HOSPICE LTD",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "MD HOSPICE CARE, LLC",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "MOUNTAIN VIEW HOSPICE, LLC",
+          "city": "PEORIA",
+          "hci": 8,
+          "recommend": 97,
+          "visits": 77.4,
+          "star": null
+        },
+        {
+          "name": "NANA HOPE HOSPICE",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "NEW BEGINNING HOSPICE AND PALLIATIVE CARE, LLC",
+          "city": "GLENDALE",
+          "hci": 8,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "NOBLE HOSPICE AND PALLIATIVE CARE",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 91,
+          "visits": 81.1,
+          "star": 4
+        },
+        {
+          "name": "NUEVA HOSPICE & PALLIATIVE CARE, LLC",
+          "city": "SCOTTSDALE",
+          "hci": 8,
+          "recommend": null,
+          "visits": 34.4,
+          "star": null
+        },
+        {
+          "name": "OMEGALIFE HOSPICE OF ARIZONA, INC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": null,
+          "visits": 52.5,
+          "star": null
+        },
+        {
+          "name": "OVATION HOSPICE OF PHOENIX",
+          "city": "TEMPE",
+          "hci": 9,
+          "recommend": null,
+          "visits": 75.4,
+          "star": null
+        },
+        {
+          "name": "PASSION HOSPICE",
+          "city": "PHOENIX",
+          "hci": 5,
+          "recommend": null,
+          "visits": 50,
+          "star": null
+        },
+        {
+          "name": "PILLARS HOSPICE CARE, LLC",
+          "city": "PHOENIX",
+          "hci": 5,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "PRIMAVERA HOSPICE LLC",
+          "city": "GILBERT",
+          "hci": 5,
+          "recommend": null,
+          "visits": 57.1,
+          "star": null
+        },
+        {
+          "name": "PRISM HOSPICE",
+          "city": "CHANDLER",
+          "hci": 9,
+          "recommend": null,
+          "visits": 13,
+          "star": null
+        },
+        {
+          "name": "PRISTINE HOSPICE LLC",
+          "city": "GLENDALE",
+          "hci": 10,
+          "recommend": 77,
+          "visits": 97.7,
+          "star": null
+        },
+        {
+          "name": "PRO CARE HOSPICE INC",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "RD HOSPICE",
+          "city": "PEORIA",
+          "hci": 8,
+          "recommend": null,
+          "visits": 80.6,
+          "star": null
+        },
+        {
+          "name": "ROYAL HOSPICE CARE LLC",
+          "city": "SCOTTSDALE",
+          "hci": 9,
+          "recommend": null,
+          "visits": 83.8,
+          "star": null
+        },
+        {
+          "name": "RUBY HOSPICE CARE INC",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "SAGE HOSPICE AND PALLIATIVE CARE",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 82,
+          "visits": 66.4,
+          "star": 3
+        },
+        {
+          "name": "SAPPHIRE HOSPICE",
+          "city": "CHANDLER",
+          "hci": 10,
+          "recommend": null,
+          "visits": 82.2,
+          "star": null
+        },
+        {
+          "name": "SAVIOR HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 80,
+          "visits": 63.7,
+          "star": 2
+        },
+        {
+          "name": "SAVIOR HOSPICE",
+          "city": "SURPRISE",
+          "hci": 9,
+          "recommend": 75,
+          "visits": 39.6,
+          "star": 3
+        },
+        {
+          "name": "SCOTTSDALE HOSPICE OF THE VALLEY",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 93,
+          "visits": 63.9,
+          "star": 5
+        },
+        {
+          "name": "SHANTI HOSPICE, LLC",
+          "city": "CHANDLER",
+          "hci": 10,
+          "recommend": null,
+          "visits": 74.3,
+          "star": null
+        },
+        {
+          "name": "SOLACE HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": null,
+          "visits": 51.7,
+          "star": null
+        },
+        {
+          "name": "SOULISTIC HOSPICE",
+          "city": "TUBAC",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 72.5,
+          "star": 3
+        },
+        {
+          "name": "ST RITA HOSPICE INC",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "STILLWATER HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 77,
+          "visits": 46.4,
+          "star": 2
+        },
+        {
+          "name": "SUMMIT HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 94.4,
+          "star": 4
+        },
+        {
+          "name": "SUN HOSPICE INC",
+          "city": "PEORIA",
+          "hci": 9,
+          "recommend": null,
+          "visits": 87,
+          "star": null
+        },
+        {
+          "name": "SUNCREST HOSPICE PHOENIX, LLC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 85,
+          "visits": 58.4,
+          "star": 4
+        },
+        {
+          "name": "SUPPORTIVE HANDS HOSPICE INC",
+          "city": "PHOENIX",
+          "hci": 4,
+          "recommend": null,
+          "visits": 54.3,
+          "star": null
+        },
+        {
+          "name": "SUPREME CARE HOSPICE INC",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "SYNERGY HOSPICE SERVICE INC",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "THEMA HEALTH SERVICES",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 80,
+          "visits": 63.3,
+          "star": 3
+        },
+        {
+          "name": "TRADITIONS HEALTH",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": null,
+          "visits": 65.7,
+          "star": null
+        },
+        {
+          "name": "TRIFINITY HOSPICE INC",
+          "city": "PHOENIX",
+          "hci": 4,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "TRUE NORTH HOSPICE",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 46.5,
+          "star": null
+        },
+        {
+          "name": "UNITED HOSPICE & PALLIATIVE CARE OF ARIZONA",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": 85,
+          "visits": 48.5,
+          "star": 4
+        },
+        {
+          "name": "UPLIFT HOSPICE",
+          "city": "SCOTTSDALE",
+          "hci": 8,
+          "recommend": 85,
+          "visits": 40.7,
+          "star": null
+        },
+        {
+          "name": "VALLEY CARE HOSPICE, INC",
+          "city": "CHANDLER",
+          "hci": 6,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "VICTORY HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "VITAL HC, INC",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 89,
+          "visits": 89.2,
+          "star": null
+        },
+        {
+          "name": "VITAL HOSPICE CARE INC",
+          "city": "GLENDALE",
+          "hci": 7,
+          "recommend": null,
+          "visits": 51.9,
+          "star": null
+        },
+        {
+          "name": "WHITE ROSE HOSPICE",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": 70,
+          "visits": 16.3,
+          "star": null
+        },
+        {
+          "name": "WINGS OF HOPE HOSPICE AND PALLIATIVE CARE, INC.",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 78,
+          "visits": 75.4,
+          "star": 4
+        },
+        {
+          "name": "ZEPHYR HOSPICE",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        }
+      ],
       "topRated": [
         {
           "name": "HOSPICE OF THE VALLEY - CENTRAL",
@@ -1210,6 +2682,698 @@
         }
       ],
       "ratedCount": 23,
+      "recommendations": 42,
+      "extraRecommendations": 19,
+      "agencies": [
+        {
+          "name": "A TLC HOSPICE LLC",
+          "city": "CHANDLER",
+          "hci": 6,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "ABILITY HOSPICE",
+          "city": "MESA",
+          "hci": 8,
+          "recommend": null,
+          "visits": 38.6,
+          "star": null
+        },
+        {
+          "name": "ADVISACARE HOSPICE, LLC",
+          "city": "GILBERT",
+          "hci": 9,
+          "recommend": 77,
+          "visits": 44,
+          "star": null
+        },
+        {
+          "name": "AEGIS HOSPICE, INC.",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 85,
+          "visits": 62,
+          "star": 4
+        },
+        {
+          "name": "AGAPE HOSPICE PINAL COUNTY",
+          "city": "CASA GRANDE",
+          "hci": 9,
+          "recommend": null,
+          "visits": 84.6,
+          "star": null
+        },
+        {
+          "name": "AGAVE HOSPICE AND PALLIATIVE CARE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 83.6,
+          "star": 3
+        },
+        {
+          "name": "AHC HOME HEALTH OF ARIZONA, LLC",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 72,
+          "visits": 67.1,
+          "star": null
+        },
+        {
+          "name": "ALECA HOSPICE",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 77,
+          "visits": 46.2,
+          "star": null
+        },
+        {
+          "name": "ALL CARE HOSPICE INC",
+          "city": "SCOTTSDALE",
+          "hci": 7,
+          "recommend": null,
+          "visits": 27.9,
+          "star": null
+        },
+        {
+          "name": "ALWAYS PRESENT HOSPICE",
+          "city": "GILBERT",
+          "hci": 9,
+          "recommend": 86,
+          "visits": 57.2,
+          "star": 3
+        },
+        {
+          "name": "AMERICAN PREMIER HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 89,
+          "visits": 72.5,
+          "star": null
+        },
+        {
+          "name": "AMERICARE HOSPICE AND PALLIATIVE CARE",
+          "city": "MESA",
+          "hci": 9,
+          "recommend": 78,
+          "visits": 78.8,
+          "star": null
+        },
+        {
+          "name": "AMG HOSPICE OF ARIZONA",
+          "city": "CHANDLER",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "ANTHEM HOSPICE CARE",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 50.5,
+          "star": 4
+        },
+        {
+          "name": "ARCH HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "ARIZONA AMERICAN HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 52.2,
+          "star": null
+        },
+        {
+          "name": "ARIZONA LIFE HOSPICE",
+          "city": "MESA",
+          "hci": 9,
+          "recommend": null,
+          "visits": 60.3,
+          "star": null
+        },
+        {
+          "name": "ASCENSION HOSPICE LLC",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 91,
+          "visits": 65.1,
+          "star": null
+        },
+        {
+          "name": "ASSISTED HOSPICE CARE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 79,
+          "visits": 41.7,
+          "star": null
+        },
+        {
+          "name": "AURORA HOSPICE LLC",
+          "city": "MESA",
+          "hci": 7,
+          "recommend": null,
+          "visits": 3.8,
+          "star": null
+        },
+        {
+          "name": "AVIANT HOSPICE PHOENIX",
+          "city": "GILBERT",
+          "hci": 10,
+          "recommend": null,
+          "visits": 65.1,
+          "star": null
+        },
+        {
+          "name": "AZ BEST HOSPICE CARE, INC",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "AZ HOSPICE CARE INC",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": null,
+          "visits": 23.4,
+          "star": null
+        },
+        {
+          "name": "AZ SUNSET HOSPICE",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 18.3,
+          "star": null
+        },
+        {
+          "name": "BILLET HOSPICE INC- PEORIA",
+          "city": "PEORIA",
+          "hci": 10,
+          "recommend": null,
+          "visits": 59.3,
+          "star": null
+        },
+        {
+          "name": "BLISS HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": null,
+          "visits": 67.9,
+          "star": null
+        },
+        {
+          "name": "BRIDGES HEALTH SERVICES, INC",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 31.4,
+          "star": null
+        },
+        {
+          "name": "CANYON HOME CARE & HOSPICE",
+          "city": "GLENDALE",
+          "hci": 9,
+          "recommend": 93,
+          "visits": 85.8,
+          "star": null
+        },
+        {
+          "name": "CAREMEDIX HOSPICE",
+          "city": "MESA",
+          "hci": 9,
+          "recommend": null,
+          "visits": 61,
+          "star": null
+        },
+        {
+          "name": "CASA DE LA LUZ EAST VALLEY",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": null,
+          "visits": 73.8,
+          "star": null
+        },
+        {
+          "name": "CHOICE HOSPICE",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": 82,
+          "visits": 79.2,
+          "star": 2
+        },
+        {
+          "name": "COMPASSUS - PHOENIX",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": 88,
+          "visits": 86,
+          "star": null
+        },
+        {
+          "name": "CREEK VIEW HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "DESERT VALLEY HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 90,
+          "visits": 70.9,
+          "star": 4
+        },
+        {
+          "name": "ELEMENTS OF ELDER CARE LLC",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": 86,
+          "visits": 67.6,
+          "star": null
+        },
+        {
+          "name": "ELEVATE HOSPICE AND PALLIATIVE CARE LLC",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 39,
+          "star": null
+        },
+        {
+          "name": "EMBLEM HOSPICE",
+          "city": "TEMPE",
+          "hci": 10,
+          "recommend": null,
+          "visits": 56.6,
+          "star": null
+        },
+        {
+          "name": "EMBLEM HOSPICE CENTRAL",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": null,
+          "visits": 57.6,
+          "star": null
+        },
+        {
+          "name": "ENDEAVOR HOSPICE",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": null,
+          "visits": 89.6,
+          "star": null
+        },
+        {
+          "name": "ENHABIT HOSPICE",
+          "city": "MESA",
+          "hci": 8,
+          "recommend": null,
+          "visits": 76.3,
+          "star": null
+        },
+        {
+          "name": "ETERNITY HOSPICE & PALLIATIVE CARE",
+          "city": "PHOENIX",
+          "hci": 6,
+          "recommend": null,
+          "visits": 18.2,
+          "star": null
+        },
+        {
+          "name": "EXPERT HOSPICE CARE INC",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 70.3,
+          "star": null
+        },
+        {
+          "name": "FAITH HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 54.5,
+          "star": 4
+        },
+        {
+          "name": "GENTIVA II",
+          "city": "CASA GRANDE",
+          "hci": 10,
+          "recommend": 83,
+          "visits": 76.2,
+          "star": null
+        },
+        {
+          "name": "HAVEN HOSPICE",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 83,
+          "visits": 60.4,
+          "star": null
+        },
+        {
+          "name": "HOLY CROSS HOSPICE",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 96,
+          "visits": 93.1,
+          "star": null
+        },
+        {
+          "name": "HOSPICE AT HOME OF ARIZONA, LLC",
+          "city": "MESA",
+          "hci": 9,
+          "recommend": 85,
+          "visits": 84.5,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE COMPASSUS - WHITE MOUNTAIN",
+          "city": "LAKESIDE",
+          "hci": 10,
+          "recommend": 84,
+          "visits": 88.9,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE OF AMERICA, LLC",
+          "city": "MESA",
+          "hci": 9,
+          "recommend": null,
+          "visits": 36.4,
+          "star": null
+        },
+        {
+          "name": "HOSPICE OF HOPE, LLC",
+          "city": "GLENDALE",
+          "hci": 8,
+          "recommend": null,
+          "visits": 46,
+          "star": null
+        },
+        {
+          "name": "HOSPICE OF STARS INC",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 8.3,
+          "star": null
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY - CENTRAL",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 93,
+          "visits": 60.9,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY - WEST (031515)",
+          "city": "PEORIA",
+          "hci": 10,
+          "recommend": 92,
+          "visits": 60.9,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY EAST",
+          "city": "GILBERT",
+          "hci": 10,
+          "recommend": 93,
+          "visits": 58.3,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE OF THE WEST",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 82,
+          "visits": 80.2,
+          "star": 3
+        },
+        {
+          "name": "HOSPICE PROMISE, LLC",
+          "city": "GLENDALE",
+          "hci": 8,
+          "recommend": 82,
+          "visits": 23.8,
+          "star": null
+        },
+        {
+          "name": "IN MY HOME HOSPICE CARE",
+          "city": "TEMPE",
+          "hci": 7,
+          "recommend": null,
+          "visits": 38.9,
+          "star": null
+        },
+        {
+          "name": "INFINITY HOSPICE CARE, LLC",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 84,
+          "visits": 80.3,
+          "star": 3
+        },
+        {
+          "name": "LAVENDER HOSPICE",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": null,
+          "visits": 14.7,
+          "star": null
+        },
+        {
+          "name": "NEW BEGINNING HOSPICE AND PALLIATIVE CARE, LLC",
+          "city": "GLENDALE",
+          "hci": 8,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "NOBLE HOSPICE AND PALLIATIVE CARE",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 91,
+          "visits": 81.1,
+          "star": 4
+        },
+        {
+          "name": "OMEGALIFE HOSPICE OF ARIZONA, INC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": null,
+          "visits": 52.5,
+          "star": null
+        },
+        {
+          "name": "OVATION HOSPICE OF PHOENIX",
+          "city": "TEMPE",
+          "hci": 9,
+          "recommend": null,
+          "visits": 75.4,
+          "star": null
+        },
+        {
+          "name": "PASSION HOSPICE",
+          "city": "PHOENIX",
+          "hci": 5,
+          "recommend": null,
+          "visits": 50,
+          "star": null
+        },
+        {
+          "name": "PRIMAVERA HOSPICE LLC",
+          "city": "GILBERT",
+          "hci": 5,
+          "recommend": null,
+          "visits": 57.1,
+          "star": null
+        },
+        {
+          "name": "PRISM HOSPICE",
+          "city": "CHANDLER",
+          "hci": 9,
+          "recommend": null,
+          "visits": 13,
+          "star": null
+        },
+        {
+          "name": "ROYAL HOSPICE CARE LLC",
+          "city": "SCOTTSDALE",
+          "hci": 9,
+          "recommend": null,
+          "visits": 83.8,
+          "star": null
+        },
+        {
+          "name": "SAGE HOSPICE AND PALLIATIVE CARE",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 82,
+          "visits": 66.4,
+          "star": 3
+        },
+        {
+          "name": "SAPPHIRE HOSPICE",
+          "city": "CHANDLER",
+          "hci": 10,
+          "recommend": null,
+          "visits": 82.2,
+          "star": null
+        },
+        {
+          "name": "SAVIOR HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 80,
+          "visits": 63.7,
+          "star": 2
+        },
+        {
+          "name": "SCOTTSDALE HOSPICE OF THE VALLEY",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 93,
+          "visits": 63.9,
+          "star": 5
+        },
+        {
+          "name": "SHANTI HOSPICE, LLC",
+          "city": "CHANDLER",
+          "hci": 10,
+          "recommend": null,
+          "visits": 74.3,
+          "star": null
+        },
+        {
+          "name": "SOLACE HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": null,
+          "visits": 51.7,
+          "star": null
+        },
+        {
+          "name": "STILLWATER HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 77,
+          "visits": 46.4,
+          "star": 2
+        },
+        {
+          "name": "SUMMIT HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 94.4,
+          "star": 4
+        },
+        {
+          "name": "SUNCREST HOSPICE PHOENIX, LLC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 85,
+          "visits": 58.4,
+          "star": 4
+        },
+        {
+          "name": "SUPPORTIVE HANDS HOSPICE INC",
+          "city": "PHOENIX",
+          "hci": 4,
+          "recommend": null,
+          "visits": 54.3,
+          "star": null
+        },
+        {
+          "name": "THEMA HEALTH SERVICES",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 80,
+          "visits": 63.3,
+          "star": 3
+        },
+        {
+          "name": "TRADITIONS HEALTH",
+          "city": "CHANDLER",
+          "hci": 10,
+          "recommend": 77,
+          "visits": 63.2,
+          "star": null
+        },
+        {
+          "name": "TRIFINITY HOSPICE INC",
+          "city": "PHOENIX",
+          "hci": 4,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "UNITED HOSPICE & PALLIATIVE CARE OF ARIZONA",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": 85,
+          "visits": 48.5,
+          "star": 4
+        },
+        {
+          "name": "UPLIFT HOSPICE",
+          "city": "SCOTTSDALE",
+          "hci": 8,
+          "recommend": 85,
+          "visits": 40.7,
+          "star": null
+        },
+        {
+          "name": "VALLEY CARE HOSPICE, INC",
+          "city": "CHANDLER",
+          "hci": 6,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "VICTORY HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "VITAL HC, INC",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 89,
+          "visits": 89.2,
+          "star": null
+        },
+        {
+          "name": "WHITE ROSE HOSPICE",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": 70,
+          "visits": 16.3,
+          "star": null
+        }
+      ],
       "topRated": [
         {
           "name": "SCOTTSDALE HOSPICE OF THE VALLEY",
@@ -1330,6 +3494,362 @@
         }
       ],
       "ratedCount": 17,
+      "recommendations": 28,
+      "extraRecommendations": 11,
+      "agencies": [
+        {
+          "name": "ABILITY HOSPICE",
+          "city": "MESA",
+          "hci": 8,
+          "recommend": null,
+          "visits": 38.6,
+          "star": null
+        },
+        {
+          "name": "ADVENT HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "ADVISACARE HOSPICE, LLC",
+          "city": "GILBERT",
+          "hci": 9,
+          "recommend": 77,
+          "visits": 44,
+          "star": null
+        },
+        {
+          "name": "AEGIS HOSPICE, INC.",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 85,
+          "visits": 62,
+          "star": 4
+        },
+        {
+          "name": "AGAVE HOSPICE AND PALLIATIVE CARE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 83.6,
+          "star": 3
+        },
+        {
+          "name": "AHC HOME HEALTH OF ARIZONA, LLC",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 72,
+          "visits": 67.1,
+          "star": null
+        },
+        {
+          "name": "ALWAYS PRESENT HOSPICE",
+          "city": "GILBERT",
+          "hci": 9,
+          "recommend": 86,
+          "visits": 57.2,
+          "star": 3
+        },
+        {
+          "name": "AMERICARE HOSPICE AND PALLIATIVE CARE",
+          "city": "MESA",
+          "hci": 9,
+          "recommend": 78,
+          "visits": 78.8,
+          "star": null
+        },
+        {
+          "name": "ARIZONA CARE HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 83,
+          "visits": 45.6,
+          "star": null
+        },
+        {
+          "name": "ASSISTED HOSPICE CARE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 79,
+          "visits": 41.7,
+          "star": null
+        },
+        {
+          "name": "AVIANT HOSPICE PHOENIX",
+          "city": "GILBERT",
+          "hci": 10,
+          "recommend": null,
+          "visits": 65.1,
+          "star": null
+        },
+        {
+          "name": "BLISS HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": null,
+          "visits": 67.9,
+          "star": null
+        },
+        {
+          "name": "BRIDGES HEALTH SERVICES, INC",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 31.4,
+          "star": null
+        },
+        {
+          "name": "CHOICE HOSPICE",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": 82,
+          "visits": 79.2,
+          "star": 2
+        },
+        {
+          "name": "COMPASSUS - PHOENIX",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": 88,
+          "visits": 86,
+          "star": null
+        },
+        {
+          "name": "EMBLEM HOSPICE",
+          "city": "TEMPE",
+          "hci": 10,
+          "recommend": null,
+          "visits": 56.6,
+          "star": null
+        },
+        {
+          "name": "ENDEAVOR HOSPICE",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": null,
+          "visits": 89.6,
+          "star": null
+        },
+        {
+          "name": "ENHABIT HOSPICE",
+          "city": "MESA",
+          "hci": 8,
+          "recommend": null,
+          "visits": 76.3,
+          "star": null
+        },
+        {
+          "name": "FAITH HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 54.5,
+          "star": 4
+        },
+        {
+          "name": "GENTIVA II",
+          "city": "CASA GRANDE",
+          "hci": 10,
+          "recommend": 83,
+          "visits": 76.2,
+          "star": null
+        },
+        {
+          "name": "HAVEN HOSPICE",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 83,
+          "visits": 60.4,
+          "star": null
+        },
+        {
+          "name": "HOSPICE OF AMERICA, LLC",
+          "city": "MESA",
+          "hci": 9,
+          "recommend": null,
+          "visits": 36.4,
+          "star": null
+        },
+        {
+          "name": "HOSPICE OF STARS INC",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 8.3,
+          "star": null
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY - CENTRAL",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 93,
+          "visits": 60.9,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY - WEST (031515)",
+          "city": "PEORIA",
+          "hci": 10,
+          "recommend": 92,
+          "visits": 60.9,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY EAST",
+          "city": "GILBERT",
+          "hci": 10,
+          "recommend": 93,
+          "visits": 58.3,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE OF THE WEST",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 82,
+          "visits": 80.2,
+          "star": 3
+        },
+        {
+          "name": "HOSPICE PROMISE, LLC",
+          "city": "GLENDALE",
+          "hci": 8,
+          "recommend": 82,
+          "visits": 23.8,
+          "star": null
+        },
+        {
+          "name": "INFINITY HOSPICE CARE, LLC",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 84,
+          "visits": 80.3,
+          "star": 3
+        },
+        {
+          "name": "NOBLE HOSPICE AND PALLIATIVE CARE",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 91,
+          "visits": 81.1,
+          "star": 4
+        },
+        {
+          "name": "PILLARS HOSPICE CARE, LLC",
+          "city": "PHOENIX",
+          "hci": 5,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "PRIMAVERA HOSPICE LLC",
+          "city": "GILBERT",
+          "hci": 5,
+          "recommend": null,
+          "visits": 57.1,
+          "star": null
+        },
+        {
+          "name": "PRISM HOSPICE",
+          "city": "CHANDLER",
+          "hci": 9,
+          "recommend": null,
+          "visits": 13,
+          "star": null
+        },
+        {
+          "name": "PRISTINE HOSPICE LLC",
+          "city": "GLENDALE",
+          "hci": 10,
+          "recommend": 77,
+          "visits": 97.7,
+          "star": null
+        },
+        {
+          "name": "ROYAL HOSPICE CARE LLC",
+          "city": "SCOTTSDALE",
+          "hci": 9,
+          "recommend": null,
+          "visits": 83.8,
+          "star": null
+        },
+        {
+          "name": "SAGE HOSPICE AND PALLIATIVE CARE",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 82,
+          "visits": 66.4,
+          "star": 3
+        },
+        {
+          "name": "SAVIOR HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 80,
+          "visits": 63.7,
+          "star": 2
+        },
+        {
+          "name": "SCOTTSDALE HOSPICE OF THE VALLEY",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 93,
+          "visits": 63.9,
+          "star": 5
+        },
+        {
+          "name": "SOLACE HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": null,
+          "visits": 51.7,
+          "star": null
+        },
+        {
+          "name": "STILLWATER HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 77,
+          "visits": 46.4,
+          "star": 2
+        },
+        {
+          "name": "SUNCREST HOSPICE PHOENIX, LLC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 85,
+          "visits": 58.4,
+          "star": 4
+        },
+        {
+          "name": "TRADITIONS HEALTH",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": null,
+          "visits": 65.7,
+          "star": null
+        },
+        {
+          "name": "UNITED HOSPICE & PALLIATIVE CARE OF ARIZONA",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": 85,
+          "visits": 48.5,
+          "star": 4
+        },
+        {
+          "name": "WHITE ROSE HOSPICE",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": 70,
+          "visits": 16.3,
+          "star": null
+        }
+      ],
       "topRated": [
         {
           "name": "SCOTTSDALE HOSPICE OF THE VALLEY",
@@ -1449,6 +3969,786 @@
         }
       ],
       "ratedCount": 24,
+      "recommendations": 46,
+      "extraRecommendations": 22,
+      "agencies": [
+        {
+          "name": "ADVISACARE HOSPICE, LLC",
+          "city": "GILBERT",
+          "hci": 9,
+          "recommend": 77,
+          "visits": 44,
+          "star": null
+        },
+        {
+          "name": "AEGIS HOSPICE, INC.",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 85,
+          "visits": 62,
+          "star": 4
+        },
+        {
+          "name": "AGAVE HOSPICE AND PALLIATIVE CARE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 83.6,
+          "star": 3
+        },
+        {
+          "name": "AHC HOME HEALTH OF ARIZONA, LLC",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 72,
+          "visits": 67.1,
+          "star": null
+        },
+        {
+          "name": "ALECA HOSPICE",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 77,
+          "visits": 46.2,
+          "star": null
+        },
+        {
+          "name": "ALL CARE HOSPICE INC",
+          "city": "SCOTTSDALE",
+          "hci": 7,
+          "recommend": null,
+          "visits": 27.9,
+          "star": null
+        },
+        {
+          "name": "ALWAYS PRESENT HOSPICE",
+          "city": "GILBERT",
+          "hci": 9,
+          "recommend": 86,
+          "visits": 57.2,
+          "star": 3
+        },
+        {
+          "name": "AMERICAN PREMIER HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 89,
+          "visits": 72.5,
+          "star": null
+        },
+        {
+          "name": "AMERICARE HOSPICE AND PALLIATIVE CARE",
+          "city": "MESA",
+          "hci": 9,
+          "recommend": 78,
+          "visits": 78.8,
+          "star": null
+        },
+        {
+          "name": "ANGELS TOUCH HOSPICE CARE INC",
+          "city": "PHOENIX",
+          "hci": 6,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "ANTHEM HOSPICE CARE",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 50.5,
+          "star": 4
+        },
+        {
+          "name": "ARIZONA AMERICAN HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 52.2,
+          "star": null
+        },
+        {
+          "name": "ARIZONA CARE HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 83,
+          "visits": 45.6,
+          "star": null
+        },
+        {
+          "name": "ARIZONA HOSPICE CARE INC",
+          "city": "PHOENIX",
+          "hci": 6,
+          "recommend": null,
+          "visits": 33.3,
+          "star": null
+        },
+        {
+          "name": "ARIZONA LIFE HOSPICE",
+          "city": "MESA",
+          "hci": 9,
+          "recommend": null,
+          "visits": 60.3,
+          "star": null
+        },
+        {
+          "name": "ASCENSION HOSPICE LLC",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 91,
+          "visits": 65.1,
+          "star": null
+        },
+        {
+          "name": "ASPEN HOSPICE",
+          "city": "GLENDALE",
+          "hci": 7,
+          "recommend": null,
+          "visits": 45.8,
+          "star": null
+        },
+        {
+          "name": "ASSISTED HOSPICE CARE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 79,
+          "visits": 41.7,
+          "star": null
+        },
+        {
+          "name": "AURORA HOSPICE LLC",
+          "city": "MESA",
+          "hci": 7,
+          "recommend": null,
+          "visits": 3.8,
+          "star": null
+        },
+        {
+          "name": "AZ BEST HOSPICE CARE, INC",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "AZ HOSPICE CARE INC",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": null,
+          "visits": 23.4,
+          "star": null
+        },
+        {
+          "name": "AZ SUNSET HOSPICE",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 18.3,
+          "star": null
+        },
+        {
+          "name": "AZUL HOSPICE & PALLIATIVE CARE",
+          "city": "SCOTTSDALE",
+          "hci": 9,
+          "recommend": null,
+          "visits": 57.4,
+          "star": null
+        },
+        {
+          "name": "BEACON OF HOPE HOSPICE",
+          "city": "LAKE HAVASU",
+          "hci": 9,
+          "recommend": 84,
+          "visits": 74.3,
+          "star": null
+        },
+        {
+          "name": "BILLET HOSPICE INC- PEORIA",
+          "city": "PEORIA",
+          "hci": 10,
+          "recommend": null,
+          "visits": 59.3,
+          "star": null
+        },
+        {
+          "name": "BILLET HOSPICE, INC - PHOENIX",
+          "city": "GLENDALE",
+          "hci": 9,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "BLISS HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": null,
+          "visits": 67.9,
+          "star": null
+        },
+        {
+          "name": "BRIDGES HEALTH SERVICES, INC",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 31.4,
+          "star": null
+        },
+        {
+          "name": "CANYON HOME CARE & HOSPICE",
+          "city": "GLENDALE",
+          "hci": 9,
+          "recommend": 93,
+          "visits": 85.8,
+          "star": null
+        },
+        {
+          "name": "CARE PLUS HOSPICE CARE, LLC",
+          "city": "SCOTTDALE",
+          "hci": 9,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "CAREMEDIX HOSPICE",
+          "city": "MESA",
+          "hci": 9,
+          "recommend": null,
+          "visits": 61,
+          "star": null
+        },
+        {
+          "name": "CASA DE LA LUZ EAST VALLEY",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": null,
+          "visits": 73.8,
+          "star": null
+        },
+        {
+          "name": "CHOICE HOSPICE",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": 82,
+          "visits": 79.2,
+          "star": 2
+        },
+        {
+          "name": "COMPASSUS - PHOENIX",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": 88,
+          "visits": 86,
+          "star": null
+        },
+        {
+          "name": "COPPER SKY HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "D'AMORE HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "DESERT SKY HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": null,
+          "visits": 67.6,
+          "star": null
+        },
+        {
+          "name": "DESERT VALLEY HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 90,
+          "visits": 70.9,
+          "star": 4
+        },
+        {
+          "name": "DIGNITY HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": null,
+          "visits": 60.6,
+          "star": null
+        },
+        {
+          "name": "DIVINE HOSPICE AND PALLIATIVE CARE, LLC",
+          "city": "GLENDALE",
+          "hci": 10,
+          "recommend": null,
+          "visits": 24.4,
+          "star": null
+        },
+        {
+          "name": "EDEN HOSPICE CARE INC",
+          "city": "PRESCOTT",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "ELEMENTS OF ELDER CARE LLC",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": 86,
+          "visits": 67.6,
+          "star": null
+        },
+        {
+          "name": "ELEVATE HOSPICE AND PALLIATIVE CARE LLC",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 39,
+          "star": null
+        },
+        {
+          "name": "EMBLEM HOSPICE",
+          "city": "TEMPE",
+          "hci": 10,
+          "recommend": null,
+          "visits": 56.6,
+          "star": null
+        },
+        {
+          "name": "EMBLEM HOSPICE CENTRAL",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": null,
+          "visits": 57.6,
+          "star": null
+        },
+        {
+          "name": "EMBLEM HOSPICE WEST",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": null,
+          "visits": 61.9,
+          "star": null
+        },
+        {
+          "name": "ENCORE HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": null,
+          "visits": 80.7,
+          "star": null
+        },
+        {
+          "name": "ENHABIT HOSPICE",
+          "city": "MESA",
+          "hci": 8,
+          "recommend": null,
+          "visits": 76.3,
+          "star": null
+        },
+        {
+          "name": "ETERNITY HOSPICE & PALLIATIVE CARE",
+          "city": "PHOENIX",
+          "hci": 6,
+          "recommend": null,
+          "visits": 18.2,
+          "star": null
+        },
+        {
+          "name": "EXPERT HOSPICE CARE INC",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 70.3,
+          "star": null
+        },
+        {
+          "name": "FAITH HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 54.5,
+          "star": 4
+        },
+        {
+          "name": "GENTIVA II",
+          "city": "CASA GRANDE",
+          "hci": 10,
+          "recommend": 83,
+          "visits": 76.2,
+          "star": null
+        },
+        {
+          "name": "GOLDEN CARE HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "HAVEN HOSPICE",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 83,
+          "visits": 60.4,
+          "star": null
+        },
+        {
+          "name": "HOSPICE COMPASSUS-CASA GRANDE",
+          "city": "CASA GRANDE",
+          "hci": 10,
+          "recommend": 87,
+          "visits": 85.5,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE COMPASSUS-PAYSON",
+          "city": "PAYSON",
+          "hci": 10,
+          "recommend": 89,
+          "visits": 80.7,
+          "star": null
+        },
+        {
+          "name": "HOSPICE OF AMERICA, LLC",
+          "city": "MESA",
+          "hci": 9,
+          "recommend": null,
+          "visits": 36.4,
+          "star": null
+        },
+        {
+          "name": "HOSPICE OF HOPE, LLC",
+          "city": "GLENDALE",
+          "hci": 8,
+          "recommend": null,
+          "visits": 46,
+          "star": null
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY - CENTRAL",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 93,
+          "visits": 60.9,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY - WEST (031515)",
+          "city": "PEORIA",
+          "hci": 10,
+          "recommend": 92,
+          "visits": 60.9,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY EAST",
+          "city": "GILBERT",
+          "hci": 10,
+          "recommend": 93,
+          "visits": 58.3,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE OF THE WEST",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 82,
+          "visits": 80.2,
+          "star": 3
+        },
+        {
+          "name": "HOSPICE PROMISE, LLC",
+          "city": "GLENDALE",
+          "hci": 8,
+          "recommend": 82,
+          "visits": 23.8,
+          "star": null
+        },
+        {
+          "name": "INFINITY HOSPICE CARE, LLC",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 84,
+          "visits": 80.3,
+          "star": 3
+        },
+        {
+          "name": "INTEGRITY HOSPICE CARE, LLC",
+          "city": "GOLD CANYON",
+          "hci": 5,
+          "recommend": null,
+          "visits": 25.9,
+          "star": null
+        },
+        {
+          "name": "LAVENDER HOSPICE",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": null,
+          "visits": 14.7,
+          "star": null
+        },
+        {
+          "name": "MOUNTAIN VIEW HOSPICE, LLC",
+          "city": "PEORIA",
+          "hci": 8,
+          "recommend": 97,
+          "visits": 77.4,
+          "star": null
+        },
+        {
+          "name": "NEIGHBORHOOD HOSPICE LLC",
+          "city": "GLENDALE",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "NEW BEGINNING HOSPICE AND PALLIATIVE CARE, LLC",
+          "city": "GLENDALE",
+          "hci": 8,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "NOBLE HOSPICE AND PALLIATIVE CARE",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 91,
+          "visits": 81.1,
+          "star": 4
+        },
+        {
+          "name": "NUEVA HOSPICE & PALLIATIVE CARE, LLC",
+          "city": "SCOTTSDALE",
+          "hci": 8,
+          "recommend": null,
+          "visits": 34.4,
+          "star": null
+        },
+        {
+          "name": "OMEGALIFE HOSPICE OF ARIZONA, INC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": null,
+          "visits": 52.5,
+          "star": null
+        },
+        {
+          "name": "OVATION HOSPICE OF PHOENIX",
+          "city": "TEMPE",
+          "hci": 9,
+          "recommend": null,
+          "visits": 75.4,
+          "star": null
+        },
+        {
+          "name": "PRISTINE HOSPICE LLC",
+          "city": "GLENDALE",
+          "hci": 10,
+          "recommend": 77,
+          "visits": 97.7,
+          "star": null
+        },
+        {
+          "name": "RD HOSPICE",
+          "city": "PEORIA",
+          "hci": 8,
+          "recommend": null,
+          "visits": 80.6,
+          "star": null
+        },
+        {
+          "name": "ROYAL HOSPICE CARE LLC",
+          "city": "SCOTTSDALE",
+          "hci": 9,
+          "recommend": null,
+          "visits": 83.8,
+          "star": null
+        },
+        {
+          "name": "SAGE HOSPICE AND PALLIATIVE CARE",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 82,
+          "visits": 66.4,
+          "star": 3
+        },
+        {
+          "name": "SAPPHIRE HOSPICE",
+          "city": "CHANDLER",
+          "hci": 10,
+          "recommend": null,
+          "visits": 82.2,
+          "star": null
+        },
+        {
+          "name": "SAVIOR HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 80,
+          "visits": 63.7,
+          "star": 2
+        },
+        {
+          "name": "SAVIOR HOSPICE",
+          "city": "SURPRISE",
+          "hci": 9,
+          "recommend": 75,
+          "visits": 39.6,
+          "star": 3
+        },
+        {
+          "name": "SCOTTSDALE HOSPICE OF THE VALLEY",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 93,
+          "visits": 63.9,
+          "star": 5
+        },
+        {
+          "name": "SOLACE HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": null,
+          "visits": 51.7,
+          "star": null
+        },
+        {
+          "name": "STILLWATER HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 77,
+          "visits": 46.4,
+          "star": 2
+        },
+        {
+          "name": "SUMMIT HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 94.4,
+          "star": 4
+        },
+        {
+          "name": "SUN HOSPICE INC",
+          "city": "PEORIA",
+          "hci": 9,
+          "recommend": null,
+          "visits": 87,
+          "star": null
+        },
+        {
+          "name": "SUNCREST HOSPICE PHOENIX, LLC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 85,
+          "visits": 58.4,
+          "star": 4
+        },
+        {
+          "name": "SUPPORTIVE HANDS HOSPICE INC",
+          "city": "PHOENIX",
+          "hci": 4,
+          "recommend": null,
+          "visits": 54.3,
+          "star": null
+        },
+        {
+          "name": "THEMA HEALTH SERVICES",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 80,
+          "visits": 63.3,
+          "star": 3
+        },
+        {
+          "name": "TRADITIONS HEALTH",
+          "city": "CHANDLER",
+          "hci": 10,
+          "recommend": 77,
+          "visits": 63.2,
+          "star": null
+        },
+        {
+          "name": "TRADITIONS HEALTH",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": null,
+          "visits": 65.7,
+          "star": null
+        },
+        {
+          "name": "TRIFINITY HOSPICE INC",
+          "city": "PHOENIX",
+          "hci": 4,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "TRUE NORTH HOSPICE",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 46.5,
+          "star": null
+        },
+        {
+          "name": "UNITED HOSPICE & PALLIATIVE CARE OF ARIZONA",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": 85,
+          "visits": 48.5,
+          "star": 4
+        },
+        {
+          "name": "UPLIFT HOSPICE",
+          "city": "SCOTTSDALE",
+          "hci": 8,
+          "recommend": 85,
+          "visits": 40.7,
+          "star": null
+        },
+        {
+          "name": "VITAL HOSPICE CARE INC",
+          "city": "GLENDALE",
+          "hci": 7,
+          "recommend": null,
+          "visits": 51.9,
+          "star": null
+        },
+        {
+          "name": "WHITE ROSE HOSPICE",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": 70,
+          "visits": 16.3,
+          "star": null
+        },
+        {
+          "name": "WINGS OF HOPE HOSPICE AND PALLIATIVE CARE, INC.",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 78,
+          "visits": 75.4,
+          "star": 4
+        }
+      ],
       "topRated": [
         {
           "name": "SCOTTSDALE HOSPICE OF THE VALLEY",
@@ -1568,6 +4868,882 @@
         }
       ],
       "ratedCount": 25,
+      "recommendations": 47,
+      "extraRecommendations": 22,
+      "agencies": [
+        {
+          "name": "A TLC HOSPICE LLC",
+          "city": "CHANDLER",
+          "hci": 6,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "ABILITY HOSPICE",
+          "city": "MESA",
+          "hci": 8,
+          "recommend": null,
+          "visits": 38.6,
+          "star": null
+        },
+        {
+          "name": "ADVENT HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "ADVISACARE HOSPICE, LLC",
+          "city": "GILBERT",
+          "hci": 9,
+          "recommend": 77,
+          "visits": 44,
+          "star": null
+        },
+        {
+          "name": "AEGIS HOSPICE, INC.",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 85,
+          "visits": 62,
+          "star": 4
+        },
+        {
+          "name": "AGAPE HOSPICE PINAL COUNTY",
+          "city": "CASA GRANDE",
+          "hci": 9,
+          "recommend": null,
+          "visits": 84.6,
+          "star": null
+        },
+        {
+          "name": "AGAVE HOSPICE AND PALLIATIVE CARE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 83.6,
+          "star": 3
+        },
+        {
+          "name": "AHC HOME HEALTH OF ARIZONA, LLC",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 72,
+          "visits": 67.1,
+          "star": null
+        },
+        {
+          "name": "ALECA HOSPICE",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 77,
+          "visits": 46.2,
+          "star": null
+        },
+        {
+          "name": "ALL CARE HOSPICE INC",
+          "city": "SCOTTSDALE",
+          "hci": 7,
+          "recommend": null,
+          "visits": 27.9,
+          "star": null
+        },
+        {
+          "name": "ALL HEART HOSPICE LLC",
+          "city": "MESA",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "ALWAYS PRESENT HOSPICE",
+          "city": "GILBERT",
+          "hci": 9,
+          "recommend": 86,
+          "visits": 57.2,
+          "star": 3
+        },
+        {
+          "name": "AMERICAN PREMIER HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 89,
+          "visits": 72.5,
+          "star": null
+        },
+        {
+          "name": "AMERICARE HOSPICE AND PALLIATIVE CARE",
+          "city": "MESA",
+          "hci": 9,
+          "recommend": 78,
+          "visits": 78.8,
+          "star": null
+        },
+        {
+          "name": "ANTHEM HOSPICE CARE",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 50.5,
+          "star": 4
+        },
+        {
+          "name": "ARCH HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "ARIZONA AMERICAN HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 52.2,
+          "star": null
+        },
+        {
+          "name": "ARIZONA CARE HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 83,
+          "visits": 45.6,
+          "star": null
+        },
+        {
+          "name": "ARIZONA HOSPICE CARE INC",
+          "city": "PHOENIX",
+          "hci": 6,
+          "recommend": null,
+          "visits": 33.3,
+          "star": null
+        },
+        {
+          "name": "ARIZONA LIFE HOSPICE",
+          "city": "MESA",
+          "hci": 9,
+          "recommend": null,
+          "visits": 60.3,
+          "star": null
+        },
+        {
+          "name": "ASCENSION HOSPICE LLC",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 91,
+          "visits": 65.1,
+          "star": null
+        },
+        {
+          "name": "ASSISTED HOSPICE CARE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 79,
+          "visits": 41.7,
+          "star": null
+        },
+        {
+          "name": "AURORA HOSPICE LLC",
+          "city": "MESA",
+          "hci": 7,
+          "recommend": null,
+          "visits": 3.8,
+          "star": null
+        },
+        {
+          "name": "AVIANT HOSPICE PHOENIX",
+          "city": "GILBERT",
+          "hci": 10,
+          "recommend": null,
+          "visits": 65.1,
+          "star": null
+        },
+        {
+          "name": "AZ HOSPICE CARE INC",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": null,
+          "visits": 23.4,
+          "star": null
+        },
+        {
+          "name": "AZ SUNSET HOSPICE",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 18.3,
+          "star": null
+        },
+        {
+          "name": "AZUL HOSPICE & PALLIATIVE CARE",
+          "city": "SCOTTSDALE",
+          "hci": 9,
+          "recommend": null,
+          "visits": 57.4,
+          "star": null
+        },
+        {
+          "name": "BELIEF HOSPICE",
+          "city": "MESA",
+          "hci": 6,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "BILLET HOSPICE, INC - PHOENIX",
+          "city": "GLENDALE",
+          "hci": 9,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "BLISS HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": null,
+          "visits": 67.9,
+          "star": null
+        },
+        {
+          "name": "BLUE SKY HOSPICE, INC",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": null,
+          "visits": 31.7,
+          "star": null
+        },
+        {
+          "name": "BRIDGES HEALTH SERVICES, INC",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 31.4,
+          "star": null
+        },
+        {
+          "name": "CANYON HOME CARE & HOSPICE",
+          "city": "GLENDALE",
+          "hci": 9,
+          "recommend": 93,
+          "visits": 85.8,
+          "star": null
+        },
+        {
+          "name": "CARE PLUS HOSPICE CARE, LLC",
+          "city": "SCOTTDALE",
+          "hci": 9,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "CARELIFE HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": null,
+          "visits": 44.7,
+          "star": null
+        },
+        {
+          "name": "CAREMEDIX HOSPICE",
+          "city": "MESA",
+          "hci": 9,
+          "recommend": null,
+          "visits": 61,
+          "star": null
+        },
+        {
+          "name": "CASA DE LA LUZ EAST VALLEY",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": null,
+          "visits": 73.8,
+          "star": null
+        },
+        {
+          "name": "CHOICE HOSPICE",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": 82,
+          "visits": 79.2,
+          "star": 2
+        },
+        {
+          "name": "COMPASSUS - PHOENIX",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": 88,
+          "visits": 86,
+          "star": null
+        },
+        {
+          "name": "COPPER SKY HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "CREEK VIEW HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "D'AMORE HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "DESERT SKY HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": null,
+          "visits": 67.6,
+          "star": null
+        },
+        {
+          "name": "DESERT VALLEY HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 90,
+          "visits": 70.9,
+          "star": 4
+        },
+        {
+          "name": "DIGNITY HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": null,
+          "visits": 60.6,
+          "star": null
+        },
+        {
+          "name": "ELEMENTS OF ELDER CARE LLC",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": 86,
+          "visits": 67.6,
+          "star": null
+        },
+        {
+          "name": "ELEVATE HOSPICE AND PALLIATIVE CARE LLC",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 39,
+          "star": null
+        },
+        {
+          "name": "EMBLEM HOSPICE",
+          "city": "TEMPE",
+          "hci": 10,
+          "recommend": null,
+          "visits": 56.6,
+          "star": null
+        },
+        {
+          "name": "EMBLEM HOSPICE CENTRAL",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": null,
+          "visits": 57.6,
+          "star": null
+        },
+        {
+          "name": "EMBLEM HOSPICE WEST",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": null,
+          "visits": 61.9,
+          "star": null
+        },
+        {
+          "name": "EMPEROR HOSPICE OF ARIZONA, INC",
+          "city": "MESA",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "ENDEAVOR HOSPICE",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": null,
+          "visits": 89.6,
+          "star": null
+        },
+        {
+          "name": "ENHABIT HOSPICE",
+          "city": "MESA",
+          "hci": 8,
+          "recommend": null,
+          "visits": 76.3,
+          "star": null
+        },
+        {
+          "name": "EXPERT HOSPICE CARE INC",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 70.3,
+          "star": null
+        },
+        {
+          "name": "FAITH HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 54.5,
+          "star": 4
+        },
+        {
+          "name": "GENTIVA II",
+          "city": "CASA GRANDE",
+          "hci": 10,
+          "recommend": 83,
+          "visits": 76.2,
+          "star": null
+        },
+        {
+          "name": "HAVEN HOSPICE",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 83,
+          "visits": 60.4,
+          "star": null
+        },
+        {
+          "name": "HOLY CROSS HOSPICE",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 96,
+          "visits": 93.1,
+          "star": null
+        },
+        {
+          "name": "HOSPICE AT HOME OF ARIZONA, LLC",
+          "city": "MESA",
+          "hci": 9,
+          "recommend": 85,
+          "visits": 84.5,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE COMPASSUS - WHITE MOUNTAIN",
+          "city": "LAKESIDE",
+          "hci": 10,
+          "recommend": 84,
+          "visits": 88.9,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE COMPASSUS-CASA GRANDE",
+          "city": "CASA GRANDE",
+          "hci": 10,
+          "recommend": 87,
+          "visits": 85.5,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE COMPASSUS-PAYSON",
+          "city": "PAYSON",
+          "hci": 10,
+          "recommend": 89,
+          "visits": 80.7,
+          "star": null
+        },
+        {
+          "name": "HOSPICE OF AMERICA, LLC",
+          "city": "MESA",
+          "hci": 9,
+          "recommend": null,
+          "visits": 36.4,
+          "star": null
+        },
+        {
+          "name": "HOSPICE OF HOPE, LLC",
+          "city": "GLENDALE",
+          "hci": 8,
+          "recommend": null,
+          "visits": 46,
+          "star": null
+        },
+        {
+          "name": "HOSPICE OF STARS INC",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 8.3,
+          "star": null
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY - CENTRAL",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 93,
+          "visits": 60.9,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY - WEST (031515)",
+          "city": "PEORIA",
+          "hci": 10,
+          "recommend": 92,
+          "visits": 60.9,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY EAST",
+          "city": "GILBERT",
+          "hci": 10,
+          "recommend": 93,
+          "visits": 58.3,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE OF THE WEST",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 82,
+          "visits": 80.2,
+          "star": 3
+        },
+        {
+          "name": "HOSPICE PROMISE, LLC",
+          "city": "GLENDALE",
+          "hci": 8,
+          "recommend": 82,
+          "visits": 23.8,
+          "star": null
+        },
+        {
+          "name": "IN MY HOME HOSPICE CARE",
+          "city": "TEMPE",
+          "hci": 7,
+          "recommend": null,
+          "visits": 38.9,
+          "star": null
+        },
+        {
+          "name": "INFINITY HOSPICE CARE, LLC",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 84,
+          "visits": 80.3,
+          "star": 3
+        },
+        {
+          "name": "INTEGRITY HOSPICE CARE, LLC",
+          "city": "GOLD CANYON",
+          "hci": 5,
+          "recommend": null,
+          "visits": 25.9,
+          "star": null
+        },
+        {
+          "name": "LAVENDER HOSPICE",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": null,
+          "visits": 14.7,
+          "star": null
+        },
+        {
+          "name": "NEW BEGINNING HOSPICE AND PALLIATIVE CARE, LLC",
+          "city": "GLENDALE",
+          "hci": 8,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "NOBLE HOSPICE AND PALLIATIVE CARE",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 91,
+          "visits": 81.1,
+          "star": 4
+        },
+        {
+          "name": "NUEVA HOSPICE & PALLIATIVE CARE, LLC",
+          "city": "SCOTTSDALE",
+          "hci": 8,
+          "recommend": null,
+          "visits": 34.4,
+          "star": null
+        },
+        {
+          "name": "OMEGALIFE HOSPICE OF ARIZONA, INC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": null,
+          "visits": 52.5,
+          "star": null
+        },
+        {
+          "name": "OVATION HOSPICE OF PHOENIX",
+          "city": "TEMPE",
+          "hci": 9,
+          "recommend": null,
+          "visits": 75.4,
+          "star": null
+        },
+        {
+          "name": "PASSION HOSPICE",
+          "city": "PHOENIX",
+          "hci": 5,
+          "recommend": null,
+          "visits": 50,
+          "star": null
+        },
+        {
+          "name": "PILLARS HOSPICE CARE, LLC",
+          "city": "PHOENIX",
+          "hci": 5,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "PRIMAVERA HOSPICE LLC",
+          "city": "GILBERT",
+          "hci": 5,
+          "recommend": null,
+          "visits": 57.1,
+          "star": null
+        },
+        {
+          "name": "PRISM HOSPICE",
+          "city": "CHANDLER",
+          "hci": 9,
+          "recommend": null,
+          "visits": 13,
+          "star": null
+        },
+        {
+          "name": "PRISTINE HOSPICE LLC",
+          "city": "GLENDALE",
+          "hci": 10,
+          "recommend": 77,
+          "visits": 97.7,
+          "star": null
+        },
+        {
+          "name": "RD HOSPICE",
+          "city": "PEORIA",
+          "hci": 8,
+          "recommend": null,
+          "visits": 80.6,
+          "star": null
+        },
+        {
+          "name": "ROYAL HOSPICE CARE LLC",
+          "city": "SCOTTSDALE",
+          "hci": 9,
+          "recommend": null,
+          "visits": 83.8,
+          "star": null
+        },
+        {
+          "name": "SAGE HOSPICE AND PALLIATIVE CARE",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 82,
+          "visits": 66.4,
+          "star": 3
+        },
+        {
+          "name": "SAPPHIRE HOSPICE",
+          "city": "CHANDLER",
+          "hci": 10,
+          "recommend": null,
+          "visits": 82.2,
+          "star": null
+        },
+        {
+          "name": "SAVIOR HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 80,
+          "visits": 63.7,
+          "star": 2
+        },
+        {
+          "name": "SAVIOR HOSPICE",
+          "city": "SURPRISE",
+          "hci": 9,
+          "recommend": 75,
+          "visits": 39.6,
+          "star": 3
+        },
+        {
+          "name": "SCOTTSDALE HOSPICE OF THE VALLEY",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 93,
+          "visits": 63.9,
+          "star": 5
+        },
+        {
+          "name": "SHANTI HOSPICE, LLC",
+          "city": "CHANDLER",
+          "hci": 10,
+          "recommend": null,
+          "visits": 74.3,
+          "star": null
+        },
+        {
+          "name": "SOLACE HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": null,
+          "visits": 51.7,
+          "star": null
+        },
+        {
+          "name": "STEADFAST LOVE HOSPICE LLC",
+          "city": "MESA",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "STILLWATER HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 77,
+          "visits": 46.4,
+          "star": 2
+        },
+        {
+          "name": "SUMMIT HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 94.4,
+          "star": 4
+        },
+        {
+          "name": "SUNCREST HOSPICE PHOENIX, LLC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 85,
+          "visits": 58.4,
+          "star": 4
+        },
+        {
+          "name": "SUPPORTIVE HANDS HOSPICE INC",
+          "city": "PHOENIX",
+          "hci": 4,
+          "recommend": null,
+          "visits": 54.3,
+          "star": null
+        },
+        {
+          "name": "SYNERGY HOSPICE SERVICE INC",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "THEMA HEALTH SERVICES",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 80,
+          "visits": 63.3,
+          "star": 3
+        },
+        {
+          "name": "TRADITIONS HEALTH",
+          "city": "CHANDLER",
+          "hci": 10,
+          "recommend": 77,
+          "visits": 63.2,
+          "star": null
+        },
+        {
+          "name": "TRIFINITY HOSPICE INC",
+          "city": "PHOENIX",
+          "hci": 4,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "TRUE NORTH HOSPICE",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 46.5,
+          "star": null
+        },
+        {
+          "name": "UNITED HOSPICE & PALLIATIVE CARE OF ARIZONA",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": 85,
+          "visits": 48.5,
+          "star": 4
+        },
+        {
+          "name": "UPLIFT HOSPICE",
+          "city": "SCOTTSDALE",
+          "hci": 8,
+          "recommend": 85,
+          "visits": 40.7,
+          "star": null
+        },
+        {
+          "name": "VALLEY CARE HOSPICE, INC",
+          "city": "CHANDLER",
+          "hci": 6,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "VICTORY HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "VITAL HC, INC",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 89,
+          "visits": 89.2,
+          "star": null
+        },
+        {
+          "name": "WHITE ROSE HOSPICE",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": 70,
+          "visits": 16.3,
+          "star": null
+        }
+      ],
       "topRated": [
         {
           "name": "NOBLE HOSPICE AND PALLIATIVE CARE",
@@ -1687,6 +5863,746 @@
         }
       ],
       "ratedCount": 25,
+      "recommendations": 47,
+      "extraRecommendations": 22,
+      "agencies": [
+        {
+          "name": "ADVISACARE HOSPICE, LLC",
+          "city": "GILBERT",
+          "hci": 9,
+          "recommend": 77,
+          "visits": 44,
+          "star": null
+        },
+        {
+          "name": "AEGIS HOSPICE, INC.",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 85,
+          "visits": 62,
+          "star": 4
+        },
+        {
+          "name": "AGAVE HOSPICE AND PALLIATIVE CARE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 83.6,
+          "star": 3
+        },
+        {
+          "name": "AHC HOME HEALTH OF ARIZONA, LLC",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 72,
+          "visits": 67.1,
+          "star": null
+        },
+        {
+          "name": "ALECA HOSPICE",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 77,
+          "visits": 46.2,
+          "star": null
+        },
+        {
+          "name": "ALL CARE HOSPICE INC",
+          "city": "SCOTTSDALE",
+          "hci": 7,
+          "recommend": null,
+          "visits": 27.9,
+          "star": null
+        },
+        {
+          "name": "ALWAYS PRESENT HOSPICE",
+          "city": "GILBERT",
+          "hci": 9,
+          "recommend": 86,
+          "visits": 57.2,
+          "star": 3
+        },
+        {
+          "name": "AMERICAN PREMIER HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 89,
+          "visits": 72.5,
+          "star": null
+        },
+        {
+          "name": "AMERICARE HOSPICE AND PALLIATIVE CARE",
+          "city": "MESA",
+          "hci": 9,
+          "recommend": 78,
+          "visits": 78.8,
+          "star": null
+        },
+        {
+          "name": "ANGELS TOUCH HOSPICE CARE INC",
+          "city": "PHOENIX",
+          "hci": 6,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "ANTHEM HOSPICE CARE",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 50.5,
+          "star": 4
+        },
+        {
+          "name": "ARCH HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "ARIZONA AMERICAN HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 52.2,
+          "star": null
+        },
+        {
+          "name": "ARIZONA CARE HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 83,
+          "visits": 45.6,
+          "star": null
+        },
+        {
+          "name": "ARIZONA HOSPICE CARE INC",
+          "city": "PHOENIX",
+          "hci": 6,
+          "recommend": null,
+          "visits": 33.3,
+          "star": null
+        },
+        {
+          "name": "ARIZONA LIFE HOSPICE",
+          "city": "MESA",
+          "hci": 9,
+          "recommend": null,
+          "visits": 60.3,
+          "star": null
+        },
+        {
+          "name": "ASCENSION HOSPICE LLC",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 91,
+          "visits": 65.1,
+          "star": null
+        },
+        {
+          "name": "ASSISTED HOSPICE CARE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 79,
+          "visits": 41.7,
+          "star": null
+        },
+        {
+          "name": "AVIANT HOSPICE PHOENIX",
+          "city": "GILBERT",
+          "hci": 10,
+          "recommend": null,
+          "visits": 65.1,
+          "star": null
+        },
+        {
+          "name": "AZ BEST HOSPICE CARE, INC",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "AZ HOSPICE CARE INC",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": null,
+          "visits": 23.4,
+          "star": null
+        },
+        {
+          "name": "AZ SUNSET HOSPICE",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 18.3,
+          "star": null
+        },
+        {
+          "name": "AZUL HOSPICE & PALLIATIVE CARE",
+          "city": "SCOTTSDALE",
+          "hci": 9,
+          "recommend": null,
+          "visits": 57.4,
+          "star": null
+        },
+        {
+          "name": "BELIEF HOSPICE",
+          "city": "MESA",
+          "hci": 6,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "BILLET HOSPICE INC- PEORIA",
+          "city": "PEORIA",
+          "hci": 10,
+          "recommend": null,
+          "visits": 59.3,
+          "star": null
+        },
+        {
+          "name": "BLISS HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": null,
+          "visits": 67.9,
+          "star": null
+        },
+        {
+          "name": "BRIDGES HEALTH SERVICES, INC",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 31.4,
+          "star": null
+        },
+        {
+          "name": "CANYON HOME CARE & HOSPICE",
+          "city": "GLENDALE",
+          "hci": 9,
+          "recommend": 93,
+          "visits": 85.8,
+          "star": null
+        },
+        {
+          "name": "CARE PLUS HOSPICE CARE, LLC",
+          "city": "SCOTTDALE",
+          "hci": 9,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "CARELIFE HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": null,
+          "visits": 44.7,
+          "star": null
+        },
+        {
+          "name": "CAREMEDIX HOSPICE",
+          "city": "MESA",
+          "hci": 9,
+          "recommend": null,
+          "visits": 61,
+          "star": null
+        },
+        {
+          "name": "CASA DE LA LUZ EAST VALLEY",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": null,
+          "visits": 73.8,
+          "star": null
+        },
+        {
+          "name": "CHOICE HOSPICE",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": 82,
+          "visits": 79.2,
+          "star": 2
+        },
+        {
+          "name": "COMPASSUS - PHOENIX",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": 88,
+          "visits": 86,
+          "star": null
+        },
+        {
+          "name": "DESERT VALLEY HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 90,
+          "visits": 70.9,
+          "star": 4
+        },
+        {
+          "name": "DIGNITY HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": null,
+          "visits": 60.6,
+          "star": null
+        },
+        {
+          "name": "ELEMENTS OF ELDER CARE LLC",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": 86,
+          "visits": 67.6,
+          "star": null
+        },
+        {
+          "name": "ELEVATE HOSPICE AND PALLIATIVE CARE LLC",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 39,
+          "star": null
+        },
+        {
+          "name": "EMBLEM HOSPICE",
+          "city": "TEMPE",
+          "hci": 10,
+          "recommend": null,
+          "visits": 56.6,
+          "star": null
+        },
+        {
+          "name": "EMBLEM HOSPICE CENTRAL",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": null,
+          "visits": 57.6,
+          "star": null
+        },
+        {
+          "name": "EMBLEM HOSPICE WEST",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": null,
+          "visits": 61.9,
+          "star": null
+        },
+        {
+          "name": "ENCORE HOSPICE LLC",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": null,
+          "visits": 80.7,
+          "star": null
+        },
+        {
+          "name": "ENDEAVOR HOSPICE",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": null,
+          "visits": 89.6,
+          "star": null
+        },
+        {
+          "name": "ENHABIT HOSPICE",
+          "city": "MESA",
+          "hci": 8,
+          "recommend": null,
+          "visits": 76.3,
+          "star": null
+        },
+        {
+          "name": "ETERNITY HOSPICE & PALLIATIVE CARE",
+          "city": "PHOENIX",
+          "hci": 6,
+          "recommend": null,
+          "visits": 18.2,
+          "star": null
+        },
+        {
+          "name": "EXPERT HOSPICE CARE INC",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 70.3,
+          "star": null
+        },
+        {
+          "name": "FAITH HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 54.5,
+          "star": 4
+        },
+        {
+          "name": "GENTIVA II",
+          "city": "CASA GRANDE",
+          "hci": 10,
+          "recommend": 83,
+          "visits": 76.2,
+          "star": null
+        },
+        {
+          "name": "GLOBAL HOSPICE ARIZONA",
+          "city": "SCOTTSDALE",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "GOLDEN CARE HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "HAVEN HOSPICE",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 83,
+          "visits": 60.4,
+          "star": null
+        },
+        {
+          "name": "HOLY CROSS HOSPICE",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 96,
+          "visits": 93.1,
+          "star": null
+        },
+        {
+          "name": "HOSPICE AT HOME OF ARIZONA, LLC",
+          "city": "MESA",
+          "hci": 9,
+          "recommend": 85,
+          "visits": 84.5,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE COMPASSUS - WHITE MOUNTAIN",
+          "city": "LAKESIDE",
+          "hci": 10,
+          "recommend": 84,
+          "visits": 88.9,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE OF AMERICA, LLC",
+          "city": "MESA",
+          "hci": 9,
+          "recommend": null,
+          "visits": 36.4,
+          "star": null
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY - CENTRAL",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 93,
+          "visits": 60.9,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY - WEST (031515)",
+          "city": "PEORIA",
+          "hci": 10,
+          "recommend": 92,
+          "visits": 60.9,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE OF THE VALLEY EAST",
+          "city": "GILBERT",
+          "hci": 10,
+          "recommend": 93,
+          "visits": 58.3,
+          "star": 4
+        },
+        {
+          "name": "HOSPICE OF THE WEST",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 82,
+          "visits": 80.2,
+          "star": 3
+        },
+        {
+          "name": "HOSPICE PROMISE, LLC",
+          "city": "GLENDALE",
+          "hci": 8,
+          "recommend": 82,
+          "visits": 23.8,
+          "star": null
+        },
+        {
+          "name": "INFINITY HOSPICE CARE, LLC",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 84,
+          "visits": 80.3,
+          "star": 3
+        },
+        {
+          "name": "INTEGRITY HOSPICE CARE, LLC",
+          "city": "GOLD CANYON",
+          "hci": 5,
+          "recommend": null,
+          "visits": 25.9,
+          "star": null
+        },
+        {
+          "name": "LAVENDER HOSPICE",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": null,
+          "visits": 14.7,
+          "star": null
+        },
+        {
+          "name": "MOUNTAIN VIEW HOSPICE, LLC",
+          "city": "PEORIA",
+          "hci": 8,
+          "recommend": 97,
+          "visits": 77.4,
+          "star": null
+        },
+        {
+          "name": "NOBLE HOSPICE AND PALLIATIVE CARE",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 91,
+          "visits": 81.1,
+          "star": 4
+        },
+        {
+          "name": "NUEVA HOSPICE & PALLIATIVE CARE, LLC",
+          "city": "SCOTTSDALE",
+          "hci": 8,
+          "recommend": null,
+          "visits": 34.4,
+          "star": null
+        },
+        {
+          "name": "OVATION HOSPICE OF PHOENIX",
+          "city": "TEMPE",
+          "hci": 9,
+          "recommend": null,
+          "visits": 75.4,
+          "star": null
+        },
+        {
+          "name": "PILLARS HOSPICE CARE, LLC",
+          "city": "PHOENIX",
+          "hci": 5,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "PRISM HOSPICE",
+          "city": "CHANDLER",
+          "hci": 9,
+          "recommend": null,
+          "visits": 13,
+          "star": null
+        },
+        {
+          "name": "PRISTINE HOSPICE LLC",
+          "city": "GLENDALE",
+          "hci": 10,
+          "recommend": 77,
+          "visits": 97.7,
+          "star": null
+        },
+        {
+          "name": "RD HOSPICE",
+          "city": "PEORIA",
+          "hci": 8,
+          "recommend": null,
+          "visits": 80.6,
+          "star": null
+        },
+        {
+          "name": "ROYAL HOSPICE CARE LLC",
+          "city": "SCOTTSDALE",
+          "hci": 9,
+          "recommend": null,
+          "visits": 83.8,
+          "star": null
+        },
+        {
+          "name": "SAGE HOSPICE AND PALLIATIVE CARE",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 82,
+          "visits": 66.4,
+          "star": 3
+        },
+        {
+          "name": "SAVIOR HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 80,
+          "visits": 63.7,
+          "star": 2
+        },
+        {
+          "name": "SAVIOR HOSPICE",
+          "city": "SURPRISE",
+          "hci": 9,
+          "recommend": 75,
+          "visits": 39.6,
+          "star": 3
+        },
+        {
+          "name": "SCOTTSDALE HOSPICE OF THE VALLEY",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": 93,
+          "visits": 63.9,
+          "star": 5
+        },
+        {
+          "name": "SOLACE HOSPICE, LLC",
+          "city": "PHOENIX",
+          "hci": 9,
+          "recommend": null,
+          "visits": 51.7,
+          "star": null
+        },
+        {
+          "name": "STILLWATER HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 77,
+          "visits": 46.4,
+          "star": 2
+        },
+        {
+          "name": "SUMMIT HOSPICE",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 86,
+          "visits": 94.4,
+          "star": 4
+        },
+        {
+          "name": "SUNCREST HOSPICE PHOENIX, LLC",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 85,
+          "visits": 58.4,
+          "star": 4
+        },
+        {
+          "name": "THEMA HEALTH SERVICES",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 80,
+          "visits": 63.3,
+          "star": 3
+        },
+        {
+          "name": "TRADITIONS HEALTH",
+          "city": "SCOTTSDALE",
+          "hci": 10,
+          "recommend": null,
+          "visits": 65.7,
+          "star": null
+        },
+        {
+          "name": "TRADITIONS HEALTH",
+          "city": "CHANDLER",
+          "hci": 10,
+          "recommend": 77,
+          "visits": 63.2,
+          "star": null
+        },
+        {
+          "name": "TRIFINITY HOSPICE INC",
+          "city": "PHOENIX",
+          "hci": 4,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "TRUE NORTH HOSPICE",
+          "city": "PHOENIX",
+          "hci": 8,
+          "recommend": null,
+          "visits": 46.5,
+          "star": null
+        },
+        {
+          "name": "UNITED HOSPICE & PALLIATIVE CARE OF ARIZONA",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": 85,
+          "visits": 48.5,
+          "star": 4
+        },
+        {
+          "name": "UPLIFT HOSPICE",
+          "city": "SCOTTSDALE",
+          "hci": 8,
+          "recommend": 85,
+          "visits": 40.7,
+          "star": null
+        },
+        {
+          "name": "VALLEYSIDE HOSPICE INC",
+          "city": "SCOTTSDALE",
+          "hci": null,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        },
+        {
+          "name": "VITAL HC, INC",
+          "city": "MESA",
+          "hci": 10,
+          "recommend": 89,
+          "visits": 89.2,
+          "star": null
+        },
+        {
+          "name": "WHITE ROSE HOSPICE",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": 70,
+          "visits": 16.3,
+          "star": null
+        },
+        {
+          "name": "WINGS OF HOPE HOSPICE AND PALLIATIVE CARE, INC.",
+          "city": "PHOENIX",
+          "hci": 10,
+          "recommend": 78,
+          "visits": 75.4,
+          "star": 4
+        },
+        {
+          "name": "ZEPHYR HOSPICE",
+          "city": "PHOENIX",
+          "hci": 7,
+          "recommend": null,
+          "visits": null,
+          "star": null
+        }
+      ],
       "topRated": [
         {
           "name": "SCOTTSDALE HOSPICE OF THE VALLEY",
@@ -1794,11 +6710,14 @@
         }
       ],
       "ratedCount": 0,
+      "recommendations": 3,
+      "extraRecommendations": 3,
       "agencies": [
         {
           "name": "ARIZONA CARE HOSPICE",
           "city": "PHOENIX",
           "hci": 10,
+          "recommend": 83,
           "visits": 45.6,
           "star": null
         },
@@ -1806,6 +6725,7 @@
           "name": "BILLET HOSPICE INC- PEORIA",
           "city": "PEORIA",
           "hci": 10,
+          "recommend": null,
           "visits": 59.3,
           "star": null
         },
@@ -1813,6 +6733,7 @@
           "name": "CHOICE HOSPICE",
           "city": "SAFFORD",
           "hci": 8,
+          "recommend": 82,
           "visits": 80.4,
           "star": null
         },
@@ -1820,6 +6741,7 @@
           "name": "HOSPICE COMPASSUS-PAYSON",
           "city": "PAYSON",
           "hci": 10,
+          "recommend": 89,
           "visits": 80.7,
           "star": null
         },
@@ -1827,6 +6749,7 @@
           "name": "HOSPICE OF PAYSON, LLC",
           "city": "PAYSON",
           "hci": 9,
+          "recommend": null,
           "visits": 72,
           "star": null
         }
@@ -1865,11 +6788,14 @@
         }
       ],
       "ratedCount": 4,
+      "recommendations": 6,
+      "extraRecommendations": 2,
       "agencies": [
         {
           "name": "ACACIA HOSPICE CARE, INC",
           "city": "YUMA",
           "hci": 9,
+          "recommend": null,
           "visits": 72.5,
           "star": null
         },
@@ -1877,6 +6803,7 @@
           "name": "ARIZONA BEST HOSPICE, LLC",
           "city": "YUMA",
           "hci": 7,
+          "recommend": null,
           "visits": 52.4,
           "star": null
         },
@@ -1884,6 +6811,7 @@
           "name": "HOSPICE COMPASSUS - WHITE MOUNTAIN",
           "city": "LAKESIDE",
           "hci": 10,
+          "recommend": 84,
           "visits": 88.9,
           "star": 4
         },
@@ -1891,6 +6819,7 @@
           "name": "HOSPICE COMPASSUS - YUMA",
           "city": "YUMA",
           "hci": 9,
+          "recommend": 81,
           "visits": 88.5,
           "star": 2
         },
@@ -1898,6 +6827,7 @@
           "name": "HOSPICE OF YUMA",
           "city": "YUMA",
           "hci": 10,
+          "recommend": 94,
           "visits": 77.7,
           "star": 5
         },
@@ -1905,6 +6835,7 @@
           "name": "SOUTHWESTERN PALLIATIVE CARE AND HOSPICE",
           "city": "YUMA",
           "hci": 9,
+          "recommend": 84,
           "visits": 65.7,
           "star": null
         },
@@ -1912,6 +6843,7 @@
           "name": "THEMA HEALTH SERVICES",
           "city": "PHOENIX",
           "hci": 10,
+          "recommend": 80,
           "visits": 63.3,
           "star": 3
         },
@@ -1919,6 +6851,7 @@
           "name": "UNICARE HOSPICE INC",
           "city": "YUMA",
           "hci": 9,
+          "recommend": 91,
           "visits": 52.3,
           "star": null
         }
@@ -1966,5 +6899,20 @@
         }
       ]
     }
+  },
+  "arizona": {
+    "release": "2026-11-05",
+    "periods": {
+      "visitsLastDays": "01/01/2024 - 12/31/2025",
+      "hciOverall": "01/01/2024 - 12/31/2025",
+      "wouldRecommend": "01/01/2024-12/31/2025",
+      "starRating": "10/01/2023-09/30/2025"
+    },
+    "total": 231,
+    "stars": 51,
+    "recommendations": 97,
+    "both": 51,
+    "hci": 186,
+    "visits": 166
   }
 }
