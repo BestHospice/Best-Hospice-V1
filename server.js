@@ -2038,6 +2038,13 @@ const BLOCKED_STATIC_EXTENSIONS = new Set([
   '.gz'
 ]);
 const BLOCKED_STATIC_BASENAMES = new Set(['.env', '.ds_store', 'readme.md', 'provider-checkout.js', 'provider-executive-report.js', 'provider-portfolio.js', 'family-hospice-search.js', 'admin-demand.js', 'provider-enrollment.js', 'provider-dashboard-access.js', 'provider-quality-work.js']);
+// This route only serves the fixed public CSS layers, never a user-supplied path.
+let cityCareCss;
+app.get('/styles/city-care.bundle.css', (_req, res) => {
+  cityCareCss ??= require('./scripts/lib/city-styles').cityStyles();
+  res.type('css').set('Cache-Control', 'public, max-age=0, must-revalidate').send(cityCareCss);
+});
+
 const rootStatic = express.static(__dirname, {
   dotfiles: 'deny',
   fallthrough: true,
@@ -2045,6 +2052,9 @@ const rootStatic = express.static(__dirname, {
   setHeaders: (res, filePath) => {
     if (filePath.endsWith('.html')) {
       res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+    } else if (filePath.endsWith('.woff2') && path.dirname(filePath) === path.join(__dirname, 'fonts')) {
+      // Font names include the upstream version. Change the URL for new versions.
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     } else if (/\.(css|js|png|jpg|jpeg|gif|ico|svg|woff2?|ttf|eot|webp)$/.test(filePath)) {
       res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
     }
@@ -3204,7 +3214,9 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script src="/cookie-consent.js?v=2" defer></script>
-    ${patientLanding ? '<link rel="stylesheet" href="/styles/care-options.css?v=1">' : ''}
+    ${patientLanding ? `<link rel="preload" href="/fonts/dm-sans-v17-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/lora-v37-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/styles/city-care.bundle.css?v=1">` : ''}
     <script src="/analytics-tracker.js?v=5" defer></script>
     <script src="/attribution.js" defer></script>
     <script src="/marketing-consent-loader.js?v=3" defer></script>
@@ -3221,24 +3233,20 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
     <meta name="twitter:title" content="${title}" />
     <meta name="twitter:description" content="${description}" />
     <meta name="twitter:image" content="https://www.besthospice.com/BestHospiceandHomeHealthNew.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-    <link rel="stylesheet" href="/styles-modern.css" />
-    <!-- Keep main.css last so it overrides base page styles -->
+    ${patientLanding ? '' : `<link rel="stylesheet" href="/styles-modern.css" />
     <link rel="stylesheet" href="/styles/main.css" />
+    <link rel="stylesheet" href="/styles/site-theme.css?v=2">
+    ${body.includes('cms-lookup') ? '<link rel="stylesheet" href="/styles/directory-survey.css">' : ''}`}
     <script src="/abel-chat.js?v=2" defer></script>
     <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>
-  <link rel="stylesheet" href="/styles/site-theme.css?v=1">
-  ${body.includes('cms-lookup') ? '<link rel="stylesheet" href="/styles/directory-survey.css">' : ''}
-  ${patientLanding ? '<link rel="stylesheet" href="/styles/city-care.css?v=10"><script src="/az-agencies.js?v=2" defer></script>' : ''}
+    ${patientLanding ? '<script src="/az-agencies.js?v=2" defer></script>' : ''}
 </head>
   <body class="seo-page${patientLanding ? ' patient-landing' : ''}">
     <div class="page-shell">
       <header class="hero">
         <div class="hero-top">
           <div class="brand">
-            <img src="/BestHospiceandHomeHealthNew.png" alt="Best Hospice and Home Health logo" class="brand-logo">
+            <img src="/BestHospiceandHomeHealthNew.png" alt="Best Hospice and Home Health logo" class="brand-logo" srcset="/images/best-hospice-240.webp 240w, /images/best-hospice-318.webp 318w, /images/best-hospice-480.webp 480w, /images/best-hospice-720.webp 720w, /BestHospiceandHomeHealthNew.png 960w" sizes="${body.includes('class="city-request-layout"') ? '(max-width: 850px) 150px, ' : ''}200px" width="960" height="308">
           </div>
           <button class="menu-toggle" aria-label="Toggle menu" aria-expanded="false">
             <span></span><span></span><span></span>
@@ -3312,6 +3320,16 @@ function renderDirectoryLookup(inline = false) {
 function renderCityRequest(city, zipFirst = false) {
   return `
     <div data-care-cookies></div>
+    <script>
+      (() => {
+        const slot = document.currentScript.previousElementSibling;
+        try {
+          if (['granted', 'denied'].includes(localStorage.getItem('bhhh_cookie_consent_v1'))) return;
+        } catch (_) {}
+        slot.setAttribute('data-pending', '');
+        document.addEventListener('DOMContentLoaded', () => slot.removeAttribute('data-pending'), {once:true});
+      })();
+    </script>
     <div class="city-request-layout">
       <div class="city-care-intro">
         <p class="city-eyebrow">${escapeHtml(city.toUpperCase())}, ARIZONA</p>
@@ -3366,7 +3384,7 @@ function renderCityRequest(city, zipFirst = false) {
             <label>Email address<input name="contactEmail" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com"></label>
           </div>
         </details>
-        <label class="request-scope">Who may contact you?
+        <label class="request-scope"><span class="city-scope-label">Who may contact you?</span>
           <select name="careScope" required>
             <option value="hospice">Hospice providers only</option>
             <option value="palliative">Palliative care providers only</option>
@@ -3387,11 +3405,26 @@ function renderCityRequest(city, zipFirst = false) {
         <p class="city-fallback">If the form doesn’t load, <a href="tel:+12057391592" data-care-call>call Best Hospice</a>.</p>
         <p class="city-match-note">Each provider confirms coverage and availability.</p>
       </form>
+      ${zipFirst ? `<script>
+        // Paint the ZIP screen before deferred scripts run. Keep the ordinary
+        // callback form available if the ZIP enhancement fails to initialize.
+        (() => {
+          if (!window.fetch || !window.AbortController) return;
+          const form = document.currentScript.previousElementSibling;
+          const intro = form.querySelector('.zip-intro');
+          const actions = form.querySelector('.zip-actions');
+          actions.inert = true;
+          form.dataset.step = 'zip';
+          document.addEventListener('DOMContentLoaded', () => {
+            actions.inert = false;
+            if (intro.hidden) delete form.dataset.step;
+          }, {once:true});
+        })();
+      </script>` : ''}
       <script src="/care-contact.js?v=5" defer></script>
       <script src="/care-options.js?v=1" defer></script>
       ${zipFirst ? '<script src="/phoenix-care.js?v=2" defer></script>' : ''}
-    </div>
-    <div data-care-tools></div>`;
+    </div>`;
 }
 
 function renderCityPage({ serviceKey, city, state, providers = [] }) {
@@ -3508,6 +3541,7 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
             <p>${rates.length} have published caregiver recommendations. ${summary.extraRecommendations ? `That includes ${summary.extraRecommendations} without a star rating.` : 'See how their scores compare.'}</p>
             <span class="city-card-link">See hospice names and scores <span aria-hidden="true">→</span></span>
           </a>` : `<a class="city-care-card" href="#city-care-guide"><h2>Your ${escapeHtml(city)} care guide</h2><p>Review local options and prepare for a conversation with a hospice team.</p></a>`}
+          ${inlineRequest ? '<div data-care-tools></div>' : ''}
           <a class="city-care-card" href="/guides/how-to-pay-for-hospice-care-arizona"><span class="city-eyebrow">UNDERSTAND THE COST</span><h2>Who pays for hospice in Arizona?</h2><p>Learn about Medicare hospice coverage and questions to ask about costs.</p><span class="city-card-link">Explore payment options <span aria-hidden="true">→</span></span></a>
         </div>
       </div>

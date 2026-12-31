@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;1,400&display=swap');
+@import url('/styles/fonts.css');
 :root{--ink:#183f38;--muted:#506861;--green:#235e50;--paper:#f6f7f1;--line:#d9e2d6;--serif:Lora,Georgia,serif;--sans:'DM Sans',Arial,sans-serif}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--sans)}

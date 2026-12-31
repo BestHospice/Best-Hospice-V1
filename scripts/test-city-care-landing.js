@@ -58,6 +58,10 @@ for(const city of ['Phoenix','Tucson','Scottsdale','Chandler','Mesa','Glendale',
      assert.ok(html.includes('src="/care-contact.js?v=5"'));
      assert.match(html, /name="contactPhone"[^>]+required/);
      assert.match(html, /name="careScope" required>\s*<option value="hospice"/);
+     assert.match(html, /<label class="request-scope"><span class="city-scope-label">Who may contact you\?<\/span>/);
+     const compareIndex = html.indexOf('class="city-care-card" href="#agency-scores"');
+     assert.ok(html.indexOf('</form>') < compareIndex && compareIndex < html.indexOf('data-care-tools'));
+     assert.ok(html.includes('id="agency-scores"'));
      assert.ok(html.includes('src="/care-options.js?v=1"'));
      assert.match(html, /name="timeline" required/);
      assert.match(html, /name="consent" type="checkbox" required>/);
@@ -67,7 +71,10 @@ for(const city of ['Phoenix','Tucson','Scottsdale','Chandler','Mesa','Glendale',
  }
  assert.equal((html.match(/<h1[ >]/g)||[]).length,1);
  if(city==='Tempe')assert.ok(!html.includes('city-zip-form'));
- else{assert.ok(html.includes('class="seo-page patient-landing"'));if(!embedded)assert.ok(html.includes('action="/search.html" method="get"'));assert.ok(html.includes('name="zip"'));assert.ok(html.includes('pattern="[0-9]{5}"'));if(!embedded)assert.ok(html.includes('Hospice care in '+city));assert.ok(html.includes('id="city-care-guide"'));assert.ok(html.includes('/styles/city-care.css'));
+ else{assert.ok(html.includes('class="seo-page patient-landing"'));if(!embedded)assert.ok(html.includes('action="/search.html" method="get"'));assert.ok(html.includes('name="zip"'));assert.ok(html.includes('pattern="[0-9]{5}"'));if(!embedded)assert.ok(html.includes('Hospice care in '+city));assert.ok(html.includes('id="city-care-guide"'));assert.ok(html.includes('/styles/city-care.bundle.css'));
+   assert.equal((html.match(/rel="stylesheet"/g)||[]).length,1);
+   assert.doesNotMatch(html,/fonts\.googleapis|fonts\.gstatic/);
+   assert.match(html,/class="brand-logo" srcset="[^"]+" sizes="[^"]+" width="960" height="308"/);
  if(process.argv.includes('--preview'))fs.writeFileSync('/tmp/city-'+city.toLowerCase()+'.html',html.replace(/<script\b[\s\S]*?<\/script>/g,'').replace(/<noscript>[\s\S]*?<\/noscript>/g,''));}
 }
 Object.assign(ctx,{normalizeProviderCitySpelling:p=>p,renderStateEnrichment:()=>'',renderSimpleFaqItems:()=>''});
@@ -110,3 +117,27 @@ vm.runInNewContext(fs.readFileSync('marketing-consent-loader.js','utf8'),{
 });
 assert.equal(appended.length,0,'Marketing tags must not load after declined consent');
 console.log('PASS: ad source survives ZIP handoff; city measurement scripts present; marketing respects declined consent');
+
+// The landing stylesheet is assembled from the site's existing layers. Guard
+// against a new remote dependency, broken relative URLs or missing deploy assets.
+const bundle = require('./lib/city-styles').cityStyles();
+assert.doesNotMatch(bundle, /@import|fonts\.googleapis|fonts\.gstatic/);
+for (const selector of ['.request-scope', '.brand-logo', '.cms-lookup', '.city-request-layout']) {
+  assert.ok(bundle.includes(selector), 'Missing styles for ' + selector);
+}
+const fontPaths = new Set();
+for (const [,url] of bundle.matchAll(/url\(['"]?([^'")]+)['"]?\)/g)) {
+  if (url.startsWith('data:')) continue;
+  assert.ok(url.startsWith('/'), 'Bundled CSS needs root-relative paths');
+  assert.ok(fs.existsSync('.' + url), 'Missing ' + url);
+  if (url.endsWith('.woff2')) fontPaths.add(url);
+}
+assert.ok(fontPaths.size > 0);
+const landing = ctx.renderCityPage({serviceKey:'hospice-care',city:'Tucson',state:'az'});
+for (const html of [landing, fs.readFileSync('index.html','utf8'), fs.readFileSync('compare-hospices.html','utf8')]) {
+  for (const [,file] of html.matchAll(/rel="preload" href="([^"]+)" as="font"/g)) assert.ok(fontPaths.has(file));
+  const candidates = html.match(/srcset="([^"]+)"/)[1].split(', ');
+  assert.ok(candidates.length > 1);
+  for (const item of candidates) assert.ok(fs.existsSync('.' + item.split(' ')[0]), item);
+}
+console.log('PASS: local fonts, logo sizes and city page stylesheet dependencies');

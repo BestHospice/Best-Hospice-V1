@@ -150,6 +150,7 @@
 .city-callback[data-step="zip"] > .city-fields > label:last-child,
 .city-callback[data-step="callback"] > .city-fields > label:first-child { display:none }
 .city-callback[data-step] > .city-fields { grid-template-columns:minmax(0,1fr) }
+.city-callback[data-zip-first][data-step="zip"] > :is(.zip-intro,.zip-actions)[hidden] { display:block }
 .city-callback[data-step] :is(.zip-intro,.zip-actions,.zip-result) p {
   margin:6px 0 0; font:400 15px/1.5 'DM Sans',sans-serif; color:#405f56;
 }
@@ -199,4 +200,32 @@
   .az-pair { padding:12px; }
   .az-pair-fields { grid-template-columns:minmax(0,1fr); }
   .az-pair th,.az-pair td { font-size:13px; padding:10px 4px; }
+}
+
+/* Keep the first paint steady while the deferred consent UI initializes. */
+.city-direct [data-care-cookies][data-pending]:empty { min-height:56px; margin-bottom:12px }
+@media(max-width:430px) {
+  .city-direct [data-care-cookies][data-pending]:empty { min-height:82px }
+}
+@media(max-width:367px) {
+  .city-direct [data-care-cookies][data-pending]:empty { min-height:101px }
+}
+
+/* Keep the native care-type picker, without a second field box. */
+.city-scope-label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+#search-form.city-callback .request-scope { margin:0 }
+.city-callback .request-scope select {
+  width:auto; max-width:100%; min-height:44px; margin:0; padding:0 3px 0 0;
+  border:0; background:transparent; color:#235e50; font-weight:600; cursor:pointer;
+}
+.city-direct [data-care-tools] { grid-column:1/-1; grid-row:2 }
+@media(max-width:850px) {
+  .city-direct .city-care-side { margin:12px auto 0; max-width:560px; gap:4px }
+  .city-direct a.city-care-card[href="#agency-scores"] {
+    display:flex; align-items:center; justify-content:center; gap:8px; padding:12px;
+    min-height:48px; border:1px solid #86a79b; border-radius:12px; background:transparent; color:#235e50;
+  }
+  .city-direct a[href="#agency-scores"].city-care-card :is(.city-eyebrow,p,.city-card-link) { display:none }
+  .city-direct a[href="#agency-scores"].city-care-card h2 { margin:0; font:600 16px/1.4 'DM Sans',sans-serif; text-align:center }
+  .city-direct a[href="#agency-scores"].city-care-card::after { content:"↓"; font-size:20px }
 }
