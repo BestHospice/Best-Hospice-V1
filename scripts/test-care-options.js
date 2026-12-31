@@ -53,7 +53,7 @@ const submitBlocked = () => {
     assert.equal(form.preview.disabled,false);
     assert.equal(consent.checked,false);
     assert.equal(details.hidden,!expected);
-    assert.equal(submit.firstChild.nodeValue,expected ? 'Request a free callback ' : 'Ask Best Hospice for help ');
+    assert.equal(submit.firstChild.nodeValue,'Request a free callback ');
   }
   consent.checked=true;
   zip.value='85001';
@@ -75,4 +75,58 @@ const submitBlocked = () => {
   assert.equal(helpers.matchesCareScope(locations[0],'unexpected'),false);
   assert.equal(helpers.matchesCareScope({careType:'palliative-care'},'palliative'),true);
   console.log('PASS: ZIP-only preview, selection changes, pending and stale lookups, history and consent reset');
+
+  // Reuse the form with the inline Phoenix status enabled. Control each lookup
+  // independently so an old request can finish after a more recent one.
+  const status = form.nodes['#zip-status'] = node({textContent:''});
+  const events = [], pendingChecks = [];
+  window.trackBhhhEvent = name => events.push(name);
+  zip.value = '';
+  const fetchCount = async (url, options) => {
+    assert.equal(url,'/api/search/coverage-preview');
+    assert.deepEqual(JSON.parse(options.body),{zip:zip.value,locations:true});
+    return new Promise(resolve => pendingChecks.push(resolve));
+  };
+  let timer;
+  vm.runInNewContext(source,{...helpers,window,document,fetch:fetchCount,
+    location:{pathname:'/hospice-care/phoenix-az',search:''},URLSearchParams,AbortController,
+    setTimeout:fn=>(timer=fn), clearTimeout:fn=>{if(fn===timer)timer=null;}});
+  const edit = value => {zip.value=value;zip.fire('input');};
+  const flush = () => new Promise(resolve=>setImmediate(resolve));
+  const response = rows=>({ok:true,json:async()=>({total:rows.length,locations:rows})});
+  edit('8500');
+  assert.ok(!timer);
+  edit('85004');timer();
+  assert.equal(submitBlocked(),false);
+  edit('85001');timer();
+  consent.checked=true;
+  pendingChecks[1](response(locations));await flush();
+  assert.equal(status.textContent,'1 hospice location matches');
+  assert.equal(form.preview.value,'b');
+  assert.equal(consent.checked,true);
+  assert.equal(details.hidden,true);
+  assert.equal(message.textContent,'');
+  pendingChecks[0](response([]));await flush();
+  assert.equal(status.textContent,'1 hospice location matches');
+  scope.value='any';scope.fire('change');
+  assert.equal(status.textContent,'2 locations match');
+  assert.equal(consent.checked,false);
+  button.fire('click');
+  assert.equal(details.open,true);
+  assert.equal(pendingChecks.length,2);
+  edit('85002');timer();pendingChecks[2](response([]));await flush();
+  assert.equal(status.textContent,'');
+  assert.equal(form.preview.disabled,false);
+  assert.equal(form.preview.value,'');
+  assert.equal(submitBlocked(),false);
+  button.fire('click');
+  assert.doesNotMatch(message.textContent,/no (match|locations|providers)/i);
+  assert.equal(submit.firstChild.nodeValue,'Request a free callback ');
+  edit('85003');timer();pendingChecks[3]({ok:false});await flush();
+  assert.match(status.textContent,/when you submit/);
+  assert.equal(form.preview.disabled,true);
+  assert.equal(submitBlocked(),false);
+  assert.deepEqual(events,['care_zip_check','care_zip_check','care_zip_result',
+    'care_zip_check','care_zip_empty','care_zip_check','care_zip_error']);
+  console.log('PASS: single-page ZIP check, nonblocking submit, stale response, scope, no matches and fallback');
 })().catch(error=>{console.error(error);process.exitCode=1;});

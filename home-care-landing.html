@@ -15,9 +15,9 @@
 
   <link rel="stylesheet" href="styles-modern.css?v=1" />
   <link rel="stylesheet" href="/styles/main.css" />
-  <link rel="stylesheet" href="/styles/care-options.css?v=1">
+  <link rel="stylesheet" href="/styles/care-options.css?v=3">
   <script src="/care-contact.js?v=5" defer></script>
-  <script src="/care-options.js?v=1" defer></script>
+  <script src="/care-options.js?v=3" defer></script>
   <script src="/cookie-consent.js" defer></script>
   <script src="/analytics-tracker.js?v=2" defer></script>
   <script src="/attribution.js" defer></script>
@@ -52,9 +52,10 @@
       <form id="home-care-lead-form" class="search" action="search-results.html" method="post">
         <label for="zip" class="label">ZIP code where care is needed</label>
         <div class="input-row">
-          <input id="zip" name="zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" placeholder="e.g. 85001" required />
+          <input id="zip" name="zip" aria-describedby="zip-status" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" placeholder="e.g. 85001" required />
         </div>
 
+        <span class="city-zip-status" id="zip-status" role="status" aria-atomic="true"></span>
         <label for="timeline" class="label" style="margin-top:10px;">When do you need care?</label>
         <div class="input-row">
           <select id="timeline" name="timeline" required>

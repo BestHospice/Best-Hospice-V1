@@ -3216,7 +3216,7 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
     <script src="/cookie-consent.js?v=2" defer></script>
     ${patientLanding ? `<link rel="preload" href="/fonts/dm-sans-v17-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/lora-v37-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/styles/city-care.bundle.css?v=1">` : ''}
+    <link rel="stylesheet" href="/styles/city-care.bundle.css?v=3">` : ''}
     <script src="/analytics-tracker.js?v=5" defer></script>
     <script src="/attribution.js" defer></script>
     <script src="/marketing-consent-loader.js?v=3" defer></script>
@@ -3317,7 +3317,7 @@ function renderDirectoryLookup(inline = false) {
   </section>`;
 }
 
-function renderCityRequest(city, zipFirst = false) {
+function renderCityRequest(city) {
   return `
     <div data-care-cookies></div>
     <script>
@@ -3338,26 +3338,16 @@ function renderCityRequest(city, zipFirst = false) {
         <p class="city-assurance">Free for families<span> · No obligation · No account required</span></p>
         <a class="city-call" href="tel:+12057391592" data-care-call>Call <span class="city-call-name">Best Hospice</span> <span>(205) 739-1592</span></a>
       </div>
-      <form id="search-form" aria-labelledby="callback-title" class="city-callback city-care-card city-care-primary" action="/search-results.html" method="post" data-city-request${zipFirst ? ' data-zip-first' : ''}>
-        ${zipFirst ? `<div class="zip-intro" hidden>
-          <p class="zip-step">Step 1 of 2</p>
-          <h2 id="zip-intro-title">Find care for someone you love</h2>
-          <p>Enter the ZIP code where care is needed to see how many participating providers match.</p>
-        </div>` : ''}
-        ${zipFirst ? `<div class="zip-result" hidden>
-          <div class="zip-meta"><span class="zip-step">Step 2 of 2</span><button type="button" class="zip-link" data-change-zip>Change ZIP</button></div>
-          <h2 id="zip-match-title" tabindex="-1"></h2>
-          <p data-match-explanation></p>
-        </div>` : ''}
+      <form id="search-form" aria-labelledby="callback-title" class="city-callback city-care-card city-care-primary" action="/search-results.html" method="post" data-city-request>
         <div class="callback-heading">
           <h2 id="callback-title">Request a free callback</h2>
-          <p>We’ll check your ZIP and show you if there’s a match. Local providers may call to discuss care.</p>
+          <p>Enter the ZIP where care is needed. No one is contacted until you submit.</p>
         </div>
         <div class="city-fields">
           <label>Care ZIP code
-            <input name="zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" placeholder="5-digit ZIP" autocomplete="postal-code" required>
+            <input name="zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" placeholder="5-digit ZIP" autocomplete="postal-code" aria-describedby="zip-status" required>
           </label>
-          <label>${zipFirst ? 'How soon do you need help?' : 'When needed?'}
+          <label>When needed?
             <select name="timeline" required>
               <option value="">Select timing</option>
               <option>Urgently (within days)</option>
@@ -3367,14 +3357,8 @@ function renderCityRequest(city, zipFirst = false) {
             </select>
           </label>
         </div>
-        ${zipFirst ? `<div class="zip-actions" hidden>
-          <button type="button" data-check-zip>Find care near me <span aria-hidden="true">→</span></button>
-          <p role="status" data-zip-status></p>
-          <button type="button" class="zip-link" data-skip-preview hidden>Continue without a preview</button>
-          <p class="zip-trust">Free for families · No obligation · No account needed</p>
-          <p>Checking your ZIP won’t contact anyone.</p>
-        </div>` : ''}
-        <label>${zipFirst ? 'What’s the best number to reach you?' : 'Callback number'}
+        <span class="city-zip-status" id="zip-status" role="status" aria-atomic="true"></span>
+        <label>Callback number
           <input name="contactPhone" type="tel" autocomplete="tel" maxlength="40" placeholder="(555) 123-4567" required>
         </label>
         <details>
@@ -3405,25 +3389,8 @@ function renderCityRequest(city, zipFirst = false) {
         <p class="city-fallback">If the form doesn’t load, <a href="tel:+12057391592" data-care-call>call Best Hospice</a>.</p>
         <p class="city-match-note">Each provider confirms coverage and availability.</p>
       </form>
-      ${zipFirst ? `<script>
-        // Paint the ZIP screen before deferred scripts run. Keep the ordinary
-        // callback form available if the ZIP enhancement fails to initialize.
-        (() => {
-          if (!window.fetch || !window.AbortController) return;
-          const form = document.currentScript.previousElementSibling;
-          const intro = form.querySelector('.zip-intro');
-          const actions = form.querySelector('.zip-actions');
-          actions.inert = true;
-          form.dataset.step = 'zip';
-          document.addEventListener('DOMContentLoaded', () => {
-            actions.inert = false;
-            if (intro.hidden) delete form.dataset.step;
-          }, {once:true});
-        })();
-      </script>` : ''}
       <script src="/care-contact.js?v=5" defer></script>
-      <script src="/care-options.js?v=1" defer></script>
-      ${zipFirst ? '<script src="/phoenix-care.js?v=2" defer></script>' : ''}
+      <script src="/care-options.js?v=3" defer></script>
     </div>`;
 }
 
@@ -3446,9 +3413,7 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
   });
   const guide = serviceKey === 'hospice-care' && arizonaCareGuides[placeSlug];
   const arizonaPilotCity = Boolean(guide);
-  const inlineRequest = arizonaPilotCity && [
-    'phoenix-az', 'tucson-az', 'scottsdale-az', 'chandler-az', 'mesa-az', 'glendale-az', 'fountain-hills-az'
-  ].includes(placeSlug);
+  const inlineRequest = arizonaPilotCity;
   const summary = cmsLocationSummary.places?.[`${serviceKey}/${placeSlug}`];
   const title = guide ? guide.title.replace('{count} ', summary?.agencies?.length ? summary.agencies.length + ' ' : '') : cityMeta.title;
   const description = guide
@@ -3507,33 +3472,10 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
     )
     .join('');
 
-  const zipIntro = `
-      <div class="city-care-intro"><p class="city-eyebrow">FOR FAMILIES IN ${escapeHtml(city.toUpperCase())}, ARIZONA</p>
-        <h1 id="city-care-title">Hospice care in ${escapeHtml(city)}.<br><em>A clearer next step.</em></h1>
-        <p class="city-care-summary">Tell us where and when care is needed so nearby hospice providers can reach you. Free for families.</p>
-        <div class="city-actions"><a class="city-request-link" href="/search.html?care=hospice#search-form">Request hospice care <span aria-hidden="true">→</span></a>
-          <a class="city-call" href="tel:+12057391592" data-care-call>Call Best Hospice <span>(205) 739-1592</span></a>
-        </div>
-      </div>
-    `;
-  const zipPanel = `
-        <div class="city-care-card city-care-primary">
-          <span class="city-care-icon" aria-hidden="true">♡</span><p class="city-eyebrow">START HERE</p>
-          <h2>Care starts<br>close to home.</h2>
-          <p>Looking in ${escapeHtml(city)} or a nearby community? Your exact ZIP helps us check available partner matches.</p>
-          <form action="/search.html" method="get" class="city-zip-form">
-            <input type="hidden" name="care" value="hospice">
-            <label for="care-zip">ZIP code where care is needed</label>
-            <div><input id="care-zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}" maxlength="5" required placeholder="5-digit ZIP" aria-describedby="city-zip-help"><button type="submit">Find care <span aria-hidden="true">→</span></button></div>
-            <p id="city-zip-help">Next: tell us how to reach you and when care is needed. Entering a ZIP here does not send a request.</p>
-          </form>
-          <p class="city-care-free">Free for families · No account needed</p>
-        </div>`;
-  const patientHero = arizonaPilotCity ? `
-    <section class="city-care-hero${inlineRequest ? ' city-direct' : ''}" aria-labelledby="city-care-title">
-      ${inlineRequest ? renderCityRequest(city, placeSlug === 'phoenix-az') : zipIntro}
-      <div class="${inlineRequest ? 'city-direct-guides' : 'city-care-deck'}">
-        ${inlineRequest ? '' : zipPanel}
+  const patientHero = inlineRequest ? `
+    <section class="city-care-hero city-direct" aria-labelledby="city-care-title">
+      ${renderCityRequest(city)}
+      <div class="city-direct-guides">
         <div class="city-care-side">
           ${cityComparison ? `<a class="city-care-card" href="#agency-scores">
             <span class="city-eyebrow">MEDICARE DATA · ${escapeHtml(cityComparison.release)}</span>
@@ -3541,7 +3483,7 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
             <p>${rates.length} have published caregiver recommendations. ${summary.extraRecommendations ? `That includes ${summary.extraRecommendations} without a star rating.` : 'See how their scores compare.'}</p>
             <span class="city-card-link">See hospice names and scores <span aria-hidden="true">→</span></span>
           </a>` : `<a class="city-care-card" href="#city-care-guide"><h2>Your ${escapeHtml(city)} care guide</h2><p>Review local options and prepare for a conversation with a hospice team.</p></a>`}
-          ${inlineRequest ? '<div data-care-tools></div>' : ''}
+          <div data-care-tools></div>
           <a class="city-care-card" href="/guides/how-to-pay-for-hospice-care-arizona"><span class="city-eyebrow">UNDERSTAND THE COST</span><h2>Who pays for hospice in Arizona?</h2><p>Learn about Medicare hospice coverage and questions to ask about costs.</p><span class="city-card-link">Explore payment options <span aria-hidden="true">→</span></span></a>
         </div>
       </div>

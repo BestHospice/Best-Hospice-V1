@@ -1,5 +1,5 @@
-// A preview is voluntary and never sends contact information. If a list is
-// shown, subsequent matching may remove recipients but must not add new ones.
+// A coverage lookup sends only the ZIP. After a preview, matching can remove
+// recipients but cannot add new ones.
 (() => {
   const scope = document.querySelector('select[name="careScope"]');
   if (!scope) return;
@@ -11,6 +11,7 @@
     if (fromSearch && careScopeLabel(fromSearch)) scope.value = fromSearch;
   }
   const panel = form.querySelector('.scope-preview');
+  const status = form.querySelector('#zip-status');
   const button = panel.querySelector('button');
   const message = panel.querySelector('[data-summary]');
   const details = panel.querySelector('details');
@@ -22,10 +23,18 @@
   ids.name = 'previewIds';
   ids.disabled = true;
   form.appendChild(ids);
-  let records, active, checkedZip;
+  let records, active, checkedZip, scheduled;
+  let requestedList = false;
+  function track(event) {
+    if (!status) return;
+    try { window.trackBhhhEvent?.(event); } catch (_) { /* Analytics is optional. */ }
+  }
   const reset = () => {
+    clearTimeout(scheduled);
     active?.abort();
     active = null;
+    requestedList = false;
+    if (status) status.textContent = '';
     checkedZip = records = undefined;
     button.disabled = false;
     button.hidden = false;
@@ -38,14 +47,21 @@
     list.replaceChildren();
   };
   function show() {
-    consent.checked = false;
     if (!records) return;
     const matches = records.filter(p => matchesCareScope(p, scope.value));
     ids.value = matches.map(p => p.id).join(',');
     ids.disabled = false;
     const n = matches.length;
+    if (status) {
+      const label = scope.value === 'hospice' ? 'hospice ' : '';
+      status.textContent = n ? n + ' ' + label + (n === 1 ? 'location matches' : 'locations match')
+        : '';
+      // An automatic check must not expand the list, move the form or undo
+      // consent given while the request was pending.
+      if (!requestedList) return;
+    }
     details.hidden = !n;
-    details.open = false;
+    details.open = !!status && !!n;
     details.querySelector('summary').textContent = 'See matching locations (' + n + ')';
     list.replaceChildren(...matches.map(p => {
       const item = document.createElement('li');
@@ -54,8 +70,8 @@
       return item;
     }));
     message.textContent = n ? 'Only these locations may receive this request. Each confirms availability.'
-      : 'No locations match this choice. Best Hospice can still help look for care.';
-    if (initialText) submit.firstChild.nodeValue = n ? initialText : 'Ask Best Hospice for help ';
+      : 'Best Hospice can review your request and follow up by phone.';
+    if (initialText) submit.firstChild.nodeValue = initialText;
   }
   function preview(data) {
     if (!Array.isArray(data?.locations) || data.locations.length !== data.total ||
@@ -67,14 +83,21 @@
   }
   form.addEventListener('coverage-preview', event => {
     reset();
+    requestedList = true;
     button.hidden = preview(event.detail);
   });
-  scope.addEventListener('change',show);
-  zip.addEventListener('input',reset);
+  scope.addEventListener('change', () => {
+    consent.checked = false;
+    show();
+  });
+  zip.addEventListener('input', () => {
+    reset();
+    scheduleCheck();
+  });
   form.addEventListener('reset',reset);
   document.addEventListener('submit',event => {
     if (event.target !== form || form.dataset.step === 'zip') return;
-    if (active) {
+    if (active && requestedList) {
       event.preventDefault();
       event.stopImmediatePropagation();
       message.textContent = 'Please wait while we check coverage.';
@@ -89,13 +112,20 @@
   }, true);
   if (!window.fetch || !window.AbortController) return;
   panel.hidden = false;
-  button.addEventListener('click',async () => {
-    if (!zip.reportValidity() || active) return;
+  function scheduleCheck() {
+    if (!status || !window.fetch || !window.AbortController || !/^\d{5}$/.test(zip.value)) return;
+    clearTimeout(scheduled);
+    scheduled = setTimeout(() => {
+      if (!active && !records && /^\d{5}$/.test(zip.value)) lookup();
+    }, 220);
+  }
+  async function lookup() {
     const value = zip.value;
     const controller = new AbortController();
     active = controller;
-    button.disabled = true;
-    message.textContent = 'Checking coverage…';
+    if (status) status.textContent = 'Checking your ZIP…';
+    else message.textContent = 'Checking coverage…';
+    track('care_zip_check');
     const timer = setTimeout(() => controller.abort(),8500);
     try {
       const response = await fetch('/api/search/coverage-preview',{
@@ -106,9 +136,17 @@
       const data = await response.json();
       if (active !== controller || zip.value !== value) return;
       if (!preview(data)) throw Error();
-      button.hidden = true;
+      button.hidden = requestedList;
+      track(data.total ? 'care_zip_result' : 'care_zip_empty');
     } catch {
-      if (active === controller) message.textContent = 'Unable to preview locations. Retry or submit to check your selection.';
+      if (active === controller && zip.value === value) {
+        track('care_zip_error');
+        if (status) {
+          message.textContent = '';
+          status.textContent = 'We’ll check when you submit.';
+        } else message.textContent = 'Unable to preview locations. Retry or submit to check your selection.';
+        requestedList = false;
+      }
     } finally {
       clearTimeout(timer);
       if (active === controller) {
@@ -116,9 +154,25 @@
         button.disabled = false;
       }
     }
+  }
+  button.addEventListener('click', () => {
+    if (!zip.reportValidity()) return;
+    clearTimeout(scheduled);
+    if (records && checkedZip !== zip.value) reset();
+    requestedList = true;
+    consent.checked = false;
+    if (records) {
+      show();
+      button.hidden = true;
+      return;
+    }
+    button.disabled = true;
+    if (!active) return lookup();
   });
 
   window.addEventListener('pageshow',e => {
-    if (e.persisted) { reset(); button.hidden = false; }
+    if (e.persisted) reset();
+    scheduleCheck();
   });
+  scheduleCheck();
 })();

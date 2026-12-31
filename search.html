@@ -17,9 +17,9 @@
   <link rel="stylesheet" href="styles-modern.css" />    <link rel="stylesheet" href="/styles/main.css" />
 
 <script src="/abel-chat.js?v=2" defer></script>
-  <link rel="stylesheet" href="/styles/care-options.css?v=1">
+  <link rel="stylesheet" href="/styles/care-options.css?v=3">
   <script src="/care-contact.js?v=5" defer></script>
-  <script src="/care-options.js?v=1" defer></script>
+  <script src="/care-options.js?v=3" defer></script>
   <script src="/cookie-consent.js?v=2" defer></script>
   <script src="/analytics-tracker.js?v=5" defer></script>
   <script src="/attribution.js" defer></script>
@@ -142,7 +142,7 @@ body.search-page .care-trust { text-align:center; font-size:12px; margin:0; }
           <div class="care-row">
             <div>
               <label for="zip" class="label">Care ZIP code</label>
-              <div class="input-row"><input id="zip" name="zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" placeholder="e.g. 85712" autocomplete="postal-code" required /></div>
+              <div class="input-row"><input id="zip" name="zip" aria-describedby="zip-status" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" placeholder="e.g. 85712" autocomplete="postal-code" required /></div>
             </div>
             <div>
               <label for="timeline" class="label">When is care needed?</label>
@@ -155,6 +155,7 @@ body.search-page .care-trust { text-align:center; font-size:12px; margin:0; }
               </select></div>
             </div>
           </div>
+          <span class="city-zip-status" id="zip-status" role="status" aria-atomic="true"></span>
           <label for="contact-phone" class="label" style="margin-top:10px;">Phone number (required)</label>
           <div class="input-row">
             <input id="contact-phone" name="contactPhone" type="tel" autocomplete="tel" maxlength="40" placeholder="(555) 123-4567" required />

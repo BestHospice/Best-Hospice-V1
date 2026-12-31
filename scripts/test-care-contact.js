@@ -9,6 +9,9 @@ for (const file of ['search.html', 'phoenix.html', 'home-care-landing.html']) {
   assert.match(html, /action="search-results.html" method="post"/);
   assert.match(html, /<button type="submit" disabled/);
   assert.match(html, /More than one provider/);
+  assert.match(html, /name="zip"[^>]*aria-describedby="zip-status"/);
+  assert.equal((html.match(/id="zip-status" role="status"/g)||[]).length,1);
+  assert.ok(html.includes('/care-options.js?v=3') && html.includes('/styles/care-options.css?v=3'));
   const phone = html.match(/<input[^>]*name="contactPhone"[^>]*>/)[0];
   const email = html.match(/<input[^>]*name="contactEmail"[^>]*>/)[0];
   assert.match(phone, /type="tel"/);
@@ -60,7 +63,9 @@ vm.runInNewContext(results.slice(results.indexOf('function confirmCoverageReques
   assert.equal(calls[1].payload.attribution.first.landingPage, '/guides/example');
   assert.equal(button.disabled, true);
   assert.equal(button.style.display, 'none');
-  assert.match(status.textContent, /received your request/);
+  assert.match(status.textContent, /Best Hospice received your request/);
+  const card = read('search-results.html').split('id="no-providers-card"')[1].split('</section>')[0];
+  assert.doesNotMatch(card, /no (participating|matching|providers)|couldn.t match|contacted a provider/i);
   console.log('PASS: three forms, phone-only validation, optional email, waitlist retry and confirmation');
 })().catch(error => { console.error(error); process.exitCode = 1; });
 

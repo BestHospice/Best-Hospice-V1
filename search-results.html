@@ -51,7 +51,7 @@
       <div class="hero-body">
         <div class="hero-text">
           <h1>Matching you with local providers</h1>
-          <p class="tagline">We’re preparing your matched provider list now.</p>
+          <p class="tagline">We’re checking your care request.</p>
         </div>
       </div>
     </header>
@@ -69,20 +69,17 @@
       </section>
 
       <section id="no-providers-card" class="card optional-details-card hidden">
-        <h3 class="optional-title">We can help you look for care.</h3>
-        <p class="note optional-subtitle">No participating provider matched your selection near <span id="no-provider-city">your city</span>. Other agencies may serve this area.</p>
-        <p class="note optional-subtitle">You can also explore other options.</p>
+        <h3 class="optional-title">Help finding care near <span id="no-provider-city">you</span></h3>
+        <p id="waitlist-status" role="status" class="note optional-status"></p>
+        <div class="input-row" style="margin-top:8px;">
+          <button id="waitlist-submit" class="button" type="button" style="display:none">Try again</button>
+        </div>
+        <p class="note optional-subtitle">You can also reach out directly.</p>
         <ol class="bullets" style="margin-top:0;">
-          <li>We can use your phone number to follow up when a partner becomes available.</li>
           <li>Call us directly at <a href="tel:+12057391592">(205) 739-1592</a> and we'll do our best to point you in the right direction.</li>
           <li>Email us at <a href="mailto:contact@besthospice.com">contact@besthospice.com</a>.</li>
           <li><a href="/compare-hospices.html">Compare hospices by ZIP</a> or visit Medicare’s Care Compare at <a href="https://www.medicare.gov/care-compare" target="_blank" rel="noopener">medicare.gov/care-compare</a> to search for hospice providers in your area in the meantime.</li>
         </ol>
-        <p class="note optional-subtitle">We're sorry we couldn't match you today. Your family deserves the best care possible and we're working hard to make that happen everywhere.</p>
-        <div class="input-row" style="margin-top:8px;">
-          <button id="waitlist-submit" class="button" type="button" style="display:none">Try again</button>
-        </div>
-        <p id="waitlist-status" role="status" class="note optional-status"></p>
       </section>
 
       <section id="map-section" class="layout card hidden">
@@ -159,6 +156,6 @@
   </div>
 
   <script src="/care-contact.js?v=5"></script>
-  <script src="search-results.js?v=7" defer></script>
+  <script src="search-results.js?v=8" defer></script>
 </body>
 </html>

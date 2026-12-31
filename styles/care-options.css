@@ -22,3 +22,10 @@ form .scope-preview button[data-preview][hidden] {display:none}
 .scope-preview summary {cursor:pointer; color:#1c5b4d; font-weight:600; padding:6px 0}
 .scope-preview ul {margin:5px 0;max-height:180px;overflow:auto;padding-left:22px}
 .scope-preview li {margin:5px 0}
+
+
+/* Reserve one line even when the ZIP is incomplete or has no matches. */
+.city-zip-status {
+  display:block; min-height:1.4em; color:#235e50; text-align:left;
+  font:500 .875rem/1.4 'DM Sans',sans-serif;
+}

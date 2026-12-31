@@ -193,7 +193,7 @@ async function loadRemoteProviders() {
 function renderResults(centers, label) {
   resultsList.innerHTML = '';
   if (!centers.length) {
-    setStatus('No providers found within 60 miles. Try another ZIP.', true);
+    setStatus('', false);
     return;
   }
   centers.forEach((center, index) => {
@@ -324,6 +324,10 @@ function showNoProvidersState(cityName) {
   optionalCard?.classList.add('hidden');
   mapSection.classList.add('hidden');
   if (noProviderCityEl) noProviderCityEl.textContent = cityName || 'your area';
+  const heading = document.querySelector('.hero-text h1');
+  const tagline = document.querySelector('.hero-text .tagline');
+  if (heading) heading.textContent = 'Your care request';
+  if (tagline) tagline.textContent = 'Best Hospice can help you explore local options.';
   if (waitlistStatusEl) waitlistStatusEl.textContent = '';
   noProvidersCard?.classList.remove('hidden');
   if (typeof window.trackBhhhEvent === 'function') {
@@ -476,6 +480,15 @@ async function startResultsFlow() {
       return;
     }
 
+    // A completed ZIP lookup with an empty recipient list has already
+    // checked coverage. Save directly, even if a second lookup would fail.
+    if (currentScope && params.get('previewIds') === '') {
+      showNoProvidersState(currentZip);
+      setStatus('', false);
+      await saveCoverageRequest();
+      return;
+    }
+
     reassuranceCard.classList.remove('hidden');
     reassuranceMessage.textContent = 'We are matching providers in your area now...';
     setStatus('Searching local providers...');
@@ -607,7 +620,7 @@ function confirmCoverageRequest() {
   window.trackBhhhEvent?.('coverage_saved');
   waitlistSubmitBtn.style.display = 'none';
   waitlistSubmitBtn.disabled = true;
-  waitlistStatusEl.textContent = 'We received your request and can follow up by phone when coverage is available.';
+  waitlistStatusEl.textContent = 'Best Hospice received your request. Our team can follow up by phone to help you find care.';
   waitlistStatusEl.style.color = '#0f766e';
 }
 
