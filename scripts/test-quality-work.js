@@ -1,6 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {ensureQualityWork,opportunities,registerWork,makePreview,nextProgress}=require('../provider-quality-work');
+const guides=require('../quality-guides');
 const registry=require('../data/cms-hospice-quality-measures.json').measures.filter(m=>m.surfaced);
 const source='cms_hospice',ccn='999999',code='H_011_01_OBSERVED';
 const period={start:'2024-01-01',end:'2025-12-31'};
@@ -11,6 +12,15 @@ const review=overrides=>opportunities({...q,measures:[{...measure,...overrides}]
 for(const def of registry) {
   const p=review({measureCode:def.measureCode});
   assert(p.check&&p.trial&&p.numerator&&p.denominator&&p.definition);
+  const choices=guides.options(p.code);
+  assert.equal(new Set(choices.map(t=>t.key)).size,3);
+  for(const t of choices){
+    const chosen=guides.select(p,{taskKey:t.key});
+    const msg=guides.message(chosen,'2027-01-01','Demo');
+    for(const k of ['title','check','trial','numerator','denominator','definition']) assert(t[k]&&msg.text.includes(t[k]));
+    assert.equal(chosen.evidence,p.evidence);
+    assert(!msg.text.includes('undefined'));
+  }
 }
 assert.equal(review({}).kind,'Investigate');
 assert.equal(review({direction:'lower_better'}).kind,'Strength');
@@ -20,6 +30,12 @@ assert(!review({overlapChecks:[{minSharedZips:2,comparableCount:4,median:33}]}).
 for (const values of [{peers:{comparableCount:4,median:5}},{provider:{published:true,suppressed:true,value:0}},{comparisonAllowed:false},
   {period:null},{measureCode:'invalid'},{direction:'unknown'},{provider:{published:false,suppressed:false,value:5}}]) assert.equal(review(values),undefined);
 assert.equal(opportunities({...q,status:'no_verified_identity'}).length,0);
+const custom={title:'Review scheduling handoffs',check:'Review the last ten staff handoffs and report the total.',numerator:'Handoffs with a backup',denominator:'handoffs checked'};
+const selection=changes=>guides.select(review({}),{taskKey:'custom',custom:{...custom,...changes}});
+assert.equal(selection({}).check,custom.check);
+for (const changes of [{title:'x'},{check:'Add a note to https://example.org'},{check:'Contact team@example.org'},{check:'Call (555) 010-2000'},{title:'007\nBcc: example'},{numerator:''},{check:'a'.repeat(451)}])assert.throws(()=>selection(changes));
+assert.throws(()=>guides.select(review({}),{taskKey:'handoff'}));
+assert.throws(()=>guides.select(review({}),{taskKey:'backup',custom}));
 const ctx={providerId:'a',provider:{name:'Demo Hospice'},providerUserId:'test'};
 const due=new Date(Date.now()+86400000*30).toISOString().slice(0,10);
 const request={code,recipient:'employee@example.test',due,location:'a'};
@@ -39,11 +55,11 @@ async function pg(){
   const routes={},app={};
   for(const method of ['get','post'])app[method]=(path,auth,handler)=>{assert.equal(auth,guard);routes[path]=handler;};
   const guard=()=>{};
-  let sends=0,throwMail=false;
+  let sends=0,throwMail=false,lastMessage='';
   const chosen={ccn:'999998',name:'Example',sharedZipCount:4};
   registerWork(app,{db,auth:guard,context:async id=>id?{...ctx,providerId:id}:null,quality:async()=>q,
     competitors:async()=>({status:'resolved',competitors:[chosen]}),mailReady:()=>true,
-    send:async(to,subject,html)=>{sends++;assert.equal(to,request.recipient);assert(html.includes('60%'));assert(!html.includes('injected'));if(throwMail) throw Error('uncertain');}});
+    send:async(to,subject,html)=>{sends++;lastMessage=html;assert.equal(to,request.recipient);assert(html.includes('60%'));assert(!html.includes('injected'));if(throwMail) throw Error('uncertain');}});
   async function call(path,body={},id='a'){
     const res={code:200,set(){},status(n){this.code=n;return this;},json(data){this.data=data;}};
     await routes['/api/provider/quality-work'+path]({body,providerUserId:id},res);
@@ -75,6 +91,32 @@ async function pg(){
     assert.equal((await call('/create',{...b,previewId:fresh.id})).data.delivery,'unconfirmed');
     assert.equal((await call('/create',{...b,previewId:fresh.id})).code,409);
     assert.equal(sends,2);
+    throwMail=false;
+    assert.equal((await call('/preview',{...request,taskKey:'handoff'})).code,400);
+    const backup={...request,taskKey:'backup'};
+    const backupId=(await call('/preview',backup)).data.id;
+    const approved={...backup,previewId:backupId,confirmEmployee:true};
+    assert.equal((await call('/create',{...approved,taskKey:'preferences'})).code,409);
+    assert.equal((await call('/create',approved)).data.delivery,'accepted');
+    assert(lastMessage.includes('Verify backup coverage'));
+    const write={...request,taskKey:'custom',custom};
+    const check=(await call('/preview',write)).data;
+    assert(check.text.includes(custom.title)&&check.text.includes(custom.check));
+    const ready={...write,confirmEmployee:true,previewId:check.id};
+    assert.equal((await call('/create',ready)).code,409);
+    ready.confirmNoPatientData=true;
+    assert.equal((await call('/create',{...ready,custom:{...custom,check:'Changed after preview.'}})).code,409);
+    assert.equal((await call('/create',ready)).data.delivery,'accepted');
+    assert(lastMessage.includes(custom.title)&&lastMessage.includes(custom.numerator));
+    assert.equal((await call('/preview',{...write,custom:{...custom,title:custom.title.toUpperCase()}})).code,409);
+    assert.equal(sends,4);
+    await ensureQualityWork(db);
+    const active=(await call('')).data.tasks.filter(t=>t.status!=='completed');
+    assert.equal(active.length,3);
+    assert.equal(active.find(t=>t.snapshot.taskKey==='custom').snapshot.check,custom.check);
+    assert.equal((await call('',{},'b')).data.tasks.length,0);
+    console.log('PASS concurrent tasks per measure, custom preview integrity, duplicate prevention and startup');
+
     assert.equal((await call('/watch',{location:'a',ccns:['invalid']})).code,400);
     assert.equal((await call('/watch',{location:'a',ccns:[chosen.ccn]})).code,200);
     const releases=['2026-02-05','2026-05-05','2026-08-05','2026-11-05'];

@@ -799,6 +799,7 @@ model QualityTask {
   provider   Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
   createdBy  String
   code       String
+  taskKey    String   @default("base")
   snapshot   Json
   due        String
   recipient  String?

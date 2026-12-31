@@ -67,11 +67,11 @@ async function buildPortfolio(db, accountId, { quality, funnel, now = new Date()
     try {
       const tasks = await db.qualityTask.findMany({
         where:{providerId:{in:locations.map(p=>p.id)},status:{not:'completed'}},
-        select:{providerId:true,due:true,status:true,code:true},orderBy:{due:'asc'}
+        select:{providerId:true,due:true,status:true,code:true,snapshot:true},orderBy:{due:'asc'}
       });
       const labels = new Map(require('./data/cms-hospice-quality-measures.json').measures.map(m=>[m.measureCode,m.shortLabel]));
       for (const office of locations) office.openTasks=tasks.filter(t=>t.providerId===office.id)
-        .map(t=>({label:labels.get(t.code)||'Quality review',due:t.due,status:t.status}));
+        .map(t=>({label:(labels.get(t.code)||'Quality review')+(t.snapshot?.title?' · '+(t.snapshot.taskKey==='custom'?'Custom task':t.snapshot.title):''),due:t.due,status:t.status}));
     } catch { /* Keep the office selector available during migration. */ }
   }
   const groups = new Map();

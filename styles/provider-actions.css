@@ -55,3 +55,13 @@ summary{cursor:pointer;padding:8px 0;color:var(--green);font-weight:600}
 @media print{#meeting h2{break-after:avoid-page}#meeting article{padding:10px 14px;margin:8px 0}#meeting article p{margin:6px 0}}
 @media print{#sample{display:none}#meeting h2{margin-bottom:6px}}
 #confirm{padding-bottom:12px}
+.suggestions{margin:22px 0 5px}
+.task-menu{display:grid;gap:8px;margin-bottom:16px}
+.task-choice{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:14px;width:100%;background:var(--cream);color:var(--ink);border:1px solid var(--line);border-radius:15px;padding:14px 16px}
+.task-choice:hover,.task-choice:focus-visible{background:var(--pale);border-color:var(--green);filter:none}
+.task-choice small{display:block;font-weight:400;margin-top:2px}
+.task-link{color:var(--green);font-size:.87rem;white-space:nowrap}
+#custom~.task-choice{margin-top:10px}
+textarea{display:block;width:100%;font:inherit;font-weight:400;color:var(--ink);border-radius:10px;border:1px solid #8ba89c;padding:10px;margin-top:6px;resize:vertical}
+textarea:focus-visible{outline:3px solid #b48035;outline-offset:3px}
+@media(max-width:500px){.task-choice{padding:12px;gap:8px;font-size:.94rem}.task-link{font-size:.8rem}.task-choice small{font-size:.83rem}}

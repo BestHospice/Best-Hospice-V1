@@ -33,12 +33,14 @@
     return value;
   }
   const planFor=code=>data.plans.find(p=>p.code===code);
-  const active=code=>data.tasks.find(t=>t.code===code&&t.status!=='completed');
+  const active=code=>data.tasks.filter(t=>t.code===code&&t.status!=='completed');
   const metrics=p=>'<div class="stats"><div><strong>'+fmt(p.value,p.unit)+'</strong>Your score</div><div><strong>'+
     fmt(p.median,p.unit)+'</strong>Local median</div><div><strong>'+p.count+'</strong>Peers</div></div>';
-  const steps=p=>'<dl><dt>Check first</dt><dd>'+esc(p.check)+'</dd><dt>Only if confirmed</dt><dd>'+esc(p.trial)+
+  const timeframe=p=>p.taskKey==='components'?'Compare distinct published periods only when new figures are available.':
+    'If you test a change, compare the 30 days before it with the next 30 days.';
+  const steps=p=>'<dl><dt>What to review</dt><dd>'+esc(p.check)+'</dd><dt>What to do with the findings</dt><dd>'+esc(p.trial)+
     '</dd><dt>What to count</dt><dd>'+esc(p.numerator)+' out of all '+esc(p.denominator)+'. '+esc(p.definition)+
-    '</dd></dl><p class="sub">Compare the 30 days before the test with the next 30 days. This internal count does not predict a CMS score.</p>';
+    '</dd></dl><p class="sub">'+timeframe(p)+' This internal count does not predict a CMS score.</p>';
   const tag=s=>'<span class="tag '+(s==='Investigate'?'warm':'')+'">'+esc(s)+'</span>';
   function reviews(){
     const root=el('reviews');
@@ -50,19 +52,35 @@
       selected=null;
       announce('That measure has no eligible comparison for this office. Check the location and choose another review.');
     }
-    const t=active(p.code);
+    const options=window.qualityGuides.options(p.code);
+    const activeTasks=active(p.code);
     root.innerHTML='<div class="grid"><div class="choices">'+data.plans.map(v=>
       '<button data-code="'+esc(v.code)+'" aria-pressed="'+(v===p)+'">'+esc(v.label)+'<small>'+
-      (active(v.code)?'Open task':esc(v.kind))+' · '+fmt(v.value,v.unit)+' vs '+fmt(v.median,v.unit)+'</small></button>').join('')+
+      (active(v.code).length?active(v.code).length+' open':esc(v.kind))+' · '+fmt(v.value,v.unit)+' vs '+fmt(v.median,v.unit)+'</small></button>').join('')+
       '</div><label class="mobile">Choose a measure<select id="measure">'+pick(Object.fromEntries(data.plans.map(v=>[v.code,v.label])),p.code)+'</select></label>'+
       '<article class="card"><div class="row">'+tag(p.kind)+'<small>'+esc(p.owner)+'</small></div><h2>'+esc(p.label)+'</h2>'+
       metrics(p)+'<p class="sub">'+date(p.period.start)+' to '+date(p.period.end)+' · CCN '+esc(p.ccn)+'</p><p>'+esc(p.why)+'</p>'+
       '<details><summary>How to interpret this comparison</summary>'+esc(p.evidence)+'<p>'+esc(p.note)+'</p></details>'+
-      (p.kind==='Review'?'<p class="notice">'+esc(p.note)+'</p>':'')+steps(p)+
-      '<button id="create">'+(t?'View open task':'Create a task')+'</button></article></div>';
+      (p.kind==='Review'?'<p class="notice">'+esc(p.note)+'</p>':'')+
+      '<h3 class="suggestions">Suggested tasks</h3><p class="sub">Select a task to review the instructions and assign it. You can run different checks at the same time.</p>'+
+      '<div class="task-menu">'+options.map((option,i)=>{
+        const open=activeTasks.find(t=>(t.snapshot.taskKey||'base')===option.key);
+        return '<button class="task-choice" data-choice="'+i+'" '+(!i?'id="create"':'')+'><span>'+esc(open?.snapshot.title||option.title)+
+          '<small>'+(open?'Open · Due '+date(open.due):esc(option.owner))+'</small></span><span class="task-link">'+(open?'Update':'Review')+' →</span></button>';
+      }).join('')+'</div>'+
+      '<button id="custom">Write your own task</button>'+
+      activeTasks.filter(t=>t.snapshot.taskKey==='custom').map(t=>'<button class="task-choice" data-open="'+esc(t.id)+'"><span>'+esc(t.snapshot.title)+'<small>Custom · Due '+date(t.due)+'</small></span><span class="task-link">Update →</span></button>').join('')+
+      '</article></div>';
     root.querySelectorAll('[data-code]').forEach(b=>b.onclick=()=>{selected=b.dataset.code;reviews();});
     el('measure').onchange=e=>{selected=e.target.value;reviews();};
-    el('create').onclick=()=>t?edit(t):assign(p);
+    root.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{
+      const taskKey=options[b.dataset.choice].key;
+      const open=activeTasks.find(t=>(t.snapshot.taskKey||'base')===taskKey);
+      if(open) edit(open);
+      else assign(window.qualityGuides.select(p,{taskKey}),taskKey);
+    });
+    root.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>edit(activeTasks.find(t=>t.id===b.dataset.open)));
+    el('custom').onclick=()=>assign(p,'custom');
   }
   function modal(title,html){
     el('dialogTitle').textContent=title; el('form').innerHTML=html;el('error').textContent='';
@@ -86,9 +104,20 @@
       announce(e.message+' Refresh and check the task list before trying again.');
     } finally {el('close').disabled=false;saving=false;}
   }
-  function assign(p,values={}) {
-    modal('Create a task','<h3>'+esc(p.label)+'</h3><p>'+esc(p.owner)+' · '+esc(data.name)+'</p>'+
-      '<form id="assign"><label>Review due<input required type="date" min="'+offset(0)+'" max="'+offset(366)+'" id="due" value="'+esc(values.due||offset(30))+'"></label>'+
+  function assign(p,key,values={}) {
+    const custom=key==='custom', fields=values.custom||{};
+    const input=(id,label,example,min,required=true)=>'<label>'+label+'<input id="'+id+'" '+(required?'required ':'')+'minlength="'+min+'" maxlength="80" placeholder="'+example+'" value="'+esc(fields[id])+'"></label>';
+    const formContent=custom?
+      '<p class="notice">Describe the work only. Do not enter patient names, dates of birth, record numbers, links or contact details.</p>'+
+      input('title','Task title','Check weekend coverage',4)+
+      '<label>What should the employee check and bring back?<textarea required minlength="12" maxlength="450" rows="4" id="check" placeholder="Review the last ten weekend schedules. Count how many had a named backup and bring the total to the team meeting.">'+esc(fields.check)+'</textarea></label>'+
+      '<details id="countFields" '+(fields.numerator?'open':'')+'><summary>Choose what to count (optional)</summary>'+
+      '<p class="sub">Leave both blank to track items reviewed out of items selected.</p>'+
+      input('numerator','Count','Schedules with a named backup',3,false)+input('denominator','Out of','weekend schedules checked',3,false)+'</details>':
+      '<h3>'+esc(p.title)+'</h3><p class="sub">Suggested owner · '+esc(p.owner)+'</p>'+steps(p);
+    modal(custom?'Write your own task':'Assign a task','<div class="eyebrow">'+esc(p.label)+'</div>'+
+      '<form id="assign">'+formContent+
+      '<label>Review due<input required type="date" min="'+offset(0)+'" max="'+offset(366)+'" id="due" value="'+esc(values.due||offset(30))+'"></label>'+
       (data.canSend?'<label>Employee work email (optional)<input type="email" id="recipient" maxlength="254" value="'+esc(values.recipient)+'" placeholder="colleague@example.org"></label>'+
       '<p class="sub">Leave blank to keep this in the tracker. Email does not grant dashboard access. Only enter a colleague’s work address.</p>':
       '<p class="notice">Email unavailable for this account. You can still save the task.</p>')+
@@ -97,19 +126,28 @@
       e.preventDefault();
       const btn=e.submitter||el('assign').querySelector('button');
       btn.disabled=true;
-      const b={code:p.code,due:el('due').value,recipient:el('recipient')?.value.trim()||''};
+      const b={code:p.code,taskKey:key,due:el('due').value,recipient:el('recipient')?.value.trim()||''};
       const form=el('assign');
       try {
+        if(custom){
+          b.custom=Object.fromEntries(['title','check','numerator','denominator'].map(id=>[id,el(id).value.trim().replace(/\n/g,' ')]));
+          if(!!b.custom.numerator!==!!b.custom.denominator){
+            el('countFields').open=true;
+            throw Error('Fill in both count labels or leave both blank.');
+          }
+          window.qualityGuides.select(p,b);
+        }
         const x=await api('/preview',b);
         if(!form.isConnected||!el('dialog').open)return;
         modal(x.recipient?'Review email':'Review task','<p><b>'+(x.recipient?'To '+esc(x.recipient):'Tracker only')+'</b></p><p>'+esc(x.subject)+'</p>'+
           '<div class="mail">'+esc(x.text)+'</div><form id="confirm">'+
+          (custom?'<label><input type="checkbox" id="noPrivate" required> I checked the task and it contains no patient information.</label>':'')+
           (x.recipient?'<label><input type="checkbox" id="employee" required> I checked this address and confirm this employee is authorized to receive the task.</label>':'')+
           '<div class="row"><button type="button" class="light" id="edit">Edit</button><button>'+
           (x.recipient?'Generate task and send':'Generate task')+'</button></div></form>');
-        el('edit').onclick=()=>assign(p,b);
-        el('confirm').onsubmit=evt=>{evt.preventDefault();save('/create',{...b,previewId:x.id,confirmEmployee:!!el('employee')?.checked});};
-      } catch(err){el('error').textContent=err.message;btn.disabled=false;}
+        el('edit').onclick=()=>assign(p,key,b);
+        el('confirm').onsubmit=evt=>{evt.preventDefault();save('/create',{...b,previewId:x.id,confirmEmployee:!!el('employee')?.checked,confirmNoPatientData:!!el('noPrivate')?.checked});};
+      } catch(err){if(form.isConnected){el('error').textContent=err.message;btn.disabled=false;el('error').scrollIntoView({block:'nearest'});}}
     };
   }
   const rate=a=>a[0]+' / '+a[1]+' ('+Number((100*a[0]/a[1]).toFixed(1))+'%)';
@@ -118,8 +156,8 @@
     const p=t.snapshot,x=t.progress.at(-1);
     const field=(id,label)=>'<fieldset><legend>'+label+'</legend><div class="row">'+['Count','Total'].map((l,i)=>
       '<label>'+l+'<input type="number" min="'+i+'" step="1" max="1000000" id="'+id+i+'" value="'+(x?.[id]?.[i]??'')+'"></label>').join('')+'</div></fieldset>';
-    modal('Update review','<h3>'+esc(p.label)+'</h3><p>'+esc(p.numerator)+' out of all '+esc(p.denominator)+'. '+esc(p.definition)+'</p>'+
-      '<p class="sub">Use comparable 30-day windows. Enter aggregate counts only. Leave both fields empty if unknown.</p>'+
+    modal('Update review','<h3>'+esc(p.title||p.label)+'</h3><p>'+esc(p.check)+'</p><p>'+esc(p.numerator)+' out of all '+esc(p.denominator)+'. '+esc(p.definition)+'</p>'+
+      '<p class="sub">'+timeframe(p)+' Enter aggregate counts only. Leave both fields empty if unknown.</p>'+
       '<form id="progress">'+field('before','Before')+field('after','After')+
       '<label>Status<select id="status">'+pick(t.status==='planned'?names:{in_progress:names.in_progress,completed:names.completed},t.status)+'</select></label>'+
       '<label id="outcome" hidden>Outcome<select id="result">'+pick({'':'Choose outcome',...results})+'</select></label><button>Save progress</button></form>');
@@ -144,7 +182,7 @@
     const items=[...data.tasks].sort((a,b)=>Number(a.status==='completed')-Number(b.status==='completed')||a.due.localeCompare(b.due));
     el('tasks').innerHTML='<div class="row"><h2>Team tasks</h2><a href="#reviews">Choose a review</a></div>'+
       (items.map((t,i)=>'<article><div class="row">'+tag(names[t.status])+'<b>'+(t.status!=='completed'&&t.due<offset(0)?'Overdue · ':'Due ')+date(t.due)+'</b></div>'+
-        '<h3>'+esc(t.snapshot.label)+'</h3><p>'+esc(t.recipient||t.snapshot.owner)+' · '+esc(deliveries[t.delivery])+'</p>'+
+        '<div class="eyebrow">'+esc(t.snapshot.label)+'</div><h3>'+esc(t.snapshot.title||'Quality review')+'</h3><p>'+esc(t.recipient||t.snapshot.owner)+' · '+esc(deliveries[t.delivery])+'</p>'+
         '<p>'+counts(t.progress.at(-1))+'</p><details><summary>Assignment and history</summary><p>'+esc(t.snapshot.evidence)+'</p>'+
         '<p>'+esc(t.snapshot.note)+'</p>'+steps(t.snapshot)+'<p>Created '+date(t.createdAt)+'</p>'+
         t.progress.map(x=>'<p>'+date(x.at)+' · '+names[x.status]+' · '+counts(x)+'</p>').join('')+'</details>'+
@@ -208,9 +246,9 @@
       '<p>Optional. Enter minutes for equivalent reports. These numbers stay on this page and are excluded from print.</p>'+
       '<div class="row"><label>Previous method<input type="number" min="0" id="oldMinutes"></label><label>With Best Hospice<input type="number" min="0" id="newMinutes"></label></div><output id="time"></output></details>'+
       '<h1>Quality meeting report</h1><h2>'+esc(data.name)+'</h2><p>'+(sample?'Fictional sample · ':'')+esc([data.city,data.state,data.ccn?'CCN '+data.ccn:''].filter(Boolean).join(' · '))+' · Prepared '+date(offset(0))+'</p>'+
-      '<p>Decide which review to start, who owns it and what evidence would justify a change. Compare the same process over two 30-day periods.</p>'+
+      '<p>Decide which review to start, who owns it and what evidence would justify a change. For local process changes, compare the same activity over two 30-day periods.</p>'+
       '<h2>Open reviews and recent decisions</h2>'+(data.tasks.filter(t=>t.status!=='completed'||t.progress.at(-1)?.at>=offset(-30)).map(t=>
-      '<article><b>'+esc(t.snapshot.label)+'</b> · '+esc(t.snapshot.owner)+' · '+names[t.status]+' · Due '+date(t.due)+
+      '<article><b>'+esc(t.snapshot.title||t.snapshot.label)+'</b> · '+esc(t.snapshot.title?t.snapshot.label:t.snapshot.owner)+' · '+names[t.status]+' · Due '+date(t.due)+
       '<p>'+esc(t.snapshot.numerator)+' out of all '+esc(t.snapshot.denominator)+'</p>'+counts(t.progress.at(-1))+'</article>').join('')||
       '<p>No open tasks or completions in the last 30 days.</p>')+
       section('Priorities to investigate',data.plans.filter(p=>p.kind==='Investigate').slice(0,3))+
@@ -257,22 +295,32 @@
     if(!path&&!data){
       const plans=[['H_011_01_OBSERVED','Visits in the final days of life',64,73,'Investigate'],
         ['H_012_02_OBSERVED','Gaps in nursing visits',8,5,'Investigate'],
-        ['RECOMMEND_TBV','Would definitely recommend',91,84,'Strength']].map(([code,label,value,median,kind])=>{
+        ['RECOMMEND_TBV','Would definitely recommend',91,84,'Strength'],
+        ['H_012_00_OBSERVED','Care Index',8,9,'Investigate','of 10'],
+        ['H_008_01_OBSERVED','Comprehensive assessment at admission',97,96,'Strength'],
+        ['H_012_03_OBSERVED','Early live discharges',27,23,'Investigate'],
+        ['H_012_04_OBSERVED','Late live discharges',31,31,'Review'],
+        ['H_012_09_OBSERVED','Skilled nursing minutes on weekends',12,14,'Review'],
+        ['H_012_10_OBSERVED','Visits near death',92,89,'Strength'],
+        ['SUMMARY_STAR_RATING','Family caregiver survey rating',4,4,'Review','of 5 stars']
+      ].map(([code,label,value,median,kind,unit='%'])=>{
         const [why,owner,check,trial,numerator,denominator,definition]=window.qualityGuides[code];
-        return {code,label,value,median,kind,why,owner,check,trial,numerator,denominator,definition,unit:'%',count:24,ccn:'Sample',period:{start:'2024-01-01',end:'2025-12-31'},
-          evidence:'Fictional sample. '+value+'% vs '+median+'% median across 24 peers. Jan 2024 to Dec 2025.',
+        return {code,label,value,median,kind,why,owner,check,trial,numerator,denominator,definition,unit,count:24,ccn:'Sample',period:{start:'2024-01-01',end:'2025-12-31'},
+          evidence:'Fictional sample. '+fmt(value,unit)+' vs '+fmt(median,unit)+' median across 24 peers. Jan 2024 to Dec 2025.',
           note:'Review internal records first. A difference does not establish cause.'};
       });
       return {name:'Desert Willow Hospice',city:'Tucson',state:'AZ',ccn:'Sample',plans,canSend:true,canWatch:true,tasks:[
-        {id:'example',code:plans[1].code,snapshot:plans[1],status:'in_progress',createdAt:offset(-12),due:offset(18),delivery:'sample',progress:[{at:offset(-10),before:[8,12],status:'in_progress'}]}]};
+        {id:'example',code:plans[0].code,snapshot:window.qualityGuides.select(plans[0],{taskKey:'preferences'}),status:'in_progress',createdAt:offset(-12),due:offset(18),delivery:'sample',progress:[{at:offset(-10),before:[8,12],status:'in_progress'}]}]};
     }
     if(!path)return data;
     if(path==='/preview'){
-      const p=planFor(b.code);
+      const p=window.qualityGuides.select(planFor(b.code),b);
+      if(data.tasks.some(t=>t.code===b.code&&t.status!=='completed'&&(t.snapshot.taskKey||'base')===b.taskKey&&
+          (b.taskKey!=='custom'||t.snapshot.title.toLowerCase()===p.title.toLowerCase()))) throw Error('This task is already open.');
       return {...b,id:'sample',...window.qualityGuides.message(p,b.due,data.name)};
     }
     if(path==='/create'){
-      data.tasks.push({id:String(data.tasks.length),code:b.code,recipient:b.recipient,snapshot:planFor(b.code),createdAt:offset(0),due:b.due,delivery:'sample',status:'planned',progress:[]});
+      data.tasks.push({id:String(data.tasks.length),code:b.code,recipient:b.recipient,snapshot:window.qualityGuides.select(planFor(b.code),b),createdAt:offset(0),due:b.due,delivery:'sample',status:'planned',progress:[]});
       return {delivery:'sample'};
     }
     if(path==='/progress'){
@@ -281,7 +329,7 @@
     if(path==='/watch'){watched=examplePeers.filter(c=>b.ccns.includes(c.ccn));return {};}
     if(path==='/history')return {choices:examplePeers,selected:watched,archive:'2026-11-05',series:data.plans.map(p=>({...p,
       series:[null,...watched].map(c=>{
-        const n=c?(c.ccn==='demo1'?3:-2):0;
+        const n=c?(c.ccn==='demo1'?(p.unit==='%'?3:1):-2):0;
         return [{archive:'2026-11-05',value:p.value+n,period:p.period,change:'newer'},
           {archive:'2026-08-19',value:p.value-1,period:{start:'2023-10-01',end:'2025-09-30'},change:'unavailable'}];
       })}))};

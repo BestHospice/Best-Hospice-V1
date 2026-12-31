@@ -109,11 +109,14 @@ async function history(db,q,peers) {
   });
 }
 
-// Render generates Prisma Client but does not run migrate deploy. Use only
-// this checked-in static migration. Serialize overlapping deploys.
+// Apply the checked-in migrations under one lock. Skip the obsolete per-measure
+// index on startup because a measure can now have several open tasks.
 async function ensureQualityWork(db) {
-  const file = require('node:path').join(__dirname,'prisma/migrations/20261231020000_quality_work/migration.sql');
-  const ddl = require('node:fs').readFileSync(file,'utf8').split(';').map(sql=>sql.trim()).filter(Boolean);
+  const ddl = ['20261231020000_quality_work','20261231030000_quality_task_choices'].flatMap(migration=>{
+    const file = require('node:path').join(__dirname,'prisma/migrations',migration,'migration.sql');
+    return require('node:fs').readFileSync(file,'utf8').split(';').map(sql=>sql.trim())
+      .filter(sql=>sql && !sql.startsWith('CREATE UNIQUE INDEX IF NOT EXISTS "QualityTask_active"'));
+  });
   await db.$transaction(async tx=>{
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(69351207)`;
     for(const statement of ddl) await tx.$executeRawUnsafe(statement);
@@ -149,19 +152,28 @@ function registerWork(app,{db,auth,context,quality,competitors,mailReady,send}) 
       release:q.freshness?.qualityRelease?.releaseKey,ccn:q.facility?.ccn};
   });
   async function prepare(ctx,b) {
-    const plan=opportunities(await quality(db,ctx.providerId)).find(p=>p.code===b.code);
-    if (!plan) error('This comparison is unavailable. Refresh to see current measures.',409);
-    const last=await db.qualityTask.findFirst({where:{providerId:ctx.providerId,code:plan.code},orderBy:{createdAt:'desc'}});
+    const measure=opportunities(await quality(db,ctx.providerId)).find(p=>p.code===b.code);
+    if (!measure) error('This comparison is unavailable. Refresh to see current measures.',409);
+    let plan;
+    try { plan=guides.select(measure,b); }
+    catch(e) { error(e.message); }
+    // The title identifies a custom task within its measure. Editing the due
+    // date, recipient or instructions must not create a second open copy.
+    const taskKey=plan.taskKey==='custom'
+      ? 'custom-'+createHash('sha256').update(plan.title.normalize('NFKC').toLowerCase()).digest('hex')
+      : plan.taskKey;
+    const last=await db.qualityTask.findFirst({where:{providerId:ctx.providerId,code:plan.code,taskKey},orderBy:{createdAt:'desc'}});
     if (last?.delivery==='unconfirmed' && b.recipient) error('Previous delivery unconfirmed. Check with your colleague and create a tracker-only task.',409);
-    if (last && last.status!=='completed') error('This measure already has an open task. Reload the tracker.',409);
+    if (last && last.status!=='completed') error('This task is already open. Check the tracker or choose another task.',409);
     const preview=makePreview(ctx,plan,b,new Date(),last?.id);
     if (preview.recipient && !canSend(ctx)) error('Email is unavailable. Save a task without an address instead.');
-    return {preview,plan};
+    return {preview,plan,taskKey};
   }
   route('post','/preview',async(ctx,b)=>(await prepare(ctx,b)).preview);
   route('post','/create',async(ctx,b)=>{
-    const {preview,plan}=await prepare(ctx,b);
+    const {preview,plan,taskKey}=await prepare(ctx,b);
     const {id,recipient,due,subject,text}=preview;
+    if (plan.taskKey==='custom' && b.confirmNoPatientData!==true) error('Confirm the task contains no patient information.',409);
     if (b.previewId!==id || (recipient && b.confirmEmployee!==true)) error('Review the current task and confirm the recipient.',409);
     const providerId=ctx.providerId;
     // Reserve the intent before sending. A timeout or a crash leaves a visible,
@@ -171,7 +183,7 @@ function registerWork(app,{db,auth,context,quality,competitors,mailReady,send}) 
         const count=await tx.qualityTask.count({where:{providerId,recipient:{not:null},createdAt:{gte:new Date(Date.now()-86400000)}}});
         if (count>=10) error('Office email limit reached for this 24-hour period.',429);
       }
-      await tx.qualityTask.create({data:{id,providerId,createdBy:ctx.providerUserId,code:plan.code,snapshot:plan,
+      await tx.qualityTask.create({data:{id,providerId,createdBy:ctx.providerUserId,code:plan.code,taskKey,snapshot:plan,
         due,recipient:recipient||null,delivery:recipient?'unconfirmed':'not_requested',progress:[]}});
     },{isolationLevel:'Serializable'});
     let delivery=recipient?'unconfirmed':'not_requested';
