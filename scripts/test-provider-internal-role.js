@@ -154,7 +154,7 @@ section('public list vs dashboard account-selection bootstrap');
      'S4. the auth selector deliberately does NOT filter internal accounts');
   // Minimal response shape: strictly less than the public endpoint.
   ok(authRoute && /select: \{ id: true, name: true \}/.test(authRoute[0]),
-     'S5. the auth selector returns ONLY id and name');
+     'S5. the base auth selector returns only id and name');
   for (const leak of ['email', 'phone', 'billingMode', 'subscriptionStatus', 'stripeCustomerId',
                       'internalRole', 'serviceZipCodes', 'planTier', 'lat', 'lon']) {
     ok(authRoute && !new RegExp(`${leak}: true`).test(authRoute[0]),
@@ -166,10 +166,17 @@ section('public list vs dashboard account-selection bootstrap');
      'S6. provider-dashboard.html no longer fetches the public provider list');
   ok(/\/api\/provider-auth\/providers/.test(dash),
      'S7. provider-dashboard.html fetches the auth-scoped selector');
-  ok(/opt\.value = p\.id;/.test(dash) && /opt\.textContent = p\.name;/.test(dash),
-     'S8. the selector still reads exactly id and name — no shape change');
-  ok(/function getSelectedProviderId\(\)[\s\S]{0,120}provider-select'\)\.value/.test(dash),
-     'S9. getSelectedProviderId() is unchanged and still yields the provider id');
+  ok(/radio\.value = p\.id;/.test(dash) && /text\.textContent = p\.name;/.test(dash),
+     'S8. office selection uses the original provider id and renders the name as text');
+  ok(/function getSelectedProviderId\(\)[\s\S]{0,120}officeResults\.querySelector\('input:checked'\)\?\.value/.test(dash),
+     'S9. signup requires an explicitly selected office id');
+  const locations = SRC.match(/async function publicOfficeLocations\(\)[\s\S]*?\n\}/);
+  ok(locations && /where: PUBLIC_PROVIDER_WHERE/.test(locations[0]) &&
+     /select: \{ id: true, city: true, state: true, zip: true \}/.test(locations[0]),
+     'S9a. city filters use public office geography only');
+  ok(authRoute && authRoute[0].includes("req.query.locations === '1'") &&
+    authRoute[0].includes('locations: await publicOfficeLocations()'),
+    'S9b. office geography is opt-in and separate from the original id/name list');
   // The homepage now links to the care form. Its results use the public,
   // lead-eligible directory instead of loading a directory on the homepage.
   const home = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');

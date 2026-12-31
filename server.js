@@ -7634,20 +7634,31 @@ app.get('/api/public/providers', async (_req, res) => {
 // must be fetchable before any credential
 // exists. Authenticating it would make first-time signup impossible.
 //
-// It therefore returns the strict minimum the <select> renders - id and name, and
-// nothing else. That is LESS than /api/public/providers, which also returns email.
-// No contact details, no billing or subscription data, no CMS data, no
-// internalRole, no tokens.
-//
-// Internal accounts ARE included here, and only here. That is the entire point:
-// an internalRole provider is hidden from every public surface but must remain
-// selectable by its own operator to reach its dashboard.
-app.get('/api/provider-auth/providers', async (_req, res) => {
-  const providers = await prisma.provider.findMany({
-    orderBy: { name: 'asc' },
-    select: { id: true, name: true }
+// Keep the original id/name selector, including internal operators. Only
+// public listings contribute city, state and ZIP to the optional filters.
+// Contact details, approval records and login addresses never enter this feed.
+async function publicOfficeLocations() {
+  const rows = await prisma.provider.findMany({
+    where: PUBLIC_PROVIDER_WHERE,
+    select: { id: true, city: true, state: true, zip: true }
   });
-  res.json({ providers });
+  return rows.map(({ id, city, state, zip }) => {
+    const code = (stateCodeFromName(state) || state).trim().toUpperCase();
+    return { id, city: city.trim(), state: code, stateName: normalizeStateLabel(code), zip: zip.trim() };
+  });
+}
+
+app.get('/api/provider-auth/providers', async (req, res) => {
+  try {
+    const providers = await prisma.provider.findMany({
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true }
+    });
+    if (req.query.locations === '1') return res.json({ providers, locations: await publicOfficeLocations() });
+    res.json({ providers });
+  } catch {
+    res.status(503).json({ error: 'Unable to load provider locations.' });
+  }
 });
 
 // Public provider data for search results page

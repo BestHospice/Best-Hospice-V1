@@ -80,3 +80,20 @@ form .primary{margin-top:22px;width:100%}
  #locations button{width:100%}
  #overview{gap:22px}
 }
+
+/* First-time provider signup */
+.finder-title{display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:8px}
+.finder-title label{margin:0}
+.finder-filters{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.15fr);gap:10px}
+.finder-filters label{margin-top:12px}
+.finder-filters select{min-width:0;text-overflow:ellipsis;padding-inline:8px}
+#office-results{display:grid;gap:8px}
+#office-results:not(:empty){margin-top:10px}
+#office-results label{display:flex;align-items:center;gap:12px;min-height:52px;padding:12px;margin:0;border:1px solid var(--border);border-radius:12px;cursor:pointer;line-height:1.35;font-size:15px;overflow-wrap:anywhere}
+#office-results label:hover,#office-results label:focus-within{border-color:var(--green)}
+#office-results label:has(:checked){background:#eef5e9;border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+#office-results input{width:19px;height:19px;min-height:0;flex:none;margin:0;padding:0}
+#office-results small{display:block;font-size:14px;font-weight:400;margin-top:4px}
+#more-offices{margin-top:4px}
+#signup-start:disabled{cursor:default}
+@media(max-width:365px){.finder-filters{grid-template-columns:1fr;gap:0}}

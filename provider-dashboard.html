@@ -8,7 +8,7 @@
   <!-- provider sign-in: not a consumer search destination -->
 <link rel="canonical" href="https://www.besthospice.com/provider-dashboard.html" />
 <link rel="stylesheet" href="/styles/site-theme.css?v=1">
-<link rel="stylesheet" href="/styles/provider-access.css">
+<link rel="stylesheet" href="/styles/provider-access.css?v=2">
 </head>
 <body>
   <header><a href="/"><img src="BestHospiceandHomeHealthNew.png" alt="Best Hospice and Home Health"></a><a href="provider-tools.html">Provider tools</a></header>
@@ -38,14 +38,24 @@
       </form>
       <div id="signup-section" class="hidden">
         <form id="signup-step1" method="post">
-          <label for="provider-search">Find your first location</label>
-          <input id="provider-search" type="search" placeholder="Search by provider name">
-          <label for="provider-select">Provider listing</label>
-          <select id="provider-select" required></select>
+          <div class="finder-title">
+            <label for="provider-search">Find your office</label>
+            <button type="button" class="link" id="clear-finder" hidden>Clear filters</button>
+          </div>
+          <input id="provider-search" type="search" autocomplete="off" placeholder="Provider name, city or ZIP">
+          <div class="finder-filters" id="office-filters" hidden>
+            <div><label for="office-state">State</label>
+              <select id="office-state"><option value="">All states</option></select></div>
+            <div><label for="office-city">City or area</label>
+              <select id="office-city"><option value="">All cities</option></select></div>
+          </div>
+          <p class="hint" role="status" id="office-count"></p>
+          <div id="office-results" role="radiogroup" aria-label="Matching offices" aria-describedby="office-count"></div>
+          <button class="link" id="more-offices" type="button" hidden>Show more offices</button>
           <label for="signup-email">Provider login email</label>
           <input id="signup-email" type="email" autocomplete="email" required>
           <p class="hint">Use a login email approved for this office. You can verify more locations after signing in.</p>
-          <button class="primary" id="signup-start">Send verification code <span aria-hidden="true">→</span></button>
+          <button class="primary" id="signup-start" disabled>Send verification code <span aria-hidden="true">→</span></button>
           <p id="auth-status" class="status" role="status"></p>
           <button id="retry-list" type="button" hidden>Reload listings</button>
         </form>
@@ -105,16 +115,54 @@
       return data;
     }
 
+    const search = el('provider-search'), stateFilter = el('office-state'), cityFilter = el('office-city');
+    const officeResults = el('office-results');
+    const fold = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const pageSize = 4;
+    let matches = [];
+
+    function officeIndex(data) {
+      const places = new Map((data.locations || []).map(p => [p.id, p]));
+      return data.providers.map(({id, name}) => {
+        const loc = places.get(id) || {};
+        const { city, state, stateName, zip } = loc;
+        // A named area can differ from the street address. Both are useful
+        // search terms, but only the actual office city appears under its name.
+        const area = city && name.match(/\bHospice\s+([^,]+?)\s+Area$/i)?.[1];
+        const cities = [city, area].filter(Boolean);
+        const label = [[city, state].filter(Boolean).join(', '), zip].filter(Boolean).join(' ');
+        return { id, name, label, state, stateName, cities,
+          text: fold([name, city, state, stateName, zip].join(' ')) };
+      });
+    }
+
+    function updateCities() {
+      const cities = new Map();
+      for (const p of providers) {
+        if (stateFilter.value && p.state !== stateFilter.value) continue;
+        for (const name of p.cities) cities.set(fold(name), name);
+      }
+      cityFilter.replaceChildren(new Option('All cities', ''));
+      for (const [key, name] of [...cities].sort(([a],[b]) => a.localeCompare(b))) {
+        cityFilter.add(new Option(name, key));
+      }
+    }
+
     async function loadProviders() {
       el('retry-list').hidden = true;
       setStatus('Loading listings…');
       try {
-        // Account-selection bootstrap, not the public directory: an internal
-        // (internalRole) account is hidden publicly but must stay selectable
-        // here so its operator can reach the dashboard.
-        const data = await callApi('/api/provider-auth/providers');
+        const data = await callApi('/api/provider-auth/providers?locations=1');
         if (!data.providers?.length) throw new Error('Unable to load listings.');
-        providers = data.providers;
+        providers = officeIndex(data);
+        const states = new Map(providers.filter(p => p.state).map(p => [p.state, p.stateName || p.state]));
+        stateFilter.replaceChildren(new Option('All states', ''));
+        for (const [code, name] of [...states].sort((a,b) => a[1].localeCompare(b[1]))) {
+          stateFilter.add(new Option(name, code));
+        }
+        el('office-filters').hidden = !states.size;
+        updateCities();
         setStatus('');
         renderProviderOptions();
       } catch (err) {
@@ -123,23 +171,51 @@
       }
     }
 
+    function appendOffices() {
+      const start = officeResults.childElementCount;
+      for (const p of matches.slice(start, start + pageSize)) {
+        const label = document.createElement('label');
+        const radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = 'provider-office';
+        radio.required = true;
+        radio.value = p.id;
+        const text = document.createElement('span');
+        text.textContent = p.name;
+        if (p.label) {
+          const city = document.createElement('small');
+          city.textContent = p.label;
+          text.append(city);
+        }
+        label.append(radio, text);
+        officeResults.append(label);
+      }
+      el('more-offices').hidden = officeResults.childElementCount >= matches.length;
+      if (start) officeResults.children[start]?.querySelector('input').focus();
+    }
+
     function renderProviderOptions() {
-      const sel = document.getElementById('provider-select');
-      const term = (document.getElementById('provider-search').value || '').toLowerCase();
-      sel.replaceChildren(new Option('Choose a location', ''));
-      providers
-        .filter(p => !term || p.name.toLowerCase().includes(term))
-        .forEach((p) => {
-          const opt = document.createElement('option');
-          opt.value = p.id;
-          opt.textContent = p.name;
-          sel.appendChild(opt);
-        });
-      if (sel.options.length === 1) sel.options[0].text = 'No matching listings';
+      if (!providers.length) return;
+      const term = fold(search.value);
+      const words = term.split(' ').filter(Boolean);
+      const filtering = Boolean(search.value.trim() || stateFilter.value || cityFilter.value);
+      el('clear-finder').hidden = !filtering;
+      el('signup-start').disabled = true;
+      officeResults.replaceChildren();
+      setStatus('');
+      matches = filtering ? providers.filter(p =>
+        (!stateFilter.value || p.state === stateFilter.value) &&
+        (!cityFilter.value || p.cities.some(city => fold(city) === cityFilter.value)) &&
+        words.every(word => p.text.includes(word))) : [];
+      el('office-count').textContent = !filtering
+        ? (el('office-filters').hidden ? 'Type your provider name to find your office.' : 'Type above or choose a state and city.')
+        : !matches.length ? 'No offices found. Try a shorter name or clear filters.'
+        : matches.length === 1 ? 'Select this office to continue.' : 'Select your office (' + matches.length + ' matches)';
+      appendOffices();
     }
 
     function getSelectedProviderId() {
-      return document.getElementById('provider-select').value || '';
+      return officeResults.querySelector('input:checked')?.value || '';
     }
 
     function submit(id, action) {
@@ -148,8 +224,13 @@
         const button = el(id).querySelector('.primary');
         if (button.disabled) return;
         button.disabled = el('show-login').disabled = el('show-signup').disabled = el('resend-code').disabled = true;
+        const controls = id === 'signup-step1' ? [...el(id).querySelectorAll('input, select, button:not(.primary)')] : [];
+        controls.forEach(c => { c.disabled = true; });
         try { await action(); }
-        finally { button.disabled = el('show-login').disabled = el('show-signup').disabled = el('resend-code').disabled = false; }
+        finally {
+          controls.forEach(c => { c.disabled = false; });
+          button.disabled = el('show-login').disabled = el('show-signup').disabled = el('resend-code').disabled = false;
+        }
       });
     }
     submit('signup-step1', async () => {
@@ -239,7 +320,20 @@
     const originalIntro = el('intro').textContent;
     el('show-signup').onclick = () => setAuthTab('signup');
     el('show-login').onclick = () => setAuthTab('login');
-    el('provider-search').oninput = renderProviderOptions;
+    search.oninput = cityFilter.onchange = renderProviderOptions;
+    stateFilter.onchange = () => { updateCities(); renderProviderOptions(); };
+    el('clear-finder').onclick = () => {
+      search.value = stateFilter.value = '';
+      updateCities();
+      renderProviderOptions();
+      search.focus();
+    };
+    el('more-offices').onclick = appendOffices;
+    officeResults.onchange = () => {
+      el('signup-start').disabled = !getSelectedProviderId();
+      el('office-count').textContent = 'Office selected. Enter your work email below.';
+      setStatus('');
+    };
     el('retry-list').onclick = loadProviders;
     document.querySelectorAll('.password button').forEach(button => {
       button.onclick = () => {
@@ -273,6 +367,7 @@
     }
     el('retry').onclick = resume;
     if (new URLSearchParams(location.search).has('expired')) setLoginStatus('Your session expired. Please sign in again.');
+    if (new URLSearchParams(location.search).get('signup') === '1') setAuthTab('signup');
     resume().catch(() => setLoginStatus('Allow site storage to sign in.'));
   </script>
 </body>
