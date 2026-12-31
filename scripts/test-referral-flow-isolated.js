@@ -31,7 +31,7 @@ const start=source.indexOf('async function processNotificationJob('),end=source.
 vm.runInContext(source.slice(start,end),ctx);
 const response=()=>({code:200,status(n){this.code=n;return this;},json(v){this.body=v;return this;}});
 async function notify(email,ids=['near','far','internal','off'],careScope){const res=response();await routes['/api/notify']({body:{careScope,zip:'96813',answers:{timeline:'Testing only',contactEmail:email,contactPhone:'(205) 555-0100'},providers:ids.map(id=>({id,email:'forged@example.invalid'}))},headers:{},ip:'127.0.0.1'},res);assert.equal(res.code,200);return res.body;}
-async function dashboard(id){const res=response();await routes['/api/provider/leads']({providerUserId:id,query:{since:'2026-01-01'},ip:'127.0.0.1'},res);assert.equal(res.code,200);return res.body;}
+async function dashboard(id,query={}){const res=response();await routes['/api/provider/leads']({providerUserId:id,query:{since:'2026-01-01',...query},ip:'127.0.0.1'},res);assert.equal(res.code,200);return res.body;}
 (async()=>{try{
  await prisma.$executeRawUnsafe('TRUNCATE TABLE "Provider", "Lead", "NotificationJob" CASCADE');
  for(const [id,extra] of [['near',{careType:'hospice'}],['far',{lat:33.4,lon:-112}],['internal',{internalRole:'cms_reference'}],['off',{receiveClientLeads:false}]])await prisma.provider.create({data:{id,name:`Synthetic ${id}`,email:`${id}@example.invalid`,address:'Synthetic address',city:'Test',state:'HI',zip:'96813',lat:21.3179,lon:-157.8521,serviceRadiusKm:60,billingMode:'free',...extra}});
@@ -98,5 +98,60 @@ async function dashboard(id){const res=response();await routes['/api/provider/le
    assert.deepEqual(jobs.map(j=>j.providerId).sort(),expected);
  }
  console.log('PASS: server narrows even a mixed list of requested recipients by care selection');
+ const before=await dashboard('near');
+ assert.ok(before.leads.every(l=>l.intent==='standard'));
+ async function submitDetails(answers){
+   const res=response();
+   await routes['/api/notify']({body:{mode:'details',leadId:batch.leadId,zip:'96813',answers,providers:[{id:'near'}]},headers:{},ip:'127.0.0.1'},res);
+   assert.equal(res.code,200);
+ }
+ await submitDetails({relationship:'other'});
+ assert.equal((await dashboard('near')).intentCounts.high_intent,0);
+ const complete={relationship:'other',careType:['Not sure']};
+ await submitDetails(complete);
+ const pending=await dashboard('near',{intent:'high_intent',limit:'1'});
+ assert.equal(pending.total,1);
+ assert.equal(pending.leads[0].leadId,batch.leadId);
+ assert.equal(pending.leads[0].intent,'high_intent');
+ assert.equal((await dashboard('active')).intentCounts.high_intent,0);
+ await submitDetails(complete);
+ failSend=true;
+ for(const job of await prisma.notificationJob.findMany({where:{leadId:batch.leadId,providerId:'near',status:'pending'}})){
+   if(job.payload.additionalDetailsCompleted) await ctx.processNotificationJob(job);
+ }
+ const standard=await dashboard('near',{intent:'standard',limit:'1'});
+ assert.equal(standard.total,before.total-1);
+ assert.equal(standard.leads[0].intent,'standard');
+ assert.equal(standard.intentCounts.all,before.total);
+ assert.equal(standard.intentCounts.high_intent,1);
+ assert.equal(standard.intentCounts.standard,standard.total);
+ assert.equal((await dashboard('near',{intent:'high_intent',page:'2',limit:'1'})).leads.length,0);
+ assert.equal(await prisma.notificationJob.count({where:{leadId:batch.leadId,providerId:'near',status:'failed'}}),2);
+ // Simulate a historical follow-up accepted before the completion flag existed.
+ const legacy={leadId:batch.leadId,providerId:'active',status:'sent',runAt:new Date()};
+ await prisma.notificationJob.create({data:{...legacy,payload:{notificationType:'details',jobType:'lead_status_nudge'}}});
+ assert.equal((await dashboard('active')).intentCounts.high_intent,0);
+ await prisma.notificationJob.create({data:{...legacy,payload:{notificationType:'details'}}});
+ assert.equal((await dashboard('active')).intentCounts.high_intent,1);
+ console.log('PASS: follow-up submission, incomplete form, overlapping locations, retries, delivery failures and pagination');
+ // Simulate an old provider with one pre-prompt request, one initial-only
+ // request and one recorded follow-up, all outside the recent date window.
+ const providerId='onlyHome';
+ const old=new Date('2026-01-20T12:00:00Z'), spring=new Date('2026-03-08T12:00:00Z');
+ for(const leadId of [result.leadId,failed.leadId,batch.leadId]){
+   await prisma.leadNotification.create({data:{leadId,providerId,createdAt:leadId===result.leadId?old:spring,status:'sent'}});
+   const record={leadId,providerId,runAt:spring,status:'sent'};
+   if(leadId===result.leadId) continue;
+   await prisma.notificationJob.create({data:{...record,payload:{notificationType:'initial'}}});
+   if(leadId===batch.leadId) await prisma.notificationJob.create({data:{...record,payload:{notificationType:'details'}}});
+ }
+ const history=await dashboard(providerId,{since:'all',limit:'1'});
+ assert.equal(history.total,3);
+ assert.equal(history.leads.length,1);
+ for(const type of ['high_intent','standard','unknown']) assert.equal(history.intentCounts[type],1);
+ assert.equal((await dashboard(providerId,{since:'all',intent:'unknown'})).leads[0].leadId,result.leadId);
+ assert.equal((await dashboard(providerId,{since:'2026-02-01'})).total,2);
+ assert.equal((await dashboard(providerId,{since:'2026-12-01'})).total,0);
+ console.log('PASS: all-time history includes unmarked records, prior two-step requests, counts before pagination and date filtering');
  console.log('No network transport used. Production untouched.');
  }finally{await prisma.$disconnect();}})().catch(e=>{console.error(e);process.exitCode=1;});

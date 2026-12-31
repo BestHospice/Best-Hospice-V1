@@ -4499,6 +4499,12 @@ app.post('/api/notify', rateLimit, async (req, res) => {
         payload: {
           clientZip: zip,
           notificationType: notifyMode,
+          ...(notifyMode === 'details' ? {
+            additionalDetailsCompleted: Boolean(
+              typeof answers.relationship === 'string' && answers.relationship.trim() &&
+              Array.isArray(answers.careType) && answers.careType.some(c => typeof c === 'string' && c.trim())
+            )
+          } : {}),
           timeline: careDays,
           providerCount: toList.length,
           requestSubmittedBy,
@@ -7773,18 +7779,38 @@ app.get('/api/provider/leads', requireProviderAuth, async (req, res) => {
     const limit = Math.min(parseInt(req.query.limit || '10', 10), 200);
     const page = Math.max(parseInt(req.query.page || '1', 10), 1);
     const skip = (page - 1) * limit;
-    const since = sinceParam ? new Date(String(sinceParam)) : null;
+    const since = sinceParam === 'all' ? new Date(0) : sinceParam ? new Date(String(sinceParam)) : null;
     if (!since || isNaN(since.getTime())) return res.status(400).json({ error: 'Invalid since date' });
 
-    const distinctLeadRows = await prisma.leadNotification.findMany({
-      where: { providerId: ctx.providerId, createdAt: { gte: since } },
-      distinct: ['leadId'],
-      orderBy: { createdAt: 'desc' },
-      select: { leadId: true }
-    });
-    const allLeadIds = distinctLeadRows.map((r) => r.leadId).filter(Boolean);
-    const total = allLeadIds.length;
-    const leadIds = allLeadIds.slice(skip, skip + limit);
+    const intent = req.query.intent ?? 'all';
+    if (!['all', 'standard', 'high_intent', 'unknown'].includes(intent)) return res.status(400).json({ error: 'Invalid intent' });
+    // Only use records for this location. Preserve requests predating the two-step
+    // form without treating missing evidence as a decision to skip it.
+    const history = await prisma.$queryRaw`
+      WITH visible AS (
+        SELECT "leadId", MAX("createdAt") AS latest
+        FROM "LeadNotification"
+        WHERE "providerId" = ${ctx.providerId} AND "createdAt" >= ${since}
+        GROUP BY "leadId"
+      )
+      SELECT v."leadId", CASE
+        WHEN BOOL_OR(j.payload->>'notificationType' = 'details'
+          AND COALESCE(j.payload->>'additionalDetailsCompleted', 'true') = 'true') THEN 'high_intent'
+        WHEN BOOL_OR(j.payload->>'notificationType' = 'initial') THEN 'standard'
+        ELSE 'unknown' END AS intent
+      FROM visible v
+      LEFT JOIN "NotificationJob" j ON j."leadId" = v."leadId" AND j."providerId" = ${ctx.providerId}
+        AND COALESCE(j.payload->>'jobType', '') <> 'lead_status_nudge'
+      GROUP BY v."leadId", v.latest
+      ORDER BY v.latest DESC, v."leadId"
+    `;
+    const intentCounts = { all: history.length, standard: 0, high_intent: 0, unknown: 0 };
+    for (const row of history) intentCounts[row.intent]++;
+    const matching = intent === 'all' ? history : history.filter(row => row.intent === intent);
+    const total = matching.length;
+    const pageRows = matching.slice(skip, skip + limit);
+    const leadIds = pageRows.map(row => row.leadId);
+    const intentById = new Map(pageRows.map(row => [row.leadId, row.intent]));
 
     const leadRows = leadIds.length
       ? await prisma.lead.findMany({
@@ -7815,6 +7841,7 @@ app.get('/api/provider/leads', requireProviderAuth, async (req, res) => {
       const status = normalizeLeadOutcomeStatus(outcome?.status) || 'new';
       return {
         leadId: l.id,
+        intent: intentById.get(l.id),
         createdAt: l.createdAt,
         zip: l.zip,
         submittedBy: l.submittedBy,
@@ -7828,7 +7855,7 @@ app.get('/api/provider/leads', requireProviderAuth, async (req, res) => {
       };
     });
     await logAdminAction('provider_user', 'PROVIDER_AI_LEAD_LIST', ctx.providerId, { since: since.toISOString(), returned: leads.length }, hashIp(req.ip || ''));
-    res.json({ ok: true, since: since.toISOString().split('T')[0], leads, total, page, pageSize: limit });
+    res.json({ ok: true, since: sinceParam === 'all' ? 'all' : since.toISOString().split('T')[0], leads, total, intentCounts, page, pageSize: limit });
   } catch (err) {
     console.error('Lead list failed', err);
     res.status(500).json({ error: 'Server error' });

@@ -63,6 +63,31 @@
     .ppanel table { font-size: 13px; }
     .ppanel table th, .ppanel table td { padding: 8px 6px; }
     .ppanel [data-status-btn], .ppanel table button { white-space: nowrap; }
+    .intent-filters { display:flex; gap:6px; margin:18px 0 8px; flex-wrap:wrap; }
+    .intent-filters button { display:flex; align-items:center; justify-content:center; gap:7px; padding:8px 14px; font-family:inherit; font-weight:600; font-size:14px; border-radius:12px; border:1px solid #d4e1da; background:white; color:#234d44; cursor:pointer; }
+    .intent-filters button[aria-pressed="true"] { background:#154e44; color:white; border-color:#154e44; }
+    .intent-filters button[hidden] { display:none; }
+    .intent-filters span { padding:2px 6px; border-radius:8px; background:#ecf3ef; color:#164b41; font-size:13px; }
+    .intent-help { color:#475569; font-size:14px; line-height:1.5; margin:0 0 14px; }
+    .intent-tag { display:table; margin-top:6px; border-radius:20px; padding:3px 9px; background:#edf1f5; color:#475569; font-size:12px; font-weight:700; }
+    .intent-tag.high { background:#d9f4e7; color:#145440; }
+    @media (max-width:660px) {
+      .ppanel .metrics.lead-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+      .lead-metrics .metric-card { padding:10px 4px; display:flex; flex-direction:column; justify-content:space-between; }
+      .lead-metrics h4 { font-size:13px; line-height:1.3; }
+      .intent-filters { display:grid; grid-template-columns:.75fr 1fr 1.2fr; }
+      .intent-filters.has-unknown { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .intent-filters.has-unknown button { flex-direction:row; min-height:44px; }
+      .intent-filters button { flex-direction:column; gap:4px; padding:8px 2px; font-size:13px; }
+      .lead-table, .lead-table tbody { display:block; }
+      .lead-table thead { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
+      #leads-body tr { display:block; border:1px solid #dce6e0; border-radius:12px; margin-bottom:12px; padding:10px 12px; }
+      #leads-body tr td { display:block; border:0!important; padding:4px 0!important; overflow-wrap:anywhere; }
+      #leads-body td[data-field]::before { content:attr(data-field); display:block; color:#586b65; font-size:12px; font-weight:600; margin-bottom:2px; }
+      #leads-body .lead-date { display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:space-between; font-size:12px; }
+      .lead-date .intent-tag { margin:0; }
+      #leads-body button[data-status-btn] { min-height:36px; }
+    }
     .cov-modes { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
     .cov-modes label { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap; }
     .cov-field { margin-top: 12px; }
@@ -154,22 +179,30 @@
         <h3>Lead Analytics</h3>
         <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
           <label>Since <input id="since-date" type="date" /></label>
-          <label style="flex:1; min-width:220px;">Search leads
+          <button class="dash-btn secondary" id="all-dates" type="button">All dates</button>
+          <label style="flex:1; min-width:220px;">Search this page
             <input id="lead-search" type="text" placeholder="Search name, email, phone, zip, or ID" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:8px; margin-top:4px;">
           </label>
           <button class="dash-btn" id="load-leads">Load leads</button>
           <button class="dash-btn secondary" id="clear-lead-search" type="button">Clear search</button>
         </div>
-        <div class="metrics" style="margin-top:12px;">
-          <div class="metric-card"><h4>Leads since date</h4><div id="kpi-since">-</div></div>
+        <div class="metrics lead-metrics" style="margin-top:12px;">
+          <div class="metric-card"><h4 id="kpi-range">All-time leads</h4><div id="kpi-since">-</div></div>
           <div class="metric-card"><h4>Leads last 7 days</h4><div id="kpi-7d">-</div></div>
           <div class="metric-card"><h4>Leads last 30 days</h4><div id="kpi-30d">-</div></div>
         </div>
+        <div class="intent-filters" role="group" aria-label="Filter by request type" aria-describedby="intent-help">
+          <button type="button" data-intent="all" aria-pressed="true">All <span></span></button>
+          <button type="button" data-intent="standard" aria-pressed="false">Standard <span></span></button>
+          <button type="button" data-intent="high_intent" aria-pressed="false">High-intent <span></span></button>
+          <button type="button" data-intent="unknown" aria-pressed="false" hidden>Unknown <span></span></button>
+        </div>
+        <p class="intent-help" id="intent-help"><strong>Standard</strong> means we recorded the initial request only. <strong>High-intent</strong> means the person also submitted the optional follow-up form. <span id="unknown-help" hidden><strong>Unknown</strong> means we lack the form history to tell. </span>Any request can be urgent.</p>
         <div style="margin-top:12px; overflow-x:auto;">
-          <table style="width:100%; border-collapse:collapse; font-size:14px;">
+          <table class="lead-table" style="width:100%; border-collapse:collapse; font-size:14px;">
             <thead>
               <tr style="text-align:left; border-bottom:1px solid #e5e7eb;">
-                <th style="padding:8px;">Date/Time (EST)</th>
+                <th style="padding:8px;">Date/Time (ET)</th>
                 <th style="padding:8px;">Name</th>
                 <th style="padding:8px;">ZIP</th>
                 <th style="padding:8px;">Contact</th>
@@ -182,7 +215,7 @@
           </table>
           <div style="display:flex; gap:8px; align-items:center; margin-top:8px;">
             <button class="dash-btn secondary" id="prev-page">Prev</button>
-            <span id="page-info" style="font-weight:700;"></span>
+            <span id="page-info" aria-live="polite" style="font-weight:700;"></span>
             <button class="dash-btn secondary" id="next-page">Next</button>
           </div>
         </div>
@@ -616,21 +649,39 @@
     }
 
     let leadsPage = 1;
+    let intentFilter = 'all';
+    let leadLoadVersion = 0;
+    const intentButtons = document.querySelectorAll('.intent-filters button');
+    intentButtons.forEach(button => button.addEventListener('click', () => {
+      intentFilter = button.dataset.intent;
+      leadsPage = 1;
+      loadLeadKPIs();
+    }));
 
     async function loadLeadKPIs() {
+      const version = ++leadLoadVersion;
       try {
         const sinceInput = document.getElementById('since-date').value;
-        const since = sinceInput || new Date(Date.now() - 30*24*60*60*1000).toISOString().split('T')[0];
+        const since = sinceInput || 'all';
         const seven = new Date(Date.now() - 7*24*60*60*1000).toISOString().split('T')[0];
         const thirty = new Date(Date.now() - 30*24*60*60*1000).toISOString().split('T')[0];
 
-        const [sinceCount, sevenCount, thirtyCount, leads] = await Promise.all([
-          callApi(`/api/provider/leads/count?since=${since}`),
+        const [sevenCount, thirtyCount, leads] = await Promise.all([
           callApi(`/api/provider/leads/count?since=${seven}`),
           callApi(`/api/provider/leads/count?since=${thirty}`),
-          callApi(`/api/provider/leads?since=${since}&limit=10&page=${leadsPage}`)
+          callApi(`/api/provider/leads?since=${since}&limit=10&page=${leadsPage}&intent=${intentFilter}`)
         ]);
-        document.getElementById('kpi-since').textContent = sinceCount.count;
+        if (version !== leadLoadVersion) return;
+        const showUnknown = leads.intentCounts.unknown > 0 || intentFilter === 'unknown';
+        document.querySelector('.intent-filters').classList.toggle('has-unknown', showUnknown);
+        document.querySelector('[data-intent="unknown"]').hidden = !showUnknown;
+        document.getElementById('unknown-help').hidden = !showUnknown;
+        intentButtons.forEach(button => {
+          button.setAttribute('aria-pressed', String(button.dataset.intent === intentFilter));
+          button.querySelector('span').textContent = leads.intentCounts?.[button.dataset.intent] ?? '';
+        });
+        document.getElementById('kpi-range').textContent = sinceInput ? 'Leads since date' : 'All-time leads';
+        document.getElementById('kpi-since').textContent = leads.intentCounts.all;
         document.getElementById('kpi-7d').textContent = sevenCount.count;
         document.getElementById('kpi-30d').textContent = thirtyCount.count;
         const body = document.getElementById('leads-body');
@@ -640,6 +691,11 @@
           const bucket = `${l.leadId || ''} ${l.zip || ''} ${l.submittedBy || ''} ${l.clientEmail || ''} ${l.clientPhone || ''} ${l.clientName || ''}`.toLowerCase();
           return bucket.includes(searchTerm);
         });
+        if (!filteredLeads.length) {
+          const cell = body.insertRow().insertCell();
+          cell.colSpan = 7;
+          cell.textContent = searchTerm ? 'No matches on this page.' : 'No requests match the selected filters.';
+        }
         filteredLeads.forEach((l) => {
           const dt = l.createdAt ? new Date(l.createdAt) : null;
           const dateStr = dt ? dt.toLocaleString('en-US', { timeZone: 'America/New_York' }) : '';
@@ -653,7 +709,9 @@
           }).join('');
           const tr = document.createElement('tr');
           tr.innerHTML = `
-            <td style="padding:8px; border-bottom:1px solid #e5e7eb; white-space:nowrap;">${dateStr}</td>
+            <td class="lead-date" style="padding:8px; border-bottom:1px solid #e5e7eb; white-space:nowrap;">${dateStr}
+              <span class="intent-tag${l.intent === 'high_intent' ? ' high' : ''}">${l.intent === 'high_intent' ? 'High-intent' : l.intent === 'standard' ? 'Standard' : 'Intent unknown'}</span>
+            </td>
             <td style="padding:8px; border-bottom:1px solid #e5e7eb;" title="Lead ID: ${escapeHtml(l.leadId || '')}">${escapeHtml(l.clientName || '')}</td>
             <td style="padding:8px; border-bottom:1px solid #e5e7eb;">${escapeHtml(l.zip || '')}</td>
             <td style="padding:8px; border-bottom:1px solid #e5e7eb;">${l.clientEmail ? `<div>${escapeHtml(l.clientEmail)}</div>` : ''}${l.clientPhone ? `<div style="color:#6b7280;">${escapeHtml(l.clientPhone)}</div>` : ''}</td>
@@ -663,6 +721,9 @@
             </td>
             <td style="padding:8px; border-bottom:1px solid #e5e7eb;" data-updated-cell>${statusUpdated}</td>
           `;
+          tr.querySelectorAll('td').forEach((cell, index) => {
+            if (index) cell.dataset.field = body.closest('table').tHead.rows[0].cells[index].textContent;
+          });
           body.appendChild(tr);
           tr.querySelectorAll('[data-status-btn]').forEach((btn) => {
             btn.addEventListener('click', () => {
@@ -676,7 +737,7 @@
         document.getElementById('prev-page').disabled = (leads.page || 1) <= 1;
         document.getElementById('next-page').disabled = (leads.page || 1) >= Math.max(1, Math.ceil((leads.total || 0)/(leads.pageSize || 10)));
       } catch (err) {
-        setStatus(err.message);
+        if (version === leadLoadVersion) setStatus(err.message);
       }
     }
 
@@ -701,7 +762,17 @@
       window.location.href = 'provider-dashboard.html';
     });
 
-    document.getElementById('load-leads').addEventListener('click', loadLeadKPIs);
+    document.getElementById('all-dates').addEventListener('click', () => {
+      document.getElementById('since-date').value = '';
+      intentFilter = 'all';
+      document.getElementById('lead-search').value = '';
+      leadsPage = 1;
+      loadLeadKPIs();
+    });
+    document.getElementById('load-leads').addEventListener('click', () => {
+      leadsPage = 1;
+      loadLeadKPIs();
+    });
     document.getElementById('prev-page').addEventListener('click', () => {
       if (leadsPage > 1) {
         leadsPage -= 1;
