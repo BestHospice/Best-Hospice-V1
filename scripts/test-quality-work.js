@@ -6,6 +6,7 @@ const registry=require('../data/cms-hospice-quality-measures.json').measures.fil
 const source='cms_hospice',ccn='999999',code='H_011_01_OBSERVED';
 const period={start:'2024-01-01',end:'2025-12-31'};
 const measure={measureCode:code,shortLabel:'Final days',unitLabel:'%',period,comparisonAllowed:true,direction:'higher_better',
+  overlapChecks:[{minSharedZips:2,comparableCount:7,median:71}],
   provider:{published:true,suppressed:false,value:60},peers:{comparableCount:12,median:70,lowerThanProvider:3,higherThanProvider:9}};
 const q={status:'resolved',facility:{ccn,source,name:'Demo Hospice'},freshness:{qualityRelease:{releaseKey:'2026-11-05'}},measures:[measure]};
 const review=overrides=>opportunities({...q,measures:[{...measure,...overrides}]})[0];
@@ -16,13 +17,18 @@ for(const def of registry) {
   assert.equal(new Set(choices.map(t=>t.key)).size,3);
   for(const t of choices){
     const chosen=guides.select(p,{taskKey:t.key});
+    assert(chosen.source && chosen.question.endsWith('?'));
+    assert.equal(chosen.check,chosen.source+' '+chosen.question);
+    assert(!/\b(?:ten recent|last ten)\b/i.test(chosen.check));
     const msg=guides.message(chosen,'2027-01-01','Demo');
+    assert(msg.text.indexOf(chosen.check)<msg.text.indexOf(chosen.evidence));
     for(const k of ['title','check','trial','numerator','denominator','definition']) assert(t[k]&&msg.text.includes(t[k]));
     assert.equal(chosen.evidence,p.evidence);
     assert(!msg.text.includes('undefined'));
   }
 }
 assert.equal(review({}).kind,'Investigate');
+assert.equal(review({}).check,guides.select(review({}),{}).check);
 assert.equal(review({direction:'lower_better'}).kind,'Strength');
 assert.equal(review({measureCode:'H_012_09_OBSERVED'}).kind,'Review');
 assert.equal(review({overlapChecks:[{minSharedZips:2,comparableCount:6,median:60}]}).kind,'Review');
@@ -30,6 +36,32 @@ assert(!review({overlapChecks:[{minSharedZips:2,comparableCount:4,median:33}]}).
 for (const values of [{peers:{comparableCount:4,median:5}},{provider:{published:true,suppressed:true,value:0}},{comparisonAllowed:false},
   {period:null},{measureCode:'invalid'},{direction:'unknown'},{provider:{published:false,suppressed:false,value:5}}]) assert.equal(review(values),undefined);
 assert.equal(opportunities({...q,status:'no_verified_identity'}).length,0);
+{
+  const visits=review({});
+  const gaps=review({measureCode:'H_012_02_OBSERVED',shortLabel:'Nursing gaps',direction:'lower_better',
+    provider:{published:true,suppressed:false,value:8},peers:{comparableCount:12,median:5,lowerThanProvider:8},
+    overlapChecks:[{minSharedZips:2,comparableCount:7,median:6}]});
+  const first=(plans,tasks=[])=>guides.forOffice(plans,tasks)[0].recommendation;
+  assert.equal(first([visits]).key,'base');
+  assert.equal(first([gaps]).key,'base');
+  const pair=guides.forOffice([visits,gaps],[]);
+  assert.deepEqual(pair.map(p=>p.recommendation.key),['backup','handoff']);
+  assert.match(pair[0].recommendation.reason,/60%.*70%.*Nursing gaps.*8%.*5%/);
+  assert(!guides.select(pair[0],{taskKey:'preferences'}).reason);
+  assert.equal(guides.select(pair[0],{taskKey:'backup'}).reason,pair[0].recommendation.reason);
+  for(const other of [{...gaps,ccn:'123456'},{...gaps,period:{...period,end:'2025-10-01'}},{...gaps,hasNarrow:false}])
+    assert.equal(first([visits,other]).key,'base');
+  for(const item of [review({overlapChecks:[]}),review({direction:'lower_better'}),review({measureCode:'H_012_09_OBSERVED'}),
+     review({overlapChecks:[{minSharedZips:2,comparableCount:6,median:60}]}),
+     review({provider:{...measure.provider,value:70}})]) assert.equal(first([item]),null);
+  const completed={code,status:'completed',snapshot:visits};
+  assert.equal(first([{...visits,release:'later'}],[completed]),null);
+  assert.equal(first([{...visits,period:{...period,end:'2026-01-31'}}],[completed]).key,'base');
+  assert.equal(first([visits],[{code,status:'planned'}]),null);
+  assert.equal(first([review({measureCode:'H_012_00_OBSERVED'})]).key,'components');
+  assert.equal(guides.forOffice(registry.map(d=>review({measureCode:d.measureCode})),[]).filter(p=>p.recommendation).length,3);
+  console.log('PASS tailored priorities, supporting evidence, manual choices and reporting periods');
+}
 const custom={title:'Review scheduling handoffs',check:'Review the last ten staff handoffs and report the total.',numerator:'Handoffs with a backup',denominator:'handoffs checked'};
 const selection=changes=>guides.select(review({}),{taskKey:'custom',custom:{...custom,...changes}});
 assert.equal(selection({}).check,custom.check);
@@ -81,9 +113,12 @@ async function pg(){
     assert.equal(attempts.filter(x=>x.data.delivery==='accepted').length,1);
     assert.equal(sends,1);assert.equal((await call('/create',b)).code,409);
     assert.equal((await call('',{},'b')).data.tasks.length,0);
+    assert.equal((await call('')).data.plans[0].recommendation,null);
+    assert.equal((await call('',{},'b')).data.plans[0].recommendation.key,'base');
     const patch={id:p.id,location:'a',version:0,before:[8,10],after:[9,10],status:'completed',result:'measured'};
     assert.equal((await call('/progress',{...patch,location:'b'},'b')).code,409);
     assert.equal((await call('/progress',patch)).code,200);
+    assert.equal((await call('')).data.plans[0].recommendation,null);
     assert.equal((await call('/progress',patch)).code,409);
     assert.equal((await call('/create',b)).code,409);
     const fresh=(await call('/preview',request)).data;
@@ -140,6 +175,39 @@ async function pg(){
     assert.deepEqual(observed.series[0].series[0].map(x=>x.change),['newer','revised','repeated','unavailable']);
     assert.equal(observed.series[0].series[1].length,3);
     assert.equal((await call('/history',{},'b')).data.selected.length,0);
+    const originalSends=sends;
+    throwMail=false;
+    ctx.provider.internalRole='cms_reference';
+    ctx.provider.state='AZ';
+    const hi={...request,location:'b'};
+    assert.equal((await call('',{},'b')).data.canSend,false);
+    assert.equal((await call('/preview',{...hi,recipient:'unlinked@example.test'},'b')).code,400);
+    ctx.provider.state='HI';
+    const office=(await call('',{},'b')).data;
+    assert(office.testOffice&&office.canSend);
+    assert.equal((await call('/preview',{...hi,recipient:''},'b')).code,200);
+    assert.equal((await call('/preview',{...hi,recipient:'unlinked@example.test'},'b')).code,400);
+    const user=await db.providerUser.upsert({where:{email:hi.recipient},update:{emailVerifiedAt:null},
+      create:{email:hi.recipient,passwordHash:'fixture'}});
+    await db.providerUserProvider.deleteMany({where:{providerUserId:user.id}});
+    const link=async providerId=>db.providerUserProvider.create({data:{providerId,providerUserId:user.id}});
+    await link('b');
+    assert.equal((await call('/preview',hi,'b')).code,400);
+    await db.providerUser.update({where:{id:user.id},data:{emailVerifiedAt:new Date()}});
+    const testPreview=(await call('/preview',hi,'b')).data;
+    assert(testPreview.subject.startsWith('[TEST]')&&testPreview.text.includes('Hawaii dashboard test only'));
+    const testSend={...hi,previewId:testPreview.id,confirmEmployee:true};
+    await db.providerUserProvider.deleteMany({where:{providerUserId:user.id}});
+    await link('a');
+    assert.equal((await call('/create',testSend,'b')).code,400);
+    assert.equal(sends,originalSends);
+    await link('b');
+    assert.equal((await call('/create',testSend,'b')).data.delivery,'accepted');
+    assert.equal((await call('/create',testSend,'b')).code,409);
+    assert.equal(sends,originalSends+1);
+    assert(lastMessage.includes('Hawaii dashboard test only'));
+    assert.equal((await call('',{},'b')).data.tasks.length,1);
+    console.log('PASS Hawaii test assignment, verified login, location isolation, removed access, mail labeling and duplicate protection');
     console.log('PASS migrated PostgreSQL, simultaneous create, mail stub, uncertain delivery, stale previews, scope isolation, progress and watchlist');
   }finally{await db.$disconnect();}
 }

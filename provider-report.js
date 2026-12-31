@@ -77,10 +77,10 @@
     }
     const byCode = code => cms.measures.find(m => m.code === code);
     const actions = cms.priorities.map(byCode).map((m,i) => {
-      const [,owner,step] = window.qualityGuides?.[m.code] || [null,'Quality lead','Review the measure definition and supporting records before choosing a change.'];
+      const path = 'provider-actions.html?' + (sample?'sample=1&amp;':'') + 'measure=' + encodeURIComponent(m.code);
       return '<article><span class="index">0' + (i+1) + '</span><div><h3>' + escape(m.label) + '</h3>' +
         '<div class="comparison">' + score(m,m.value) + ' vs ' + score(m,m.peer.median) + ' · ' + gap(m) + ' · Rank ' + rank(m) +
-        '</div><p><b>' + owner + '</b> · ' + step + '</p></div></article>';
+        '</div><p><a href="' + path + '">See this office’s evidence and current reviews →</a></p></div></article>';
     }).join('');
     const strengths = cms.strengths.map(byCode).filter(Boolean);
     const empty = cms.measures.some(m=>m.peer) ? 'No clear priority across the available comparison groups. Review individual measures in the scorecard.' :

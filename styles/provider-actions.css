@@ -43,6 +43,24 @@ input:not([type=checkbox]),select{display:block;width:100%;border-radius:10px;bo
 input[type=checkbox]{width:20px;height:20px;vertical-align:middle;min-height:auto}
 fieldset{border:1px solid var(--line);border-radius:14px;margin:16px 0;min-width:0}
 fieldset .row{flex-wrap:nowrap}fieldset label{flex:1;margin:0;min-width:0}
+.task-instructions{background:var(--cream);padding:12px 16px;border-radius:14px;margin:12px 0}
+.task-instructions p:first-child{margin-top:0}
+.task-instructions p:last-child{margin-bottom:0}
+#progress fieldset{padding:12px 16px;margin:14px 0 6px}
+#progress legend{padding:0 6px;color:var(--green);font-weight:650}
+#progress .row{align-items:end}
+#progress label{font-size:.95rem}
+#progress input,#progress select{font-size:1rem}
+#progress output:not(:empty){display:block;margin-top:10px;color:var(--green);font-weight:600}
+.next-check{border-left:3px solid var(--green);padding:10px 14px;background:var(--pale);border-radius:0 12px 12px 0;margin-bottom:8px}
+#repeat{border-block:1px solid var(--line);margin-top:14px}
+#repeat summary{padding:12px 0}
+@media(max-width:500px){
+  #progress fieldset{padding:10px}
+  #progress fieldset .row{display:grid;grid-template-columns:1fr}
+  #progress button{width:100%}
+  .task-instructions{padding:12px}
+}
 #error{color:#92270f}.mail{white-space:pre-wrap;background:var(--cream);padding:16px;border-radius:14px;font-size:.95rem}
 summary{cursor:pointer;padding:8px 0;color:var(--green);font-weight:600}
 #watch .choices{max-height:240px;overflow:auto}

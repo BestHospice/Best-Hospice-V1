@@ -1339,10 +1339,10 @@ let R, dom;
     for (const def of registry.measures.filter(m => m.surfaced)) {
       const m = measure({ ...def, comparisonAllowed: true, provider: { published: true, value: 5 } });
       const html = r.qualityActionInsight(m, 'review');
-      ok(html.includes('After 30 days') && html.includes('What to try if confirmed'), def.measureCode + ' uses a conditional test with a measurement window');
-      ok(html.includes('Where to start') && html.includes('Suggested owner') && html.includes('How to check progress'), def.measureCode + ' has a concrete review workflow');
+      ok(html.includes('provider-actions.html?measure='+def.measureCode), def.measureCode + ' opens the office-specific review');
+      ok(!html.includes('Suggested owner') && !html.includes('What to try if confirmed'), def.measureCode + ' does not bypass office-specific selection');
       ok(html.includes('Evidence window') && html.includes('statistical significance'), def.measureCode + ' preserves evidence limits');
-      ok(r.qualityActionInsight(m, 'strength').includes('Preserve the strength'), def.measureCode + ' distinguishes strengths from review areas');
+      ok(r.qualityActionInsight(m, 'strength').includes('Preserve the strength') === (def.measureCode!=='H_012_09_OBSERVED'), def.measureCode + ' distinguishes strengths from review areas');
       ok(r.qualityActionInsight({ ...m, comparisonAllowed: false }, 'review') === '', def.measureCode + ' does not advise on unavailable comparisons');
       ok(r.qualityActionInsight({ ...m, provider: { published: false } }, 'review') === '', def.measureCode + ' does not interpret unpublished values');
     }

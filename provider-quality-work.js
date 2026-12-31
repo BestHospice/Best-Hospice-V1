@@ -8,6 +8,7 @@ const error = (message, status = 400) => { throw Object.assign(new Error(message
 const escape = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const display = (v, unit) => String(v) + (unit === '%' ? '%' : ' ' + unit);
 const validGroup = c => c?.comparableCount >= MIN_COMPARABLE_PEERS && Number.isFinite(c.median);
+const isTestOffice = ctx => ctx.provider.internalRole === 'cms_reference' && ctx.provider.state === 'HI';
 
 function opportunities(q) {
   if (q?.status !== 'resolved' || q.facility?.source !== QUALITY_SOURCE || !q.facility.ccn || !q.facility.name ||
@@ -40,6 +41,7 @@ function opportunities(q) {
       'CMS period ' + m.period.start + ' to ' + m.period.end + '. Archive ' + q.freshness.qualityRelease.releaseKey + '.';
     out.push({code:m.measureCode,label:m.shortLabel,facility:q.facility.name,ccn:q.facility.ccn,release:q.freshness.qualityRelease.releaseKey,
       period:m.period,value,unit,median,count,kind,note,evidence,why,owner,check,trial,numerator,denominator,definition,
+      hasNarrow:narrow.length>0,shared:!!q.facility.metricScope,
       peerShare:((kind === 'Strength') !== lower ? m.peers.lowerThanProvider : m.peers.higherThanProvider) / count || 0});
   }
   const order = {Investigate:0,Review:1,Strength:2};
@@ -56,7 +58,13 @@ function makePreview(ctx, plan, body, now, previous) {
   if (recipient && (recipient.length > 254 || recipient.includes('..') ||
       !/^[a-z0-9][a-z0-9._+'-]{0,63}@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,63}$/.test(recipient)))
     error('Enter one valid employee work email.');
-  const {subject,text} = guides.message(plan, due, plan.facility);
+  const test = isTestOffice(ctx);
+  const office = [ctx.provider.name,ctx.provider.city,ctx.provider.state].filter(Boolean).join(' · ');
+  let {subject,text} = guides.message(plan, due, test ? 'the Hawaii test office' : office || plan.facility);
+  if (test) {
+    subject = '[TEST] ' + subject;
+    text = 'Hawaii dashboard test only. No patient care action is requested. Use fictional examples only.\n\n' + text;
+  }
   const id = createHash('sha256').update(JSON.stringify([ctx.providerId,previous,plan,recipient,subject,text])).digest('hex');
   return { id,recipient,subject,text,due };
 }
@@ -142,17 +150,30 @@ function registerWork(app,{db,auth,context,quality,competitors,mailReady,send}) 
       }
     });
   }
-  const canSend=ctx=>!ctx.provider.internalRole && mailReady();
+  const canSend=ctx=>(ctx.provider.internalRole == null || isTestOffice(ctx)) && mailReady();
+  async function checkRecipient(client,ctx,email) {
+    if (!email || !isTestOffice(ctx)) return;
+    const linked=await client.providerUser.findFirst({
+      where:{email,emailVerifiedAt:{not:null},links:{some:{providerId:ctx.providerId}}},
+      select:{id:true}
+    });
+    if (!linked) error('Use a verified login email for the Hawaii test office, or leave the address blank.');
+  }
   const tasksFor=providerId=>db.qualityTask.findMany({where:{providerId},orderBy:{createdAt:'desc'},
     select:{id:true,code:true,due:true,recipient:true,delivery:true,status:true,snapshot:true,progress:true,version:true,createdAt:true}});
-  route('get','',async ctx=>{
+  async function workspace(ctx){
     const [q,tasks]=await Promise.all([quality(db,ctx.providerId),tasksFor(ctx.providerId)]);
+    return {q,tasks,plans:guides.forOffice(opportunities(q),tasks)};
+  }
+  route('get','',async ctx=>{
+    const {q,tasks,plans}=await workspace(ctx);
     return {location:ctx.providerId,name:ctx.provider.name,city:ctx.provider.city,state:ctx.provider.state,
-      plans:opportunities(q),tasks,canSend:canSend(ctx),canWatch:!!competitors,scope:q.facility?.metricScope?.notice,
+      plans,tasks,canSend:canSend(ctx),testOffice:isTestOffice(ctx),canWatch:!!competitors,scope:q.facility?.metricScope?.notice,
       release:q.freshness?.qualityRelease?.releaseKey,ccn:q.facility?.ccn};
   });
   async function prepare(ctx,b) {
-    const measure=opportunities(await quality(db,ctx.providerId)).find(p=>p.code===b.code);
+    const {plans}=await workspace(ctx);
+    const measure=plans.find(p=>p.code===b.code);
     if (!measure) error('This comparison is unavailable. Refresh to see current measures.',409);
     let plan;
     try { plan=guides.select(measure,b); }
@@ -169,7 +190,11 @@ function registerWork(app,{db,auth,context,quality,competitors,mailReady,send}) 
     if (preview.recipient && !canSend(ctx)) error('Email is unavailable. Save a task without an address instead.');
     return {preview,plan,taskKey};
   }
-  route('post','/preview',async(ctx,b)=>(await prepare(ctx,b)).preview);
+  route('post','/preview',async(ctx,b)=>{
+    const {preview}=await prepare(ctx,b);
+    await checkRecipient(db,ctx,preview.recipient);
+    return preview;
+  });
   route('post','/create',async(ctx,b)=>{
     const {preview,plan,taskKey}=await prepare(ctx,b);
     const {id,recipient,due,subject,text}=preview;
@@ -180,6 +205,7 @@ function registerWork(app,{db,auth,context,quality,competitors,mailReady,send}) 
     // non-retryable task. A unique index also prevents competing open reviews.
     await db.$transaction(async tx=>{
       if (recipient) {
+        await checkRecipient(tx,ctx,recipient);
         const count=await tx.qualityTask.count({where:{providerId,recipient:{not:null},createdAt:{gte:new Date(Date.now()-86400000)}}});
         if (count>=10) error('Office email limit reached for this 24-hour period.',429);
       }

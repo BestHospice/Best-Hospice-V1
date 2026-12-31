@@ -9,7 +9,7 @@
   <link rel="canonical" href="https://www.besthospice.com/provider-intelligence.html" />
   <link rel="stylesheet" href="styles-modern.css?v=15" />
   <link rel="stylesheet" href="/styles/main.css" />
-  <script src="quality-guides.js"></script>
+  <script src="quality-guides.js?v=4"></script>
   <script src="abel-chat.js" defer></script>
   <style>
     /* Visually matched to provider-dashboard-home.html. The dashboard keeps its
@@ -1622,22 +1622,22 @@
     const g = window.qualityGuides?.[m.measureCode];
     if (!Array.isArray(g)) return '';
     const sensitive = overlapReview(m)?.shifts;
-    const strength = side === 'strength' && !sensitive;
-    const intro = sensitive ? 'Check the different peer groups first. '
-      : strength ? 'Look for a practice worth repeating. ' : '';
+    const descriptive=m.measureCode==='H_012_09_OBSERVED';
+    const strength = side === 'strength' && !sensitive && !descriptive;
+    const intro = descriptive ? 'Weekend share alone does not tell you whether care met families’ needs.'
+      : sensitive ? 'The comparison changes with the peer group. Check local evidence first.'
+      : strength ? 'Ask your team which practices are working well at this office.'
+      : 'See the current reviews for this location. Suggestions depend on the comparison groups and work already done here.';
     const fields = [
       ['Why it matters', g[0]],
-      [strength ? 'Preserve the strength' : 'Where to start', intro + g[2]],
-      ['What to try if confirmed', g[3]],
-      ['Suggested owner', g[1]],
-      ['How to check progress', 'After 30 days, compare with a similar period before the test. ' + g[4] + ' out of all ' + g[5] + '. ' + g[6]],
+      [strength ? 'Preserve the strength' : 'Where to start', intro],
       ['Evidence window', fmtPeriod(m.period) + '. CMS results may cover multiple locations sharing a CCN. Check current local records before making changes.']
     ];
     return '<details class="q-action"><summary>What this means for your team</summary><dl>'
       + fields.map(([label, value]) => '<dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd>').join('')
       + '</dl><p class="q-period">Best Hospice review prompts. The comparison does not establish a cause, statistical significance or a CMS compliance finding. '
       + '<a href="https://www.cms.gov/medicare/quality/hospice/current-measures" target="_blank" rel="noopener noreferrer">CMS measure definitions</a></p>'
-      + '<a href="provider-actions.html?measure=' + encodeURIComponent(m.measureCode) + '">Choose a suggested task or write your own →</a></details>';
+      + '<a href="provider-actions.html?measure=' + encodeURIComponent(m.measureCode) + '">Check this office’s reviews and task options →</a></details>';
   }
 
   // One takeaway: the measure, its CMS-published value against the peer median,

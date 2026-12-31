@@ -34,18 +34,30 @@
   }
   const planFor=code=>data.plans.find(p=>p.code===code);
   const active=code=>data.tasks.filter(t=>t.code===code&&t.status!=='completed');
-  const metrics=p=>'<div class="stats"><div><strong>'+fmt(p.value,p.unit)+'</strong>Your score</div><div><strong>'+
+  const metrics=p=>'<div class="stats"><div><strong>'+fmt(p.value,p.unit)+'</strong>CMS score</div><div><strong>'+
     fmt(p.median,p.unit)+'</strong>Local median</div><div><strong>'+p.count+'</strong>Peers</div></div>';
   const timeframe=p=>p.taskKey==='components'?'Compare distinct published periods only when new figures are available.':
     'If you test a change, compare the 30 days before it with the next 30 days.';
-  const steps=p=>'<dl><dt>What to review</dt><dd>'+esc(p.check)+'</dd><dt>What to do with the findings</dt><dd>'+esc(p.trial)+
-    '</dd><dt>What to count</dt><dd>'+esc(p.numerator)+' out of all '+esc(p.denominator)+'. '+esc(p.definition)+
-    '</dd></dl><p class="sub">'+timeframe(p)+' This internal count does not predict a CMS score.</p>';
+  const originalVisitTask=p=>p.code==='H_011_01_OBSERVED'&&(p.taskKey||'base')==='base'&&!p.source&&
+    p.numerator==='Wanted visits completed'&&p.denominator==='planned visits still wanted';
+  function instructions(p){
+    if(originalVisitTask(p))return '<div class="task-instructions"><p>Open the visit calendar for the last ten eligible stays, or fewer if available. Use only the final three days of each stay.</p>'+
+      '<p><strong>Of the visits still wanted and needed, how many took place?</strong></p>'+
+      '<p class="sub">Skip declined visits. Check missing notes with the team before counting a visit as missed.</p>'+
+      '<details><summary>Original instructions</summary>'+esc(p.check)+' '+esc(p.definition)+'</details></div>';
+    return '<div class="task-instructions">'+(p.source?
+      '<p>'+esc(p.source)+'</p><p><strong>'+esc(p.question)+'</strong></p>':
+      '<p>'+esc(p.check)+'</p>')+
+      '<p class="sub">'+esc(p.definition)+'</p></div>';
+  }
+  const steps=p=>instructions(p)+'<p><strong>Bring back</strong> · '+esc(p.numerator)+' out of '+esc(p.denominator)+'.</p>'+
+    '<p><strong>Next step</strong> · '+esc(p.trial)+'</p><p class="sub">'+timeframe(p)+' A small sample helps your team ask better questions. It does not predict a CMS score.</p>';
   const tag=s=>'<span class="tag '+(s==='Investigate'?'warm':'')+'">'+esc(s)+'</span>';
   function reviews(){
     const root=el('reviews');
     if(!data.plans.length) {
-      root.innerHTML='<article><h2>No eligible comparisons yet</h2><p>Each review needs a verified CMS certification, a published score and at least five overlapping peers with results for the same period.</p></article>';return;
+      root.innerHTML='<article><h2>No eligible comparisons yet</h2><p>Each review needs a verified CMS certification, a published score and at least five overlapping peers with results for the same period.</p>'+
+        (data.testOffice?'<a href="provider-actions.html?sample=1">Practice assigning a fictional task without sending email</a>':'')+'</article>';return;
     }
     const p=planFor(selected)||data.plans[0];
     if(selected && !planFor(selected)){
@@ -54,22 +66,26 @@
     }
     const options=window.qualityGuides.options(p.code);
     const activeTasks=active(p.code);
+    const suggested=options.find(o=>o.key===p.recommendation?.key);
+    const manual=options.filter(o=>o!==suggested&&!activeTasks.some(t=>(t.snapshot.taskKey||'base')===o.key));
+    const optionButton=o=>'<button class="task-choice" data-choice="'+options.indexOf(o)+'" '+(o===suggested?'id="create"':'')+'><span>'+esc(o.title)+
+      '<small>'+esc(o.owner)+'</small></span><span class="task-link">Review →</span></button>';
     root.innerHTML='<div class="grid"><div class="choices">'+data.plans.map(v=>
       '<button data-code="'+esc(v.code)+'" aria-pressed="'+(v===p)+'">'+esc(v.label)+'<small>'+
-      (active(v.code).length?active(v.code).length+' open':esc(v.kind))+' · '+fmt(v.value,v.unit)+' vs '+fmt(v.median,v.unit)+'</small></button>').join('')+
-      '</div><label class="mobile">Choose a measure<select id="measure">'+pick(Object.fromEntries(data.plans.map(v=>[v.code,v.label])),p.code)+'</select></label>'+
-      '<article class="card"><div class="row">'+tag(p.kind)+'<small>'+esc(p.owner)+'</small></div><h2>'+esc(p.label)+'</h2>'+
-      metrics(p)+'<p class="sub">'+date(p.period.start)+' to '+date(p.period.end)+' · CCN '+esc(p.ccn)+'</p><p>'+esc(p.why)+'</p>'+
-      '<details><summary>How to interpret this comparison</summary>'+esc(p.evidence)+'<p>'+esc(p.note)+'</p></details>'+
-      (p.kind==='Review'?'<p class="notice">'+esc(p.note)+'</p>':'')+
-      '<h3 class="suggestions">Suggested tasks</h3><p class="sub">Select a task to review the instructions and assign it. You can run different checks at the same time.</p>'+
-      '<div class="task-menu">'+options.map((option,i)=>{
-        const open=activeTasks.find(t=>(t.snapshot.taskKey||'base')===option.key);
-        return '<button class="task-choice" data-choice="'+i+'" '+(!i?'id="create"':'')+'><span>'+esc(open?.snapshot.title||option.title)+
-          '<small>'+(open?'Open · Due '+date(open.due):esc(option.owner))+'</small></span><span class="task-link">'+(open?'Update':'Review')+' →</span></button>';
-      }).join('')+'</div>'+
-      '<button id="custom">Write your own task</button>'+
-      activeTasks.filter(t=>t.snapshot.taskKey==='custom').map(t=>'<button class="task-choice" data-open="'+esc(t.id)+'"><span>'+esc(t.snapshot.title)+'<small>Custom · Due '+date(t.due)+'</small></span><span class="task-link">Update →</span></button>').join('')+
+      (active(v.code).length?active(v.code).length+' open':v.recommendation?'Suggested check':esc(v.kind))+' · '+fmt(v.value,v.unit)+' vs '+fmt(v.median,v.unit)+'</small></button>').join('')+
+      '</div><label class="mobile">Choose a measure<select id="measure">'+pick(Object.fromEntries(data.plans.map(v=>[v.code,(v.recommendation?'Suggested · ':'')+v.label])),p.code)+'</select></label>'+
+      '<article class="card"><div class="row">'+tag(p.kind)+'</div><h2>'+esc(p.label)+'</h2>'+
+      metrics(p)+'<p class="sub">'+date(p.period.start)+' to '+date(p.period.end)+' · CCN '+esc(p.ccn)+'</p>'+
+      (p.shared?'<p class="notice">These CMS scores cover multiple offices. Use this office’s records to check whether the pattern applies here.</p>':'')+
+      (suggested?'<h3 class="suggestions">Suggested for '+esc([data.name,data.city].filter(Boolean).join(' · '))+'</h3>'+
+        '<p class="sub">'+esc(p.recommendation.reason)+' Check local records before changing anything.</p>'+
+        '<div class="task-menu">'+optionButton(suggested)+'</div>':
+        '<p class="notice">'+esc(p.hold||'No new task suggested for this office.')+'</p>')+
+      activeTasks.map(t=>'<button class="task-choice" data-open="'+esc(t.id)+'"><span>'+esc(t.snapshot.title||t.snapshot.label)+'<small>Open · Due '+date(t.due)+'</small></span><span class="task-link">Update →</span></button>').join('')+
+      '<details><summary>How to interpret this comparison</summary>'+esc(p.evidence)+'<p>'+esc(p.note)+'</p><p>'+esc(p.why)+'</p>'+
+      '<p>We suggest up to three checks, ranked by the share of peers with better results. A gap must also appear in a smaller group sharing more ZIP codes. Open reviews and periods already reviewed here are skipped.</p></details>'+
+      '<details id="manual"><summary>Choose a different check or write your own</summary><p class="sub">Optional checks for this measure. Choose one only if it fits your office.</p>'+
+      '<div class="task-menu">'+manual.map(optionButton).join('')+'</div><button id="custom">Write your own task</button></details>'+
       '</article></div>';
     root.querySelectorAll('[data-code]').forEach(b=>b.onclick=()=>{selected=b.dataset.code;reviews();});
     el('measure').onchange=e=>{selected=e.target.value;reviews();};
@@ -114,12 +130,13 @@
       '<details id="countFields" '+(fields.numerator?'open':'')+'><summary>Choose what to count (optional)</summary>'+
       '<p class="sub">Leave both blank to track items reviewed out of items selected.</p>'+
       input('numerator','Count','Schedules with a named backup',3,false)+input('denominator','Out of','weekend schedules checked',3,false)+'</details>':
-      '<h3>'+esc(p.title)+'</h3><p class="sub">Suggested owner · '+esc(p.owner)+'</p>'+steps(p);
+      '<h3>'+esc(p.title)+'</h3>'+(p.reason?'<p>'+esc(p.reason)+'</p>':'')+'<p class="sub">Suggested owner · '+esc(p.owner)+'</p>'+steps(p);
     modal(custom?'Write your own task':'Assign a task','<div class="eyebrow">'+esc(p.label)+'</div>'+
       '<form id="assign">'+formContent+
       '<label>Review due<input required type="date" min="'+offset(0)+'" max="'+offset(366)+'" id="due" value="'+esc(values.due||offset(30))+'"></label>'+
-      (data.canSend?'<label>Employee work email (optional)<input type="email" id="recipient" maxlength="254" value="'+esc(values.recipient)+'" placeholder="colleague@example.org"></label>'+
-      '<p class="sub">Leave blank to keep this in the tracker. Email does not grant dashboard access. Only enter a colleague’s work address.</p>':
+      (data.canSend?'<label>'+(data.testOffice?'Test login email (optional)':'Employee work email (optional)')+'<input type="email" id="recipient" maxlength="254" value="'+esc(values.recipient)+'" placeholder="colleague@example.org"></label>'+
+      (data.testOffice?'<p class="notice">Use your own verified login or another verified login for this Hawaii office. Sending delivers a real email labeled [TEST]. Leave blank to save without emailing.</p>':
+      '<p class="sub">Leave blank to keep this in the tracker. Email does not grant dashboard access. Only enter a colleague’s work address.</p>'):
       '<p class="notice">Email unavailable for this account. You can still save the task.</p>')+
       '<button>Preview task</button></form>');
     el('assign').onsubmit=async e=>{
@@ -142,26 +159,52 @@
         modal(x.recipient?'Review email':'Review task','<p><b>'+(x.recipient?'To '+esc(x.recipient):'Tracker only')+'</b></p><p>'+esc(x.subject)+'</p>'+
           '<div class="mail">'+esc(x.text)+'</div><form id="confirm">'+
           (custom?'<label><input type="checkbox" id="noPrivate" required> I checked the task and it contains no patient information.</label>':'')+
-          (x.recipient?'<label><input type="checkbox" id="employee" required> I checked this address and confirm this employee is authorized to receive the task.</label>':'')+
+          (x.recipient?'<label><input type="checkbox" id="employee" required> '+(data.testOffice?'I verified this address and authorize sending the test email.':'I checked this address and confirm this employee is authorized to receive the task.')+'</label>':'')+
           '<div class="row"><button type="button" class="light" id="edit">Edit</button><button>'+
-          (x.recipient?'Generate task and send':'Generate task')+'</button></div></form>');
+          (x.recipient?(data.testOffice?'Generate task and send test email':'Generate task and send'):'Generate task')+'</button></div></form>');
         el('edit').onclick=()=>assign(p,key,b);
         el('confirm').onsubmit=evt=>{evt.preventDefault();save('/create',{...b,previewId:x.id,confirmEmployee:!!el('employee')?.checked,confirmNoPatientData:!!el('noPrivate')?.checked});};
       } catch(err){if(form.isConnected){el('error').textContent=err.message;btn.disabled=false;el('error').scrollIntoView({block:'nearest'});}}
     };
   }
   const rate=a=>a[0]+' / '+a[1]+' ('+Number((100*a[0]/a[1]).toFixed(1))+'%)';
-  const counts=x=> (x?.before?'Baseline '+rate(x.before):'Baseline pending')+(x?.after?' · Follow-up '+rate(x.after):'')+(x?.result?' · '+results[x.result]:'');
+  const counts=x=> (x?.before?'First check '+rate(x.before):'No counts recorded')+(x?.after?' · Follow-up '+rate(x.after):'')+(x?.result?' · '+results[x.result]:'');
   function edit(t) {
     const p=t.snapshot,x=t.progress.at(-1);
-    const field=(id,label)=>'<fieldset><legend>'+label+'</legend><div class="row">'+['Count','Total'].map((l,i)=>
-      '<label>'+l+'<input type="number" min="'+i+'" step="1" max="1000000" id="'+id+i+'" value="'+(x?.[id]?.[i]??'')+'"></label>').join('')+'</div></fieldset>';
-    modal('Update review','<h3>'+esc(p.title||p.label)+'</h3><p>'+esc(p.check)+'</p><p>'+esc(p.numerator)+' out of all '+esc(p.denominator)+'. '+esc(p.definition)+'</p>'+
-      '<p class="sub">'+timeframe(p)+' Enter aggregate counts only. Leave both fields empty if unknown.</p>'+
-      '<form id="progress">'+field('before','Before')+field('after','After')+
+    // Display the total first while keeping the saved [numerator, denominator] order.
+    const field=(id,label)=>'<fieldset><legend>'+label+'</legend><div class="row">'+[1,0].map(i=>{
+      const name=originalVisitTask(p)?(i?'Planned visits still wanted':'Of those, visits completed'):(i?p.denominator:p.numerator);
+      return '<label>'+esc(name.charAt(0).toUpperCase()+name.slice(1))+'<input type="number" inputmode="numeric" min="'+i+'" step="1" max="1000000" id="'+id+i+'" value="'+(x?.[id]?.[i]??'')+'"></label>';
+    }).join('')+'</div><output id="'+id+'Summary" for="'+id+'1 '+id+'0"></output></fieldset>';
+    modal('Update review','<div class="eyebrow">'+esc(p.owner)+'</div><h3>'+esc(p.title||p.label)+'</h3>'+instructions(p)+
+      '<form id="progress">'+field('before','First check')+
+      '<p class="sub">Use fewer if needed. If none qualify, leave both blank. No patient details.</p>'+
+      '<div id="nextCheck" class="next-check" hidden></div>'+
+      '<details id="repeat" '+(x?.after?'open':'')+'><summary>Add a follow-up check</summary><p class="sub">'+timeframe(p)+' Use the same rules each time.</p>'+field('after','Follow-up')+'</details>'+
       '<label>Status<select id="status">'+pick(t.status==='planned'?names:{in_progress:names.in_progress,completed:names.completed},t.status)+'</select></label>'+
       '<label id="outcome" hidden>Outcome<select id="result">'+pick({'':'Choose outcome',...results})+'</select></label><button>Save progress</button></form>');
+    function showCounts(){
+      let latest=null;
+      for(const id of ['before','after']){
+        const yes=el(id+0).valueAsNumber,total=el(id+1).valueAsNumber;
+        const valid=Number.isSafeInteger(yes)&&Number.isSafeInteger(total)&&yes>=0&&total>0&&yes<=total;
+        const visitCheck=p.code==='H_011_01_OBSERVED' && p.taskKey==='base' && p.source;
+        el(id+'Summary').textContent=valid?yes+' of '+total+' ('+Number((yes/total*100).toFixed(1))+'%)'+(visitCheck?' · '+(total-yes)+' unconfirmed':''):
+          yes>total?'Check the totals. The second number cannot exceed the first.':'';
+        if(valid)latest=[yes,total];
+      }
+      const next=el('nextCheck');
+      next.hidden=!latest;
+      if(latest){
+        const all=latest[0]===latest[1];
+        next.textContent=all && (p.source||originalVisitTask(p)) && !['components','strengths'].includes(p.taskKey)?
+          'Share one step that worked at your next huddle. This small sample cannot show how often it happens overall.':p.trial;
+      }
+    }
+    el('progress').oninput=showCounts;
+    showCounts();
     el('status').onchange=()=>{el('outcome').hidden=el('status').value!=='completed';el('result').required=!el('outcome').hidden;};
+    el('result').onchange=()=>{if(el('result').value==='measured')el('repeat').open=true;};
     el('progress').onsubmit=e=>{
       e.preventDefault();
       function pair(id){
@@ -172,7 +215,7 @@
       }
       try {
         const before=pair('before'),after=pair('after');
-        if(after&&!before) throw Error('Include a baseline for comparison.');
+        if(after&&!before) throw Error('Enter the first check before adding follow-up counts.');
         if(el('status').value==='completed'&&el('result').value==='measured'&&!after)throw Error('Enter both periods for a measured test.');
         save('/progress',{before,after,status:el('status').value,result:el('result').value,id:t.id,version:t.version});
       }catch(err){el('error').textContent=err.message;}
@@ -236,9 +279,12 @@
     catch(e){el('watch').textContent='History unavailable. Refresh and try again.';}
   }
   function meeting(){
-    const section=(title,items)=>items.length?'<h2>'+title+'</h2>'+items.map(p=>
-      '<article><h3>'+esc(p.label)+'</h3><p>'+esc(p.evidence)+'</p><p>'+esc(p.note)+'</p><p><b>'+esc(p.owner)+'</b> · '+esc(p.check)+'</p>'+
-      '<p>'+esc(p.trial)+'</p><small>30-day check · '+esc(p.numerator)+' out of all '+esc(p.denominator)+'.</small></article>').join(''):'';
+    const section=(title,items)=>items.length?'<h2>'+title+'</h2>'+items.map(p=>{
+      const task=p.recommendation && window.qualityGuides.select(p,{taskKey:p.recommendation.key});
+      return '<article><h3>'+esc(p.label)+'</h3><p>'+esc(p.evidence)+'</p>'+
+        (task?'<p><b>'+esc(task.owner)+'</b> · '+esc(task.title)+'</p><p>'+esc(task.reason)+'</p>'+steps(task):
+        '<p>'+esc(p.hold||p.note)+'</p>')+'</article>';
+    }).join(''):'';
     el('workspace').hidden=true;
     const root=el('meeting');root.hidden=false;
     root.innerHTML='<div class="row controls"><button id="return" class="light">Back to review</button><button id="print">Print / Save PDF</button></div>'+
@@ -251,7 +297,7 @@
       '<article><b>'+esc(t.snapshot.title||t.snapshot.label)+'</b> · '+esc(t.snapshot.title?t.snapshot.label:t.snapshot.owner)+' · '+names[t.status]+' · Due '+date(t.due)+
       '<p>'+esc(t.snapshot.numerator)+' out of all '+esc(t.snapshot.denominator)+'</p>'+counts(t.progress.at(-1))+'</article>').join('')||
       '<p>No open tasks or completions in the last 30 days.</p>')+
-      section('Priorities to investigate',data.plans.filter(p=>p.kind==='Investigate').slice(0,3))+
+      section('Suggested checks for this office',data.plans.filter(p=>p.recommendation))+
       section('Strengths to preserve',data.plans.filter(p=>p.kind==='Strength').slice(0,3))+
       section('Questions with limited evidence',data.plans.filter(p=>p.kind==='Review').slice(0,3))+
       '<p>Best Hospice calculations from published CMS data. Reporting periods can overlap and certifications may include multiple offices. Review local records before drawing conclusions. No comparison establishes cause or statistical significance.</p>';
@@ -276,6 +322,11 @@
     loading=true;
     try{
       data=await api();
+      if(sample) data.plans=window.qualityGuides.forOffice(data.plans,data.tasks);
+      if(data.testOffice){
+        el('sample').hidden=false;
+        el('sample').textContent='Hawaii test office · Use fictional examples only. Saved tasks stay in this office. Test emails can go only to verified logins for this location.';
+      }
       el('office').textContent=[data.name,data.city,data.state,data.ccn?'CCN '+data.ccn:''].filter(Boolean).join(' · ');
       el('scope').textContent=data.scope||'';
       el('tab').textContent='Tasks ('+data.tasks.filter(t=>t.status!=='completed').length+')';
@@ -305,12 +356,12 @@
         ['SUMMARY_STAR_RATING','Family caregiver survey rating',4,4,'Review','of 5 stars']
       ].map(([code,label,value,median,kind,unit='%'])=>{
         const [why,owner,check,trial,numerator,denominator,definition]=window.qualityGuides[code];
-        return {code,label,value,median,kind,why,owner,check,trial,numerator,denominator,definition,unit,count:24,ccn:'Sample',period:{start:'2024-01-01',end:'2025-12-31'},
-          evidence:'Fictional sample. '+fmt(value,unit)+' vs '+fmt(median,unit)+' median across 24 peers. Jan 2024 to Dec 2025.',
+        return {code,label,value,median,kind,why,owner,check,trial,numerator,denominator,definition,unit,count:24,hasNarrow:true,ccn:'Sample',period:{start:'2024-01-01',end:'2025-12-31'},
+          evidence:'Fictional sample with consistent narrower comparisons for gaps. '+fmt(value,unit)+' vs '+fmt(median,unit)+' median across 24 peers. Jan 2024 to Dec 2025.',
           note:'Review internal records first. A difference does not establish cause.'};
       });
       return {name:'Desert Willow Hospice',city:'Tucson',state:'AZ',ccn:'Sample',plans,canSend:true,canWatch:true,tasks:[
-        {id:'example',code:plans[0].code,snapshot:window.qualityGuides.select(plans[0],{taskKey:'preferences'}),status:'in_progress',createdAt:offset(-12),due:offset(18),delivery:'sample',progress:[{at:offset(-10),before:[8,12],status:'in_progress'}]}]};
+        {id:'example',code:plans[2].code,snapshot:window.qualityGuides.select(plans[2],{taskKey:'strengths'}),status:'in_progress',createdAt:offset(-12),due:offset(18),delivery:'sample',progress:[{at:offset(-10),before:[8,12],status:'in_progress'}]}]};
     }
     if(!path)return data;
     if(path==='/preview'){
