@@ -62,6 +62,18 @@ async function buildPortfolio(db, accountId, { quality, funnel, now = new Date()
     const { sent=0, admitted=0, contacted=0, pending=0 } = rows.find(r => r.providerId === id) || {};
     return { sent, admitted, contacted, pending };
   }
+  if (quality && db.qualityTask) {
+    // Omit employee contact data from the portfolio and its printout.
+    try {
+      const tasks = await db.qualityTask.findMany({
+        where:{providerId:{in:locations.map(p=>p.id)},status:{not:'completed'}},
+        select:{providerId:true,due:true,status:true,code:true},orderBy:{due:'asc'}
+      });
+      const labels = new Map(require('./data/cms-hospice-quality-measures.json').measures.map(m=>[m.measureCode,m.shortLabel]));
+      for (const office of locations) office.openTasks=tasks.filter(t=>t.providerId===office.id)
+        .map(t=>({label:labels.get(t.code)||'Quality review',due:t.due,status:t.status}));
+    } catch { /* Keep the office selector available during migration. */ }
+  }
   const groups = new Map();
   for (const p of locations) {
     p.activity = counts(p.id);

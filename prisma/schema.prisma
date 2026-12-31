@@ -28,6 +28,8 @@ model Provider {
   planTier                 String                     @default("verified")
   providerLoginEmail       String?
   dashboardGrants          ProviderDashboardGrant[]
+  qualityTasks             QualityTask[]
+  qualityWatches           QualityWatch[]
   careType                 String                     @default("hospice")
   secondaryContactEmail    String?
   serviceZipCodes          String?
@@ -786,4 +788,33 @@ model WebsiteEvent {
   @@index([sessionId], map: "idx_website_events_session_id")
   @@index([viewerId], map: "idx_website_events_viewer_id")
   @@map("website_events")
+}
+
+
+/// One active review per measure and location (partial unique index in SQL).
+/// Progress contains only structured aggregate counts and workflow events.
+model QualityTask {
+  id         String   @id
+  providerId String
+  provider   Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  createdBy  String
+  code       String
+  snapshot   Json
+  due        String
+  recipient  String?
+  delivery   String
+  status     String   @default("planned")
+  progress   Json
+  version    Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([providerId, createdAt])
+}
+
+model QualityWatch {
+  providerId String
+  provider   Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  ccn        String
+
+  @@id([providerId, ccn])
 }

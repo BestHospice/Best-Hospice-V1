@@ -107,7 +107,7 @@ function loadRenderers(dom, apiImpl, location) {
   const names = ['QUALITY_MESSAGES', 'QUALITY_FALLBACK', 'QUALITY_ERROR', 'verdictChip', 'fmtNum',
                  'fmtValue', 'fmtPeriod', 'peerSplit', 'comparisonSentence', 'qualityMessage', 'renderQualityMetrics',
                  'renderQualityCms', 'renderQualityBench', 'renderQualityCahps',
-                 'qualityActionInsight', 'peerPositionCount', 'prioritizeTakeaways', 'renderTakeaways', 'TAKEAWAY_DEFAULT',
+                 'overlapReview', 'qualityActionInsight', 'peerPositionCount', 'prioritizeTakeaways', 'renderTakeaways', 'TAKEAWAY_DEFAULT',
                  'renderQualityNote', 'initQualityAccordion', 'loadCmsQuality',
                  'INTEL_ACCORDION', 'initMyMarketAccordion', 'esc', 'num', 'friendlyReleaseDate'];
   const start = SCRIPT_BODY.indexOf('  // ---- intelligence detail accordion');
@@ -116,7 +116,7 @@ function loadRenderers(dom, apiImpl, location) {
   const body = SCRIPT_BODY.slice(start, end);
   const fn = new Function('document', 'callApi', 'window',
     `${body}\nreturn { ${names.join(', ')} };`);
-  return fn(dom.document, apiImpl, { innerHeight: 800, location });
+  return fn(dom.document, apiImpl, { innerHeight: 800, location, qualityGuides: require('../quality-guides') });
 }
 
 // ---- synthetic fixture -----------------------------------------------------
@@ -334,7 +334,7 @@ section('release gate — the endpoint refuses to serve while OFF');
   // The gate must not be reachable as a per-request override.
   ok(!/req\.[a-zA-Z.]*CMS_QUALITY|query\.gate|headers\['x-quality/i.test(SRC),
      'G26. the gate cannot be flipped per request by a caller');
-  // The executive report must consult the same quality gate. No other consumers.
+  // The executive report must consult the same quality gate. Quality work and the dashboard entry use the same gate.
   ok(SRC.includes("app.get('/api/provider/executive-report', requireProviderAuth,") &&
      SRC.includes('quality: CMS_QUALITY_INTELLIGENCE_ENABLED ? buildProviderCmsQuality : null,'),
      'The executive report uses the authenticated and gated quality service');
@@ -345,8 +345,13 @@ section('release gate — the endpoint refuses to serve while OFF');
      overviewRoute.includes('buildPortfolio(prisma, req.providerUserId') &&
      overviewRoute.includes('quality: CMS_QUALITY_INTELLIGENCE_ENABLED ? buildProviderCmsQuality : null,'),
      'Executive overview uses authenticated account links and the same gate');
-  ok(gateRefs === 6,
-     'G27. the gate has only its definition, capability, quality endpoint, executive report and overview',
+  const work = SRC.slice(SRC.indexOf("require('./provider-quality-work').registerWork"),SRC.indexOf("app.get('/api/provider/executive-report'"));
+  ok(work.includes('auth: requireProviderAuth, context: getProviderContext') &&
+     work.includes('quality: CMS_QUALITY_INTELLIGENCE_ENABLED ? buildProviderCmsQuality : null') &&
+     work.includes('competitors: CMS_COMPETITOR_INTELLIGENCE_ENABLED ? buildProviderCmsCompetitors : null'),
+     'Task and watchlist services use authenticated context and their respective release gates');
+  ok(gateRefs === 8 && SRC.includes("qualityWork: CMS_QUALITY_INTELLIGENCE_ENABLED && ctx.provider.careType === 'hospice'"),
+     'G27. additional gate references are limited to quality work and its hospice dashboard entry',
      String(gateRefs));
   ok((SRC_CODE.match(/process\.env\.CMS_QUALITY_INTELLIGENCE_ENABLED/g) || []).length === 1,
      '   …and the environment variable is read in exactly ONE place');
@@ -1334,6 +1339,7 @@ let R, dom;
     for (const def of registry.measures.filter(m => m.surfaced)) {
       const m = measure({ ...def, comparisonAllowed: true, provider: { published: true, value: 5 } });
       const html = r.qualityActionInsight(m, 'review');
+      ok(html.includes('After 30 days') && html.includes('What to try if confirmed'), def.measureCode + ' uses a conditional test with a measurement window');
       ok(html.includes('Where to start') && html.includes('Suggested owner') && html.includes('How to check progress'), def.measureCode + ' has a concrete review workflow');
       ok(html.includes('Evidence window') && html.includes('statistical significance'), def.measureCode + ' preserves evidence limits');
       ok(r.qualityActionInsight(m, 'strength').includes('Preserve the strength'), def.measureCode + ' distinguishes strengths from review areas');
@@ -1341,6 +1347,18 @@ let R, dom;
       ok(r.qualityActionInsight({ ...m, provider: { published: false } }, 'review') === '', def.measureCode + ' does not interpret unpublished values');
     }
     ok(r.qualityActionInsight(measure({ comparisonAllowed: true, provider: { published: true } }), 'review') === '', 'Unknown measure receives no invented advice');
+    const sample = { ...M_HIGH, measureCode: 'RECOMMEND_TBV', overlapChecks: [
+      { minSharedZips: 1, comparableCount: 25, median: 30, difference: 50 },
+      { minSharedZips: 2, comparableCount: 6, median: 82, difference: -2 },
+      { minSharedZips: 5, comparableCount: 4, median: 99, difference: -19 }
+    ] };
+    const review = r.overlapReview(sample);
+    ok(review.shifts && review.html.includes('2 percentage points below'), 'changes in direction are visible');
+    ok(review.html.includes('Too few peers') && !review.html.includes('99%'), 'small groups never expose medians');
+    ok(!r.qualityActionInsight(sample, 'strength').includes('Preserve the strength'), 'a reversal gets a neutral review prompt');
+    ok(r.overlapReview(M_HIGH) === null, 'previous response shape still renders');
+    ok(r.overlapReview({ ...sample, comparisonAllowed: false }) === null, 'no checks on disabled comparisons');
+    ok(r.overlapReview({ ...sample, overlapChecks: sample.overlapChecks.slice(0,1) }).html.includes('Only the broad'), 'no claim of stability with only one usable group');
   }
 
   console.log(`\n${'='.repeat(60)}`);

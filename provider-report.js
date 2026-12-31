@@ -19,18 +19,7 @@
     const unit = m.unit === '%' ? 'percentage point' : m.code === 'SUMMARY_STAR_RATING' ? 'star' : 'point';
     return num(Math.abs(delta)) + ' ' + unit + (Math.abs(delta) === 1 ? '' : 's') + (delta > 0 ? ' above' : ' below') + ' median';
   };
-  const plans = {
-    H_011_01_OBSERVED: ['Clinical lead', 'Review ten recent cases for missed handoffs between weekday and weekend teams. Bring one handoff change to the next huddle.'],
-    H_008_01_OBSERVED: ['Intake lead', 'Check ten admission assessments for missing documentation. Identify the most common omission and update the intake checklist.'],
-    H_012_00_OBSERVED: ['Quality lead', 'Review the ten index indicators. Choose one weaker indicator and check the underlying records before proposing a change.'],
-    H_012_02_OBSERVED: ['Nursing lead', 'Compare visit schedules with completed visits. Count unexplained gaps and review the escalation process for missed visits.'],
-    H_012_03_OBSERVED: ['Intake lead', 'Review recent early live discharges for recurring intake or transition issues. Bring a summary of reasons to the team.'],
-    H_012_04_OBSERVED: ['Care coordinator', 'Review transition plans for late live discharges. Identify where follow-up responsibility was unclear.'],
-    H_012_09_OBSERVED: ['Scheduling lead', 'Compare weekend visits with documented needs. Check whether any missed coverage reflects scheduling or documentation.'],
-    H_012_10_OBSERVED: ['Clinical lead', 'Review visit records near death against documented needs and preferences. Flag recurring handoff issues.'],
-    SUMMARY_STAR_RATING: ['Experience lead', 'Group caregiver feedback by survey topic. Select one recurring communication issue and track follow-through.'],
-    RECOMMEND_TBV: ['Experience lead', 'Identify repeated concerns in family feedback. Agree on a communication change and check for it at the next review.']
-  };
+  if (sample) el('meeting-link').href = 'provider-actions.html?sample=1';
   // Fictional data is used only when the public sample is explicitly requested.
   function example() {
     const measures = [
@@ -88,19 +77,19 @@
     }
     const byCode = code => cms.measures.find(m => m.code === code);
     const actions = cms.priorities.map(byCode).map((m,i) => {
-      const [owner,step] = plans[m.code] || ['Quality lead','Review the measure definition and supporting records before choosing a change.'];
+      const [,owner,step] = window.qualityGuides?.[m.code] || [null,'Quality lead','Review the measure definition and supporting records before choosing a change.'];
       return '<article><span class="index">0' + (i+1) + '</span><div><h3>' + escape(m.label) + '</h3>' +
         '<div class="comparison">' + score(m,m.value) + ' vs ' + score(m,m.peer.median) + ' · ' + gap(m) + ' · Rank ' + rank(m) +
         '</div><p><b>' + owner + '</b> · ' + step + '</p></div></article>';
     }).join('');
-    const strong = byCode(cms.strengths[0]);
-    const empty = cms.measures.some(m=>m.peer) ? 'No unfavorable differences from the median among comparable measures.' :
+    const strengths = cms.strengths.map(byCode).filter(Boolean);
+    const empty = cms.measures.some(m=>m.peer) ? 'No clear priority across the available comparison groups. Review individual measures in the scorecard.' :
       'No measure has enough published peer results for a local comparison.';
     return '<section><h2>Priorities for the next 30 days</h2><p class="note">Based on the latest available CMS data (' +
       escape(cms.release) + '). Review the evidence with your team before changing a process.</p>' +
       (actions || '<p>' + empty + '</p>') +
-      (strong ? '<aside><b>Strength to protect</b> · ' + escape(strong.label) + ' scored ' + score(strong,strong.value) +
-        ' against a median of ' + score(strong,strong.peer.median) + '. Ask the team which practices to preserve.</aside>' : '') + '</section>';
+      strengths.map(strong => '<aside><b>Strength to review</b> · ' + escape(strong.label) + ' scored ' + score(strong,strong.value) +
+        ' against a median of ' + score(strong,strong.peer.median) + '. Ask the team which practices to preserve.</aside>').join('') + '</section>';
   }
 
   function changeText(m) {

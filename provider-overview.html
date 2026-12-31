@@ -7,14 +7,14 @@
   <title>All locations | Best Hospice and Home Health</title>
   <link rel="stylesheet" href="/styles/site-theme.css?v=1">
   <link rel="stylesheet" href="/styles/provider-access.css">
-  <script defer src="provider-overview.js"></script>
-</head>
+  <script defer src="provider-overview.js?v=2"></script>
+<style>@media print{header,footer,button,a,#retry{display:none!important}article{break-inside:avoid}}</style></head>
 <body>
   <header><a href="/"><img src="BestHospiceandHomeHealthNew.png" alt="Best Hospice and Home Health"></a>
     <button id="logout" class="link">Sign out</button></header>
   <main>
     <div class="kicker">Executive overview</div>
-    <div class="row"><h1>All locations</h1><a href="provider-dashboard-home.html#add-location">Manage locations</a></div>
+    <div class="row"><h1>All locations</h1><button class="link" id="print-overview" hidden>Print meeting summary</button><a href="provider-dashboard-home.html#add-location">Manage locations</a></div>
     <p id="status" role="status">Loading your locations…</p>
     <button class="link" id="retry" hidden>Try again</button>
     <div id="overview" hidden>

@@ -118,6 +118,7 @@
         <a href="provider-dashboard-home.html" aria-current="page">Operations</a>
         <a href="provider-intelligence.html">Referral Analytics &amp; Market Intelligence</a>
         <a href="provider-report.html">Monthly executive report</a>
+        <a href="provider-actions.html" id="quality-work-link" hidden>Quality tasks &amp; meeting report</a>
       </nav>
 
       <p><a href="provider-demo.html">Start here: take the provider portal walkthrough →</a> <span style="color:#4b5563;font-size:14px;">Learn each page with sample data.</span></p>
@@ -570,6 +571,7 @@
         document.getElementById('provider-label').textContent = data.provider ? data.provider.name + ' — ' + data.provider.email : '';
         document.getElementById('welcome').textContent = data.provider ? `Welcome to ${data.provider.name} Dashboard` : 'Welcome to your Dashboard';
         if (data.provider) {
+          document.getElementById('quality-work-link').hidden = !data.provider.qualityWork;
           const radiusKm = Number(data.provider.serviceRadiusKm || 0);
           const hasRadius = radiusKm > 0;
           const radiusMiles = hasRadius

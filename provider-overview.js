@@ -126,6 +126,10 @@
       const button = add(row,'button',destination ? destination[0] + ' →' : 'Open location →','primary');
       button.setAttribute('aria-label',button.textContent + ' ' + p.name + ' ' + p.city);
       button.onclick = () => select(p.id,button);
+      if (p.openTasks) {
+        add(card,'small', p.openTasks.length ? 'Open quality reviews' : 'No open quality reviews');
+        for (const task of p.openTasks) add(card,'div',task.label+' · '+(task.status==='planned'?'Planned':'In progress')+' · Due '+task.due);
+      }
       if (p.activity) {
         const counts = add(card,'div',null,'numbers');
         for (const [key,label] of [['sent','Sent'],['contacted','Contacted'],['admitted','Admitted'],['pending','Awaiting update']]) {
@@ -146,6 +150,8 @@
       measure(card,'Would definitely recommend',g.recommend);
     }
     briefing(groups,names);
+    el('print-overview').hidden = !data.cmsEnabled;
+    el('print-overview').onclick = () => window.print();
     el('status').textContent = '';
     el('overview').hidden = false;
   }

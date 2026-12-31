@@ -1,0 +1,292 @@
+(() => {
+  'use strict';
+  const el=id=>document.getElementById(id);
+  const qs=new URLSearchParams(location.search);
+  const sample=qs.get('sample')==='1';
+  const token=sample ? null : localStorage.getItem('provider_jwt');
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+  const date=d=>new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+  const offset=n=>{
+    const d=new Date();
+    return new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()+n)).toISOString().slice(0,10);
+  };
+  const fmt=(x,u)=>Number(x.toFixed(2))+(u==='%'?'%':' '+esc(u));
+  const names={planned:'Planned',in_progress:'In progress',completed:'Completed'};
+  const results={measured:'Test measured',no_change:'No change indicated',inconclusive:'Insufficient evidence'};
+  const deliveries={not_requested:'No email requested',unconfirmed:'Email status unknown. Check with the employee before taking further action.',
+    rejected:'Mail service rejected the email. Share the task internally.',accepted:'Mail service accepted the email. Inbox delivery is unconfirmed.',sample:'Preview only. No email sent.'};
+  let data,selected=qs.get('measure'),historyData,loading=false;
+  const announce=msg=>{el('alert').textContent=msg; if(msg) el('alert').focus();};
+  const pick=(choices,current)=>Object.entries(choices).map(([key,val])=>'<option value="'+esc(key)+'" '+(key===current?'selected':'')+'>'+esc(val)+'</option>').join('');
+  async function api(path='',body) {
+    if(sample) return simulate(path,body);
+    const logout=()=>location.replace('provider-dashboard.html');
+    if(!token || localStorage.getItem('provider_jwt')!==token) {logout();throw Error('Please sign in.');}
+    const r=await fetch('/api/provider/quality-work'+path,{cache:'no-store',method:body?'POST':'GET',
+      headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+      body:body?JSON.stringify({...body,location:data.location}):undefined});
+    if(r.status===401) logout();
+    const value=await r.json();
+    if(!r.ok) throw Error(value.error||'Review unavailable.');
+    if(localStorage.getItem('provider_jwt')!==token || (data && value.location && value.location!==data.location))
+      throw Error('Location changed. Refresh to continue.');
+    return value;
+  }
+  const planFor=code=>data.plans.find(p=>p.code===code);
+  const active=code=>data.tasks.find(t=>t.code===code&&t.status!=='completed');
+  const metrics=p=>'<div class="stats"><div><strong>'+fmt(p.value,p.unit)+'</strong>Your score</div><div><strong>'+
+    fmt(p.median,p.unit)+'</strong>Local median</div><div><strong>'+p.count+'</strong>Peers</div></div>';
+  const steps=p=>'<dl><dt>Check first</dt><dd>'+esc(p.check)+'</dd><dt>Only if confirmed</dt><dd>'+esc(p.trial)+
+    '</dd><dt>What to count</dt><dd>'+esc(p.numerator)+' out of all '+esc(p.denominator)+'. '+esc(p.definition)+
+    '</dd></dl><p class="sub">Compare the 30 days before the test with the next 30 days. This internal count does not predict a CMS score.</p>';
+  const tag=s=>'<span class="tag '+(s==='Investigate'?'warm':'')+'">'+esc(s)+'</span>';
+  function reviews(){
+    const root=el('reviews');
+    if(!data.plans.length) {
+      root.innerHTML='<article><h2>No eligible comparisons yet</h2><p>Each review needs a verified CMS certification, a published score and at least five overlapping peers with results for the same period.</p></article>';return;
+    }
+    const p=planFor(selected)||data.plans[0];
+    if(selected && !planFor(selected)){
+      selected=null;
+      announce('That measure has no eligible comparison for this office. Check the location and choose another review.');
+    }
+    const t=active(p.code);
+    root.innerHTML='<div class="grid"><div class="choices">'+data.plans.map(v=>
+      '<button data-code="'+esc(v.code)+'" aria-pressed="'+(v===p)+'">'+esc(v.label)+'<small>'+
+      (active(v.code)?'Open task':esc(v.kind))+' · '+fmt(v.value,v.unit)+' vs '+fmt(v.median,v.unit)+'</small></button>').join('')+
+      '</div><label class="mobile">Choose a measure<select id="measure">'+pick(Object.fromEntries(data.plans.map(v=>[v.code,v.label])),p.code)+'</select></label>'+
+      '<article class="card"><div class="row">'+tag(p.kind)+'<small>'+esc(p.owner)+'</small></div><h2>'+esc(p.label)+'</h2>'+
+      metrics(p)+'<p class="sub">'+date(p.period.start)+' to '+date(p.period.end)+' · CCN '+esc(p.ccn)+'</p><p>'+esc(p.why)+'</p>'+
+      '<details><summary>How to interpret this comparison</summary>'+esc(p.evidence)+'<p>'+esc(p.note)+'</p></details>'+
+      (p.kind==='Review'?'<p class="notice">'+esc(p.note)+'</p>':'')+steps(p)+
+      '<button id="create">'+(t?'View open task':'Create a task')+'</button></article></div>';
+    root.querySelectorAll('[data-code]').forEach(b=>b.onclick=()=>{selected=b.dataset.code;reviews();});
+    el('measure').onchange=e=>{selected=e.target.value;reviews();};
+    el('create').onclick=()=>t?edit(t):assign(p);
+  }
+  function modal(title,html){
+    el('dialogTitle').textContent=title; el('form').innerHTML=html;el('error').textContent='';
+    if(!el('dialog').open) el('dialog').showModal();
+    el('dialog').scrollTop=0;
+  }
+  el('close').onclick=()=>el('dialog').close();
+  let saving=false;
+  el('dialog').oncancel=e=>{if(saving)e.preventDefault();};
+  async function save(path,body) {
+    if(saving) return;
+    saving=true;
+    el('dialog').querySelectorAll('button,input,select').forEach(n=>n.disabled=true);
+    try {
+      const result=await api(path,body);
+      el('dialog').close();
+      window.history.replaceState(null,'','#tasks');
+      await load(result.delivery?'Task created. '+deliveries[result.delivery]:'Progress saved.');
+    } catch(e) {
+      el('dialog').close();
+      announce(e.message+' Refresh and check the task list before trying again.');
+    } finally {el('close').disabled=false;saving=false;}
+  }
+  function assign(p,values={}) {
+    modal('Create a task','<h3>'+esc(p.label)+'</h3><p>'+esc(p.owner)+' · '+esc(data.name)+'</p>'+
+      '<form id="assign"><label>Review due<input required type="date" min="'+offset(0)+'" max="'+offset(366)+'" id="due" value="'+esc(values.due||offset(30))+'"></label>'+
+      (data.canSend?'<label>Employee work email (optional)<input type="email" id="recipient" maxlength="254" value="'+esc(values.recipient)+'" placeholder="colleague@example.org"></label>'+
+      '<p class="sub">Leave blank to keep this in the tracker. Email does not grant dashboard access. Only enter a colleague’s work address.</p>':
+      '<p class="notice">Email unavailable for this account. You can still save the task.</p>')+
+      '<button>Preview task</button></form>');
+    el('assign').onsubmit=async e=>{
+      e.preventDefault();
+      const btn=e.submitter||el('assign').querySelector('button');
+      btn.disabled=true;
+      const b={code:p.code,due:el('due').value,recipient:el('recipient')?.value.trim()||''};
+      const form=el('assign');
+      try {
+        const x=await api('/preview',b);
+        if(!form.isConnected||!el('dialog').open)return;
+        modal(x.recipient?'Review email':'Review task','<p><b>'+(x.recipient?'To '+esc(x.recipient):'Tracker only')+'</b></p><p>'+esc(x.subject)+'</p>'+
+          '<div class="mail">'+esc(x.text)+'</div><form id="confirm">'+
+          (x.recipient?'<label><input type="checkbox" id="employee" required> I checked this address and confirm this employee is authorized to receive the task.</label>':'')+
+          '<div class="row"><button type="button" class="light" id="edit">Edit</button><button>'+
+          (x.recipient?'Generate task and send':'Generate task')+'</button></div></form>');
+        el('edit').onclick=()=>assign(p,b);
+        el('confirm').onsubmit=evt=>{evt.preventDefault();save('/create',{...b,previewId:x.id,confirmEmployee:!!el('employee')?.checked});};
+      } catch(err){el('error').textContent=err.message;btn.disabled=false;}
+    };
+  }
+  const rate=a=>a[0]+' / '+a[1]+' ('+Number((100*a[0]/a[1]).toFixed(1))+'%)';
+  const counts=x=> (x?.before?'Baseline '+rate(x.before):'Baseline pending')+(x?.after?' · Follow-up '+rate(x.after):'')+(x?.result?' · '+results[x.result]:'');
+  function edit(t) {
+    const p=t.snapshot,x=t.progress.at(-1);
+    const field=(id,label)=>'<fieldset><legend>'+label+'</legend><div class="row">'+['Count','Total'].map((l,i)=>
+      '<label>'+l+'<input type="number" min="'+i+'" step="1" max="1000000" id="'+id+i+'" value="'+(x?.[id]?.[i]??'')+'"></label>').join('')+'</div></fieldset>';
+    modal('Update review','<h3>'+esc(p.label)+'</h3><p>'+esc(p.numerator)+' out of all '+esc(p.denominator)+'. '+esc(p.definition)+'</p>'+
+      '<p class="sub">Use comparable 30-day windows. Enter aggregate counts only. Leave both fields empty if unknown.</p>'+
+      '<form id="progress">'+field('before','Before')+field('after','After')+
+      '<label>Status<select id="status">'+pick(t.status==='planned'?names:{in_progress:names.in_progress,completed:names.completed},t.status)+'</select></label>'+
+      '<label id="outcome" hidden>Outcome<select id="result">'+pick({'':'Choose outcome',...results})+'</select></label><button>Save progress</button></form>');
+    el('status').onchange=()=>{el('outcome').hidden=el('status').value!=='completed';el('result').required=!el('outcome').hidden;};
+    el('progress').onsubmit=e=>{
+      e.preventDefault();
+      function pair(id){
+        const a=[el(id+0).value,el(id+1).value];
+        if(!a[0]&&!a[1])return null;
+        if(!a[0]||!a[1]||+a[0]>+a[1])throw Error('Enter both values and check that the count is no greater than the total.');
+        return a.map(Number);
+      }
+      try {
+        const before=pair('before'),after=pair('after');
+        if(after&&!before) throw Error('Include a baseline for comparison.');
+        if(el('status').value==='completed'&&el('result').value==='measured'&&!after)throw Error('Enter both periods for a measured test.');
+        save('/progress',{before,after,status:el('status').value,result:el('result').value,id:t.id,version:t.version});
+      }catch(err){el('error').textContent=err.message;}
+    };
+  }
+  function tasks(){
+    const items=[...data.tasks].sort((a,b)=>Number(a.status==='completed')-Number(b.status==='completed')||a.due.localeCompare(b.due));
+    el('tasks').innerHTML='<div class="row"><h2>Team tasks</h2><a href="#reviews">Choose a review</a></div>'+
+      (items.map((t,i)=>'<article><div class="row">'+tag(names[t.status])+'<b>'+(t.status!=='completed'&&t.due<offset(0)?'Overdue · ':'Due ')+date(t.due)+'</b></div>'+
+        '<h3>'+esc(t.snapshot.label)+'</h3><p>'+esc(t.recipient||t.snapshot.owner)+' · '+esc(deliveries[t.delivery])+'</p>'+
+        '<p>'+counts(t.progress.at(-1))+'</p><details><summary>Assignment and history</summary><p>'+esc(t.snapshot.evidence)+'</p>'+
+        '<p>'+esc(t.snapshot.note)+'</p>'+steps(t.snapshot)+'<p>Created '+date(t.createdAt)+'</p>'+
+        t.progress.map(x=>'<p>'+date(x.at)+' · '+names[x.status]+' · '+counts(x)+'</p>').join('')+'</details>'+
+        (t.status!=='completed'?'<button data-edit="'+i+'">Update review</button>':'')+'</article>').join('')||
+       '<article>Choose a measure in Reviews to create your first task.</article>');
+    el('tasks').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>edit(items[b.dataset.edit]));
+  }
+  function showHistory(h){
+    const root=el('watch');
+    if(!h.series.length){root.textContent='No published history is available for this certification.';return;}
+    root.innerHTML='<h2>Competitors &amp; history</h2><p>Follow up to five hospices serving some of the same ZIP codes. Overlap alone cannot establish competition or market share.</p>'+
+      (data.canWatch?'<details class="card" '+(!h.selected.length?'open':'')+'><summary>Choose comparison hospices ('+h.selected.length+' saved)</summary>'+
+      '<form id="following"><div class="choices">'+h.choices.map(c=>'<label class="pick"><input name="peer" type="checkbox" value="'+esc(c.ccn)+'" '+
+        (h.selected.some(x=>x.ccn===c.ccn)?'checked':'')+'> '+esc(c.name)+' · '+c.sharedZipCount+' shared ZIPs</label>').join('')+'</div>'+
+      '<button>Save watchlist</button> <span role="alert" id="watchError"></span></form></details>':'')+
+      '<label>Measure<select id="series">'+pick(Object.fromEntries(h.series.map(s=>[s.code,s.label])),selected)+'</select></label>'+
+      '<p class="sub">Up to six CMS archives through '+esc(h.archive)+'. Suppressed and missing scores are omitted. Reporting periods may overlap. A revision covers the same period and does not show progress.</p><div id="seriesList"></div>';
+    if(el('following'))el('following').onsubmit=async e=>{
+      e.preventDefault();
+      const ccns=new FormData(e.target).getAll('peer');
+      if(ccns.length>5){el('watchError').textContent='Select five or fewer.';return;}
+      const btn=e.target.querySelector('button');btn.disabled=true;
+      try{await api('/watch',{ccns});historyData=null;await watch();}
+      catch(err){el('watchError').textContent=err.message;btn.disabled=false;}
+    };
+    const draw=()=>{
+      const s=h.series.find(x=>x.code===el('series').value);
+      const own=s.series[0][0];
+      el('seriesList').innerHTML=s.series.map((rows,i)=>{
+        const current=rows[0],prior=rows[1];
+        const same=current&&own&&current.archive===h.archive&&own.archive===h.archive&&
+          current.period.start===own.period.start&&current.period.end===own.period.end;
+        let note='';
+        if(i&&current)note=same?'Same period as your office.':'Different or older period. Direct comparison withheld.';
+        if(i&&same&&current.change==='newer'&&own.change==='newer'&&prior.archive===s.series[0][1].archive&&
+           prior.period.start===s.series[0][1].period.start&&prior.period.end===s.series[0][1].period.end){
+          const gap=x=>Number((rows[x].value-s.series[0][x].value).toFixed(2));
+          note+=' Difference from your score (theirs minus yours) went from '+gap(1)+' to '+gap(0)+(s.unit==='%'?' percentage points.':' points.');
+        }
+        return '<article><h3>'+esc(i?h.selected[i-1].name:'Your certification')+'</h3><p>'+note+'</p>'+
+          (rows.map(r=>'<p><b>'+fmt(r.value,s.unit)+'</b> · '+date(r.period.start)+' to '+date(r.period.end)+
+          '<br><small>Archive '+esc(r.archive)+' · '+({repeated:'Same data',revised:'Revised score',different:'Different window, no trend',
+            newer:'Newer period',unavailable:'No earlier comparable observation'}[r.change])+'</small></p>').join('')||'No published scores.')+'</article>';
+      }).join('');
+    };
+    el('series').onchange=draw;draw();
+  }
+  async function watch(){
+    el('watch').textContent='Checking published measures…';
+    try{historyData=historyData||await api('/history');showHistory(historyData);}
+    catch(e){el('watch').textContent='History unavailable. Refresh and try again.';}
+  }
+  function meeting(){
+    const section=(title,items)=>items.length?'<h2>'+title+'</h2>'+items.map(p=>
+      '<article><h3>'+esc(p.label)+'</h3><p>'+esc(p.evidence)+'</p><p>'+esc(p.note)+'</p><p><b>'+esc(p.owner)+'</b> · '+esc(p.check)+'</p>'+
+      '<p>'+esc(p.trial)+'</p><small>30-day check · '+esc(p.numerator)+' out of all '+esc(p.denominator)+'.</small></article>').join(''):'';
+    el('workspace').hidden=true;
+    const root=el('meeting');root.hidden=false;
+    root.innerHTML='<div class="row controls"><button id="return" class="light">Back to review</button><button id="print">Print / Save PDF</button></div>'+
+      '<details class="controls card"><summary>Compare meeting preparation time</summary>'+
+      '<p>Optional. Enter minutes for equivalent reports. These numbers stay on this page and are excluded from print.</p>'+
+      '<div class="row"><label>Previous method<input type="number" min="0" id="oldMinutes"></label><label>With Best Hospice<input type="number" min="0" id="newMinutes"></label></div><output id="time"></output></details>'+
+      '<h1>Quality meeting report</h1><h2>'+esc(data.name)+'</h2><p>'+(sample?'Fictional sample · ':'')+esc([data.city,data.state,data.ccn?'CCN '+data.ccn:''].filter(Boolean).join(' · '))+' · Prepared '+date(offset(0))+'</p>'+
+      '<p>Decide which review to start, who owns it and what evidence would justify a change. Compare the same process over two 30-day periods.</p>'+
+      '<h2>Open reviews and recent decisions</h2>'+(data.tasks.filter(t=>t.status!=='completed'||t.progress.at(-1)?.at>=offset(-30)).map(t=>
+      '<article><b>'+esc(t.snapshot.label)+'</b> · '+esc(t.snapshot.owner)+' · '+names[t.status]+' · Due '+date(t.due)+
+      '<p>'+esc(t.snapshot.numerator)+' out of all '+esc(t.snapshot.denominator)+'</p>'+counts(t.progress.at(-1))+'</article>').join('')||
+      '<p>No open tasks or completions in the last 30 days.</p>')+
+      section('Priorities to investigate',data.plans.filter(p=>p.kind==='Investigate').slice(0,3))+
+      section('Strengths to preserve',data.plans.filter(p=>p.kind==='Strength').slice(0,3))+
+      section('Questions with limited evidence',data.plans.filter(p=>p.kind==='Review').slice(0,3))+
+      '<p>Best Hospice calculations from published CMS data. Reporting periods can overlap and certifications may include multiple offices. Review local records before drawing conclusions. No comparison establishes cause or statistical significance.</p>';
+    const compareTime=()=>{
+      const previous=el('oldMinutes').valueAsNumber,current=el('newMinutes').valueAsNumber;
+      el('time').textContent=previous>=0&&current>=0 ? Math.abs(previous-current)+' minutes '+(previous<current?'longer':previous===current?'difference':'saved')+' for this report, based on your entries.' : '';
+    };
+    el('newMinutes').oninput=el('oldMinutes').oninput=compareTime;
+    el('return').onclick=route;el('print').onclick=()=>window.print();window.scrollTo(0,0);
+  }
+  function route(){
+    if(!data)return;
+    el('meeting').hidden=true;el('workspace').hidden=false;
+    const key=['#tasks','#watch'].includes(location.hash)?location.hash.slice(1):'reviews';
+    document.querySelectorAll('.panel').forEach(n=>n.hidden=n.id!==key);
+    document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+key));
+    if(key==='reviews')reviews();else if(key==='tasks')tasks();else watch();
+    window.scrollTo(0,0);
+  }
+  async function load(msg=''){
+    if(loading)return;
+    loading=true;
+    try{
+      data=await api();
+      el('office').textContent=[data.name,data.city,data.state,data.ccn?'CCN '+data.ccn:''].filter(Boolean).join(' · ');
+      el('scope').textContent=data.scope||'';
+      el('tab').textContent='Tasks ('+data.tasks.filter(t=>t.status!=='completed').length+')';
+      route();announce(msg);
+    }catch(e){el('workspace').hidden=true;announce((msg?msg+' ':'')+e.message+' Refresh to load the latest review.');}
+    finally{loading=false;}
+  }
+  el('generate').onclick=meeting;
+  window.addEventListener('hashchange',()=>{announce('');route();});
+  window.addEventListener('pageshow',e=>{if(e.persisted&&!sample) location.reload();});
+  window.addEventListener('storage',e=>{if(!sample&&(!e.key||e.key==='provider_jwt'))location.reload();});
+
+  // Fictional, in-memory walkthrough. No storage, login, network requests or email.
+  const examplePeers=[{ccn:'demo1',name:'Juniper Valley Hospice',sharedZipCount:14},{ccn:'demo2',name:'Cottonwood Hospice',sharedZipCount:8}];
+  let watched=[examplePeers[0]];
+  function simulate(path,b){
+    if(!path&&!data){
+      const plans=[['H_011_01_OBSERVED','Visits in the final days of life',64,73,'Investigate'],
+        ['H_012_02_OBSERVED','Gaps in nursing visits',8,5,'Investigate'],
+        ['RECOMMEND_TBV','Would definitely recommend',91,84,'Strength']].map(([code,label,value,median,kind])=>{
+        const [why,owner,check,trial,numerator,denominator,definition]=window.qualityGuides[code];
+        return {code,label,value,median,kind,why,owner,check,trial,numerator,denominator,definition,unit:'%',count:24,ccn:'Sample',period:{start:'2024-01-01',end:'2025-12-31'},
+          evidence:'Fictional sample. '+value+'% vs '+median+'% median across 24 peers. Jan 2024 to Dec 2025.',
+          note:'Review internal records first. A difference does not establish cause.'};
+      });
+      return {name:'Desert Willow Hospice',city:'Tucson',state:'AZ',ccn:'Sample',plans,canSend:true,canWatch:true,tasks:[
+        {id:'example',code:plans[1].code,snapshot:plans[1],status:'in_progress',createdAt:offset(-12),due:offset(18),delivery:'sample',progress:[{at:offset(-10),before:[8,12],status:'in_progress'}]}]};
+    }
+    if(!path)return data;
+    if(path==='/preview'){
+      const p=planFor(b.code);
+      return {...b,id:'sample',...window.qualityGuides.message(p,b.due,data.name)};
+    }
+    if(path==='/create'){
+      data.tasks.push({id:String(data.tasks.length),code:b.code,recipient:b.recipient,snapshot:planFor(b.code),createdAt:offset(0),due:b.due,delivery:'sample',status:'planned',progress:[]});
+      return {delivery:'sample'};
+    }
+    if(path==='/progress'){
+      const task=data.tasks.find(t=>t.id===b.id);task.status=b.status;task.progress.push({...b,at:new Date().toISOString()});return {};
+    }
+    if(path==='/watch'){watched=examplePeers.filter(c=>b.ccns.includes(c.ccn));return {};}
+    if(path==='/history')return {choices:examplePeers,selected:watched,archive:'2026-11-05',series:data.plans.map(p=>({...p,
+      series:[null,...watched].map(c=>{
+        const n=c?(c.ccn==='demo1'?3:-2):0;
+        return [{archive:'2026-11-05',value:p.value+n,period:p.period,change:'newer'},
+          {archive:'2026-08-19',value:p.value-1,period:{start:'2023-10-01',end:'2025-09-30'},change:'unavailable'}];
+      })}))};
+  }
+  el('sample').hidden=!sample;
+  if(sample)document.querySelector('nav a:last-child').href='provider-report.html?sample=1';
+  load();
+})();

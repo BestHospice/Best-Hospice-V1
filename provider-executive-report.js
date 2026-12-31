@@ -89,7 +89,10 @@ async function qualityFor(prisma, id, quality) {
   const measures = q.measures.filter(m => m.provider.published && !m.provider.suppressed && Number.isFinite(m.provider.value)).map(m => {
     const lower = m.direction === 'lower_better';
     const peers = m.peers;
+    const sensitive = (m.overlapChecks || []).some(c=>c.comparableCount>=MIN_COMPARABLE_PEERS &&
+      Number.isFinite(c.median) && Math.sign(m.provider.value-c.median)!==Math.sign(m.provider.value-peers?.median));
     const result = {
+      contextOnly: sensitive || m.measureCode === 'H_012_09_OBSERVED' || !m.period?.start || !m.period.end,
       code: m.measureCode, label: m.shortLabel, unit: m.unitLabel, lower, period: m.period, value: m.provider.value,
       change: movement(m, previous.find(r => r.measureCode === m.measureCode))
     };
@@ -104,13 +107,13 @@ async function qualityFor(prisma, id, quality) {
   });
   // Use the same direction-aware peer share and tie-breaks as Market Intelligence.
   function top(favorable, key, limit) {
-    return measures.filter(m => m.peer?.favorable === favorable)
+    return measures.filter(m => !m.contextOnly && m.peer?.favorable === favorable)
       .sort(({peer:a}, {peer:b}) => b[key] / b.total - a[key] / a.total || b[key] - a[key])
       .slice(0, limit).map(m => m.code);
   }
   return { status: 'ok', release, priorRelease: previous[0]?.releaseKey || null, facility: q.facility.name,
     ccn: q.facility.ccn, minimum: MIN_COMPARABLE_PEERS, measures, omitted: q.measures.length - measures.length,
-    priorities: top(false, 'ahead', 3), strengths: top(true, 'behind', 1) };
+    priorities: top(false, 'ahead', 3), strengths: top(true, 'behind', 3) };
 }
 
 async function buildExecutiveReport(prisma, provider, { month, now = new Date(), funnel, quality }) {

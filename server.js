@@ -2037,7 +2037,7 @@ const BLOCKED_STATIC_EXTENSIONS = new Set([
   '.tar',
   '.gz'
 ]);
-const BLOCKED_STATIC_BASENAMES = new Set(['.env', '.ds_store', 'readme.md', 'provider-checkout.js', 'provider-executive-report.js', 'provider-portfolio.js', 'family-hospice-search.js', 'admin-demand.js', 'provider-enrollment.js', 'provider-dashboard-access.js']);
+const BLOCKED_STATIC_BASENAMES = new Set(['.env', '.ds_store', 'readme.md', 'provider-checkout.js', 'provider-executive-report.js', 'provider-portfolio.js', 'family-hospice-search.js', 'admin-demand.js', 'provider-enrollment.js', 'provider-dashboard-access.js', 'provider-quality-work.js']);
 const rootStatic = express.static(__dirname, {
   dotfiles: 'deny',
   fallthrough: true,
@@ -6561,6 +6561,13 @@ app.get('/api/provider-intelligence/my-market', requireProviderAuth, async (req,
 });
 
 // Completed-month activity plus the latest available CMS snapshot for this location.
+require('./provider-quality-work').registerWork(app, {
+  db: prisma, auth: requireProviderAuth, context: getProviderContext,
+  quality: CMS_QUALITY_INTELLIGENCE_ENABLED ? buildProviderCmsQuality : null,
+  competitors: CMS_COMPETITOR_INTELLIGENCE_ENABLED ? buildProviderCmsCompetitors : null,
+  mailReady: emailEnabled, send: sendGenericEmail
+});
+
 app.get('/api/provider/executive-report', requireProviderAuth, async (req, res) => {
   res.set('Cache-Control', 'private, no-store');
   try {
@@ -8072,6 +8079,7 @@ app.get('/api/provider-dashboard/metrics', requireProviderAuth, async (req, res)
         name: ctx.provider.name,
         email: ctx.provider.email,
         planTier: ctx.provider.planTier || 'verified',
+        qualityWork: CMS_QUALITY_INTELLIGENCE_ENABLED && ctx.provider.careType === 'hospice',
         serviceRadiusKm: ctx.provider.serviceRadiusKm || 0,
         serviceZipCodes: ctx.provider.serviceZipCodes || null,
         // Self-editable via PATCH /api/provider/profile. `street` is derived by
@@ -9958,6 +9966,7 @@ app.get('/llms', (_req, res) => {
 
 Promise.all([
   ensureDashboardGrants(prisma),
+  require('./provider-quality-work').ensureQualityWork(prisma),
   ensureWaitlistTable(),
   ensureJobLeadTable(),
   ensureDischargeReferralTable(),
