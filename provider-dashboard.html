@@ -44,7 +44,7 @@
           <select id="provider-select" required></select>
           <label for="signup-email">Provider login email</label>
           <input id="signup-email" type="email" autocomplete="email" required>
-          <p class="hint">Use the email registered for this listing. You can verify more locations after signing in.</p>
+          <p class="hint">Use a login email approved for this office. You can verify more locations after signing in.</p>
           <button class="primary" id="signup-start">Send verification code <span aria-hidden="true">→</span></button>
           <p id="auth-status" class="status" role="status"></p>
           <button id="retry-list" type="button" hidden>Reload listings</button>
@@ -217,7 +217,7 @@
         const data = await callApi('/api/provider-auth/login', 'POST', { email, password });
         if (!data.token) throw new Error('Unable to confirm your session. Try again.');
         localStorage.setItem(tokenKey, data.token);
-        window.location.replace(destination(data.locationCount));
+        window.location.replace(data.needsVerification ? 'provider-dashboard-home.html#add-location' : destination(data.locationCount));
       } catch (err) {
         setLoginStatus(err.http === 429 ? 'Too many attempts. Please wait before trying again.' : err.http ? err.message : 'Unable to sign in. Check your connection and allow site storage.');
       }
@@ -228,7 +228,7 @@
       el('show-login').setAttribute('aria-pressed', String(!signup));
       el('show-signup').setAttribute('aria-pressed', String(signup));
       document.querySelector('h1').textContent = signup ? 'Set up your portal.' : 'Welcome back.';
-      el('intro').textContent = signup ? 'Choose one location to get started. We’ll send a code to its registered email.' : originalIntro;
+      el('intro').textContent = signup ? 'Choose one location to get started. We’ll send a code to your approved work email.' : originalIntro;
       if (signup && !providers.length) loadProviders();
       document.getElementById('signup-section').classList.toggle('hidden', !signup);
       document.getElementById('login-section').classList.toggle('hidden', signup);

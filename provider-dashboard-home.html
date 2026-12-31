@@ -30,6 +30,7 @@
     .notice p { margin: 8px 0 0; color: #4b5563; font-size: 14px; line-height: 1.55; }
 
     /* ---- Section navigation ---- */
+    .pdash-body[hidden], .plat-switch[hidden] { display: none !important; }
     .pdash-body { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 4px; }
     .pdash-body, .pdash-main, .ppanel, .ppanel > * { min-width: 0; }
     .pdash-nav { position: sticky; top: 16px; display: grid; gap: 2px; border: 1px solid #e5e7eb; border-radius: 12px; padding: 8px; background: #fff; }
@@ -123,7 +124,7 @@
       <p id="location-help" hidden>Need another office? <a href="mailto:providers@besthospice.com?subject=Provider%20location%20access">Ask us to check its login email</a>.</p>
       <details id="add-location" hidden style="margin:12px 0;background:#edf2e7;border-radius:14px;padding:16px;">
         <summary style="cursor:pointer;font-weight:700;" id="add-location-summary">Add a location</summary>
-        <p>Verify the configured login mailbox for each location you add. A new code replaces any previous code.</p>
+        <p>Verify your approved work email for each location you add. A new code replaces any previous code.</p>
         <label for="add-location-target">Location</label>
         <select id="add-location-target"></select>
         <button type="button" class="dash-btn" id="add-location-start">Send verification code</button>
@@ -651,10 +652,10 @@
           const tr = document.createElement('tr');
           tr.innerHTML = `
             <td style="padding:8px; border-bottom:1px solid #e5e7eb; white-space:nowrap;">${dateStr}</td>
-            <td style="padding:8px; border-bottom:1px solid #e5e7eb;" title="Lead ID: ${escapeHtml(l.leadId || '')}">${l.clientName || ''}</td>
-            <td style="padding:8px; border-bottom:1px solid #e5e7eb;">${l.zip || ''}</td>
-            <td style="padding:8px; border-bottom:1px solid #e5e7eb;">${l.clientEmail ? `<div>${l.clientEmail}</div>` : ''}${l.clientPhone ? `<div style="color:#6b7280;">${l.clientPhone}</div>` : ''}</td>
-            <td style="padding:8px; border-bottom:1px solid #e5e7eb;">${l.submittedBy || ''}</td>
+            <td style="padding:8px; border-bottom:1px solid #e5e7eb;" title="Lead ID: ${escapeHtml(l.leadId || '')}">${escapeHtml(l.clientName || '')}</td>
+            <td style="padding:8px; border-bottom:1px solid #e5e7eb;">${escapeHtml(l.zip || '')}</td>
+            <td style="padding:8px; border-bottom:1px solid #e5e7eb;">${l.clientEmail ? `<div>${escapeHtml(l.clientEmail)}</div>` : ''}${l.clientPhone ? `<div style="color:#6b7280;">${escapeHtml(l.clientPhone)}</div>` : ''}</td>
+            <td style="padding:8px; border-bottom:1px solid #e5e7eb;">${escapeHtml(l.submittedBy || '')}</td>
             <td style="padding:8px; border-bottom:1px solid #e5e7eb;">
               <div style="display:flex; flex-wrap:wrap; gap:4px;">${statusBtnsHtml}</div>
             </td>
@@ -792,6 +793,12 @@
         const data = await callApi('/api/provider/locations');
         providersList = data.providers || [];
         activeProviderId = data.activeProviderId || null;
+        if (!providersList.length) {
+          document.querySelector('.pdash-body')?.setAttribute('hidden', '');
+          document.querySelector('.plat-switch').hidden = true;
+          document.getElementById('status').textContent = 'No linked locations. Verify an available location above or contact support.';
+          return;
+        }
         const selWrap = document.getElementById('provider-switcher');
         const sel = document.getElementById('provider-selector');
         if(providersList.length > 1){

@@ -16,6 +16,7 @@ function harness() {
       const user = id => { const u = s.users.find(u => u.id === id); return u ? { ...u, links: s.links.filter(l => l.providerUserId === id) } : null; };
       const tx = {
         $queryRaw: async (_, email) => s.users.filter(u => u.email.trim().toLowerCase() === email).map(u => ({ id: u.id })),
+        providerDashboardGrant: { findUnique: async () => null },
         provider: { findUnique: async ({where}) => s.providers.find(p => p.id === where.id) || null },
         providerUser: {
           findUnique: async ({where}) => user(where.id),

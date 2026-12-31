@@ -27,6 +27,7 @@ model Provider {
   updatedAt                DateTime                   @updatedAt
   planTier                 String                     @default("verified")
   providerLoginEmail       String?
+  dashboardGrants          ProviderDashboardGrant[]
   careType                 String                     @default("hospice")
   secondaryContactEmail    String?
   serviceZipCodes          String?
@@ -232,6 +233,18 @@ model RateLimitEvent {
   id        String   @id @default(uuid())
   ipHash    String
   createdAt DateTime @default(now())
+}
+
+/// Admin approval to verify a separate work mailbox for a single location.
+/// Only ProviderUserProvider membership confers dashboard access.
+model ProviderDashboardGrant {
+  id         String   @id @default(uuid())
+  providerId String
+  email      String
+  createdAt  DateTime @default(now())
+  provider   Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, email])
 }
 
 model ProviderUser {

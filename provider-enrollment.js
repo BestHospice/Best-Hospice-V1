@@ -11,7 +11,7 @@ function createProviderEnrollment({ prisma, secret, hashPassword, now = () => ne
   const equal = (a, b) => typeof a === 'string' && /^[a-f0-9]{64}$/.test(a)
     && crypto.timingSafeEqual(Buffer.from(a, 'hex'), Buffer.from(b, 'hex'));
   const digest = (c, expires, code) => mac([c.v, c.accountId, c.providerId, c.purpose,
-    c.nonce, c.emailDigest, expires.toISOString(), code]);
+    c.nonce, c.emailDigest, expires.toISOString(), code, ...(c.grantId ? [c.grantId] : [])]);
   async function transaction(fn) {
     for (let n = 0; n < 3; n++) {
       try { return await prisma.$transaction(fn, { isolationLevel: 'Serializable' }); }
@@ -27,8 +27,16 @@ function createProviderEnrollment({ prisma, secret, hashPassword, now = () => ne
     // whose stored spelling would make that unchanged login path fail.
     return u && u.email !== email ? { anomaly: true } : u;
   }
-  const validProvider = (p, email) => p && p.internalRole === null && normalize(p.providerLoginEmail)
-    && normalize(p.providerLoginEmail) === email;
+  // Preserve primary login behavior. Contact/notification addresses alone
+  // never qualify. Bind alternate codes to this specific grant, even on re-add.
+  async function approval(tx, p, email) {
+    if (!p || p.internalRole !== null || !email) return null;
+    if (normalize(p.providerLoginEmail) === email) return { grantId: null };
+    const grant = await tx.providerDashboardGrant.findUnique({
+      where: { providerId_email: { providerId: p.id, email } }, select: { id: true }
+    });
+    return grant ? { grantId: grant.id } : null;
+  }
   const inert = (u) => !u.activeProviderId && !u.links.length;
   async function throttle(tx, email, kind, date) {
     const ipHash = 'enrollment:' + mac([kind, email]);
@@ -49,7 +57,8 @@ function createProviderEnrollment({ prisma, secret, hashPassword, now = () => ne
       if (adding && !authenticated?.emailVerifiedAt) return result('unauthorized', 'A verified account is required.');
       if (adding) email = normalize(authenticated.email);
       const p = await tx.provider.findUnique({ where: { id: providerId } });
-      if (!validProvider(p, email)) return result('invalid_request', 'Select a valid provider and its configured login email.');
+      const access = await approval(tx, p, email);
+      if (!access) return result('invalid_request', 'Select your location and use a login email approved for that office.');
       let u = adding ? authenticated : await account(tx, email);
       if (u?.anomaly) return result('manual_review', 'Please contact support to review this account.');
       if (!adding && u?.emailVerifiedAt) return result('existing_account', 'An account already exists. Log in using your existing password and an associated location.');
@@ -59,7 +68,7 @@ function createProviderEnrollment({ prisma, secret, hashPassword, now = () => ne
       if (!u) u = await tx.providerUser.create({ data: { id: crypto.randomUUID(), email, passwordHash: '' } });
       const code = crypto.randomInt(100000, 1000000).toString();
       const expires = new Date(date.getTime() + 20 * 60000);
-      const c = { v: 1, accountId: u.id, providerId, purpose: adding ? 'add_location' : 'first_enrollment',
+      const c = { v: 1, ...access, accountId: u.id, providerId, purpose: adding ? 'add_location' : 'first_enrollment',
         nonce: crypto.randomBytes(24).toString('hex'), emailDigest: mac(['email', email]), failedAttempts: 0 };
       c.codeDigest = digest(c, expires, code);
       await tx.providerUser.update({ where: { id: u.id }, data: { verifyCode: JSON.stringify(c), verifyCodeExpiresAt: expires } });
@@ -84,12 +93,13 @@ function createProviderEnrollment({ prisma, secret, hashPassword, now = () => ne
       if (adding) email = normalize(u.email);
       if (!await throttle(tx, adding ? 'account:' + accountId : email, 'complete', date)) return result('rate_limited', 'Too many attempts. Please try later.');
       const p = await tx.provider.findUnique({ where: { id: providerId } });
-      if (adding && !validProvider(p, email)) return restart();
+      const access = await approval(tx, p, email);
+      if (!access) return restart();
       if (adding && u.links.some(l => l.providerId === providerId)) return result('already_associated', 'This location is already associated.');
       let c;
       try { c = JSON.parse(u.verifyCode); } catch (_) { return restart(); }
       const expires = u.verifyCodeExpiresAt;
-      if (!validProvider(p, email) || !c || c.v !== 1 || c.accountId !== u.id || c.providerId !== providerId
+      if (!c || (c.grantId ?? null) !== access.grantId || c.v !== 1 || c.accountId !== u.id || c.providerId !== providerId
         || c.purpose !== (adding ? 'add_location' : 'first_enrollment') || typeof c.nonce !== 'string' || !/^[a-f0-9]{48}$/.test(c.nonce)
         || c.nonce !== challengeId || !equal(c.emailDigest, mac(['email', email]))
         || !Number.isInteger(c.failedAttempts) || c.failedAttempts < 0 || c.failedAttempts >= 5
@@ -122,7 +132,9 @@ function createProviderEnrollment({ prisma, secret, hashPassword, now = () => ne
       if (!email) return result('unauthorized', 'A verified account is required.');
       const providers = await tx.$queryRaw`SELECT p.id, p.name, p.city, p.state
         FROM "Provider" p WHERE p."internalRole" IS NULL
-        AND ${email} = lower(btrim(p."providerLoginEmail", ${trimCharacters}))
+        AND (${email} = lower(btrim(p."providerLoginEmail", ${trimCharacters}))
+          OR EXISTS (SELECT 1 FROM "ProviderDashboardGrant" g
+                     WHERE g."providerId" = p.id AND g.email = ${email}))
         AND NOT EXISTS (SELECT 1 FROM "ProviderUserProvider" l
           WHERE l."providerId" = p.id AND l."providerUserId" = ${u.id})
         ORDER BY p.name, p.city, p.state, p.id`;

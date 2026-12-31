@@ -27,6 +27,21 @@
     .lead-item { border:1px solid #e5e7eb; border-radius:12px; padding:10px; background:#f8fafc; }
     .lead-item h4 { margin:0 0 6px; font-size:15px; }
     .lead-meta { color:#475569; font-size:13px; display:grid; gap:4px; }
+    #dashboard-access { background:#f5f8f4; border:1px solid #d7e5dc; border-radius:14px; padding:16px; color:#143e35; overflow-wrap:anywhere; }
+    #dashboard-access h3 { margin:0; }
+    #dashboard-access p { margin:6px 0 12px; line-height:1.45; }
+    #dashboard-access [hidden] { display:none !important; }
+    .access-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .access-row > :first-child { flex:1 1 210px; min-width:0; }
+    #access-users .access-row { border-top:1px solid #d7e5dc; padding:10px 0; }
+    #access-users small { display:block; margin-top:4px; }
+    #dashboard-access input { padding:11px; font-size:16px; border-radius:9px; border:1px solid #9db7ac; }
+    #dashboard-access button { cursor:pointer; padding:10px 14px; border:1px solid #196351; color:white; background:#196351; border-radius:20px; font-weight:600; }
+    #dashboard-access button.secondary { background:white; color:#196351; }
+    #dashboard-access button:disabled { opacity:.6; cursor:wait; }
+    #dashboard-access label { display:block; font-size:14px; font-weight:bold; margin:10px 0 6px; }
+    #access-review { background:white; border-radius:10px; padding:12px; }
+    #dashboard-access #access-status { margin:10px 0 0; font-size:14px; }
   </style><script src="/abel-chat.js" defer></script>
   <script src="/admin-auth.js" defer></script>
 <link rel="stylesheet" href="/styles/site-theme.css?v=1">
@@ -51,6 +66,24 @@
         <span><strong>Leads Best Hospice and Home Health has provided:</strong> <span id="prov-leads"></span></span>
         <span><strong>Added:</strong> <span id="prov-added"></span></span>
       </div>
+      <section id="dashboard-access" aria-labelledby="access-heading" hidden>
+        <h3 id="access-heading">Authorized dashboard users</h3>
+        <p class="note">Each person uses their own password and has full access to this location’s referrals, analytics, billing and settings. Notification recipients stay the same.</p>
+        <div id="access-users"></div>
+        <form id="access-form" hidden>
+          <label for="access-email">Additional work email</label>
+          <div class="access-row">
+            <input id="access-email" type="email" required maxlength="254" autocomplete="off" placeholder="name@provider.org">
+            <button type="submit">Review access</button>
+          </div>
+        </form>
+        <div id="access-review" hidden>
+          <p id="access-summary"></p>
+          <button id="access-confirm" type="button"></button>
+          <button id="access-cancel" type="button" class="secondary">Cancel</button>
+        </div>
+        <p id="access-status" role="status"></p>
+      </section>
       <div style="border-top:1px solid #e5e7eb; padding-top:10px;">
         <h3>Edit Provider</h3>
         <div class="form-grid">
@@ -112,6 +145,91 @@
     const leadsStatus = document.getElementById('leads-status');
     const leadsList = document.getElementById('leads-list');
     let currentProvider = null;
+
+    const accessEl = id => document.getElementById('access-' + id);
+    const accessUrl = '/api/admin/providers/' + encodeURIComponent(providerId) + '/dashboard-users';
+    let pendingAccess = null;
+    function reviewAccess(email, grantId) {
+      pendingAccess = { email, grantId };
+      const locationName = currentProvider.name;
+      accessEl('summary').textContent = grantId
+        ? 'Remove ' + email + ' from ' + locationName + '? This cancels pending verification and removes access to this office only.'
+        : 'Allow ' + email + ' full access to ' + locationName + ' after email verification? This includes patient referrals, analytics, billing and settings. No invitation will be sent.';
+      accessEl('confirm').textContent = grantId ? 'Remove access' : 'Allow full access';
+      accessEl('status').textContent = '';
+      accessEl('review').hidden = false;
+      accessEl('users').hidden = accessEl('form').hidden = true;
+      accessEl('cancel').focus();
+    }
+    function closeAccessReview() {
+      pendingAccess = null;
+      accessEl('review').hidden = true;
+      accessEl('users').hidden = accessEl('form').hidden = false;
+    }
+    function showAccess(data) {
+      const list = accessEl('users');
+      list.replaceChildren();
+      function row(email, status, id) {
+        const item = document.createElement('div');
+        item.className = 'access-row';
+        const label = document.createElement('div');
+        label.textContent = email;
+        const info = document.createElement('small');
+        info.textContent = status;
+        label.append(info);
+        item.append(label);
+        if (id) {
+          const remove = document.createElement('button');
+          remove.className = 'secondary';
+          remove.type = 'button';
+          remove.textContent = 'Remove';
+          remove.setAttribute('aria-label', 'Remove access for ' + email);
+          remove.onclick = () => reviewAccess(email, id);
+          item.append(remove);
+        }
+        list.append(item);
+      }
+      if (data.primary) row(data.primary, 'Primary login');
+      for (const user of data.users) {
+        if (user.email !== data.primary) row(user.email, user.active ? 'Active' : user.existing ? 'Sign in to verify this location' : 'Awaiting email verification', user.id);
+      }
+    }
+    async function manageAccess(action = null) {
+      document.getElementById('dashboard-access').hidden = false;
+      accessEl('confirm').disabled = accessEl('cancel').disabled = true;
+      accessEl('form').hidden = true;
+      accessEl('status').textContent = action ? 'Saving…' : 'Checking access…';
+      try {
+        const id = action?.grantId;
+        const response = await fetch(accessUrl + (id ? '/' + encodeURIComponent(id) : ''), {
+          method: !action ? 'GET' : id ? 'DELETE' : 'POST',
+          credentials: 'same-origin', cache: 'no-store',
+          headers: { 'Content-Type': 'application/json', 'X-Dashboard-Access': 'manage' },
+          body: action && !id ? JSON.stringify({ email: action.email }) : undefined
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          accessEl('status').textContent = data.error || 'Refresh to check access.';
+          if (response.status === 400) closeAccessReview();
+          return;
+        }
+        showAccess(data);
+        closeAccessReview();
+        accessEl('email').value = '';
+        accessEl('status').textContent = !action ? '' : id ? 'Access removed for this location.'
+          : 'Email approved. The user must verify it in the provider portal. No invitation was sent.';
+      } catch {
+        accessEl('status').textContent = 'Unable to confirm access. Refresh this page before trying again.';
+      } finally {
+        accessEl('confirm').disabled = accessEl('cancel').disabled = false;
+      }
+    }
+    accessEl('form').onsubmit = event => {
+      event.preventDefault();
+      reviewAccess(accessEl('email').value.trim().toLowerCase(), null);
+    };
+    accessEl('cancel').onclick = () => { closeAccessReview(); accessEl('status').textContent = ''; };
+    accessEl('confirm').onclick = () => { if (pendingAccess) manageAccess(pendingAccess); };
 
     async function fetchProviders() {
       const res = await fetch('/api/providers/secure', { credentials: 'same-origin' });
@@ -212,6 +330,7 @@
         }
         saveStatus.textContent = 'Saved.';
         renderProvider(data.provider);
+        if (!data.provider.internalRole) manageAccess();
       } catch (err) {
         saveStatus.textContent = 'Error saving changes.';
       }
@@ -238,15 +357,20 @@
           return;
         }
         leadsStatus.textContent = `${leads.length} lead${leads.length === 1 ? '' : 's'} loaded.`;
+        const safe = value => {
+          const text = document.createElement('span');
+          text.textContent = value;
+          return text.innerHTML;
+        };
         leadsList.innerHTML = leads.map((l) => `
           <div class="lead-item">
-            <h4>${l.clientName || 'Client'} • ${l.zip || 'ZIP not provided'}</h4>
+            <h4>${safe(l.clientName || 'Client')} • ${safe(l.zip || 'ZIP not provided')}</h4>
             <div class="lead-meta">
               <div><strong>Date:</strong> ${l.createdAt ? new Date(l.createdAt).toLocaleString() : '—'}</div>
-              <div><strong>Email:</strong> ${l.clientEmail || 'Not provided'}</div>
-              <div><strong>Phone:</strong> ${l.clientPhone || 'Not provided'}</div>
-              <div><strong>Submitted by:</strong> ${l.submittedBy || '—'}</div>
-              <div><strong>Lead ID:</strong> ${l.leadId || '—'}</div>
+              <div><strong>Email:</strong> ${safe(l.clientEmail || 'Not provided')}</div>
+              <div><strong>Phone:</strong> ${safe(l.clientPhone || 'Not provided')}</div>
+              <div><strong>Submitted by:</strong> ${safe(l.submittedBy || '—')}</div>
+              <div><strong>Lead ID:</strong> ${safe(l.leadId || '—')}</div>
             </div>
           </div>
         `).join('');
@@ -267,6 +391,7 @@
         }
         saveStatus.textContent = '';
         renderProvider(found);
+        if (!found.internalRole) manageAccess();
       })
       .catch((err) => {
         saveStatus.textContent = err?.message || 'Unable to load provider.';

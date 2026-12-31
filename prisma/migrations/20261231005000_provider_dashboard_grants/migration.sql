@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS "ProviderDashboardGrant" (
+  "id" TEXT PRIMARY KEY,
+  "providerId" TEXT NOT NULL REFERENCES "Provider"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+  "email" TEXT NOT NULL,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE ("providerId", "email")
+);

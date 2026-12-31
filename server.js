@@ -2037,7 +2037,7 @@ const BLOCKED_STATIC_EXTENSIONS = new Set([
   '.tar',
   '.gz'
 ]);
-const BLOCKED_STATIC_BASENAMES = new Set(['.env', '.ds_store', 'readme.md', 'provider-checkout.js', 'provider-executive-report.js', 'provider-portfolio.js', 'family-hospice-search.js', 'admin-demand.js']);
+const BLOCKED_STATIC_BASENAMES = new Set(['.env', '.ds_store', 'readme.md', 'provider-checkout.js', 'provider-executive-report.js', 'provider-portfolio.js', 'family-hospice-search.js', 'admin-demand.js', 'provider-enrollment.js', 'provider-dashboard-access.js']);
 const rootStatic = express.static(__dirname, {
   dotfiles: 'deny',
   fallthrough: true,
@@ -7498,6 +7498,9 @@ app.post('/api/test-email', async (req, res) => {
   }
 });
 
+const { registerDashboardAccess, ensureDashboardGrants } = require('./provider-dashboard-access');
+registerDashboardAccess(app, prisma, getAdminSession);
+
 // First-time enrollment deliberately does not reuse login or location linking.
 const { createProviderEnrollment } = require('./provider-enrollment');
 const providerEnrollment = createProviderEnrollment({ prisma, secret: PROVIDER_JWT_SECRET,
@@ -7576,7 +7579,7 @@ app.post('/api/provider-auth/login', authRateLimit, async (req, res) => {
   try {
     const user = await prisma.providerUser.findUnique({
       where: { email: email.trim().toLowerCase() },
-      select: { id: true, passwordHash: true, activeProviderId: true,
+      select: { id: true, passwordHash: true, activeProviderId: true, emailVerifiedAt: true,
         links: { select: { providerId: true }, orderBy: { createdAt: 'asc' } } }
     });
     if (!user?.passwordHash || !await bcrypt.compare(password, user.passwordHash)) {
@@ -7584,6 +7587,15 @@ app.post('/api/provider-auth/login', authRateLimit, async (req, res) => {
     }
     // Older clients still supply a listing. Never accept an unlinked selection.
     const ids = user.links.map(l => l.providerId);
+    // A previously revoked user can verify a new invitation with their own
+    // password. No location data is available until mailbox verification.
+    if (!ids.length && providerId === undefined && user.emailVerifiedAt) {
+      const pending = await providerEnrollment.targets(user.id);
+      if (pending.providers?.length) {
+        const token = jwt.sign({ sub: user.id }, PROVIDER_JWT_SECRET, { expiresIn: '7d' });
+        return res.json({ ok: true, token, locationCount: 0, needsVerification: true });
+      }
+    }
     if (!ids.length || (providerId !== undefined && !ids.includes(providerId))) {
       return res.status(403).json({ error: 'This account has no access to that location. Please contact support.' });
     }
@@ -9934,6 +9946,7 @@ app.get('/llms', (_req, res) => {
 });
 
 Promise.all([
+  ensureDashboardGrants(prisma),
   ensureWaitlistTable(),
   ensureJobLeadTable(),
   ensureDischargeReferralTable(),
