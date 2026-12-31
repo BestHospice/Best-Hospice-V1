@@ -20,6 +20,15 @@ for(const city of ['Phoenix','Tucson','Scottsdale','Chandler','Mesa','Glendale',
    const slug=ctx.slugify(city)+'-az';
    const guide=ctx.arizonaCareGuides[slug];
    const summary=ctx.cmsLocationSummary.places['hospice-care/'+slug];
+   assert.ok(html.includes(ctx.escapeHtml(guide.compareQuestion)) && html.includes(ctx.escapeHtml(guide.compareAnswer)));
+   assert.ok(html.includes(ctx.escapeHtml(guide.callTip)));
+   assert.ok(html.includes('class="city-care-card" href="#agency-scores"'));
+   assert.equal((html.match(/class="az-pair" hidden/g)||[]).length,1);
+   assert.equal((html.match(/<select autocomplete="off">/g)||[]).length,2);
+   const rates=summary.agencies.flatMap(h=>h.recommend==null?[]:[h.recommend]).sort((a,b)=>a-b);
+   const median=(rates[Math.floor((rates.length-1)/2)]+rates[Math.floor(rates.length/2)])/2;
+   assert.ok(html.includes('median recommendation score was <strong>'+median+'%</strong>'));
+   assert.ok(!/undefined|NaN|noindex/.test(html));
    assert.ok(summary.cohortSize>0 && summary.hciCount>0 && summary.vldCount>0);
    assert.ok(html.includes('id="medicare-comparison"') && html.includes('href="#medicare-comparison"'));
    if (['Yuma', 'Payson'].includes(city)) {
@@ -61,6 +70,13 @@ for(const city of ['Phoenix','Tucson','Scottsdale','Chandler','Mesa','Glendale',
  else{assert.ok(html.includes('class="seo-page patient-landing"'));if(!embedded)assert.ok(html.includes('action="/search.html" method="get"'));assert.ok(html.includes('name="zip"'));assert.ok(html.includes('pattern="[0-9]{5}"'));if(!embedded)assert.ok(html.includes('Hospice care in '+city));assert.ok(html.includes('id="city-care-guide"'));assert.ok(html.includes('/styles/city-care.css'));
  if(process.argv.includes('--preview'))fs.writeFileSync('/tmp/city-'+city.toLowerCase()+'.html',html.replace(/<script\b[\s\S]*?<\/script>/g,'').replace(/<noscript>[\s\S]*?<\/noscript>/g,''));}
 }
+Object.assign(ctx,{normalizeProviderCitySpelling:p=>p,renderStateEnrichment:()=>'',renderSimpleFaqItems:()=>''});
+vm.runInContext(src.slice(src.indexOf('function renderStatePage('),src.indexOf('function renderHubPage(')),ctx);
+const stateHtml=ctx.renderStatePage({serviceKey:'hospice-care',state:'az'});
+for (const slug of Object.keys(ctx.arizonaCareGuides)) {
+  assert.ok(stateHtml.includes('href="/hospice-care/'+slug+'"'));
+}
+assert.ok(!ctx.renderStatePage({serviceKey:'hospice-care',state:'al'}).includes('Compare Arizona hospices by city'));
 const search=fs.readFileSync('search.html','utf8');const snippet=search.slice(search.indexOf('      const incomingZip'),search.indexOf('    })();',search.indexOf('      const incomingZip')));
 assert.ok(search.includes('<form id="search-form" class="search" action="search-results.html" method="post">'));
 for(const [value,want]of [['85001','85001'],['02108','02108'],['850',''],['<script>','']]){const input={value:''};vm.runInNewContext(snippet,{window:{location:{search:'?zip='+encodeURIComponent(value)}},URLSearchParams,document:{getElementById:()=>input}});assert.equal(input.value,want);}

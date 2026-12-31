@@ -2971,10 +2971,20 @@ function renderCmsLocationSection(serviceKey, placeSlug, inlineRequest = false) 
     : '<p>Ask which levels of care the hospice can provide at the care address today.</p>';
   const azReport = cmsLocationSummary.arizona;
   const agencyBlock = azReport && d.agencies?.length ? `
-            <h3 id="agency-scores">Family recommendations and hospice quality scores</h3>
+            <h3 id="agency-scores">Compare hospice providers in ${escapeHtml(d.label)}</h3>
             <p>${d.recommendations} of these ${n} hospices have a published recommendation percentage. ${d.extraRecommendations ? `${d.extraRecommendations} of those have no published star rating. Check the recommendation column even if the stars are missing.` : ''}</p>
             <p>“Recommend” is the share of surveyed caregivers who would definitely recommend the hospice. The Care Index combines ten measures of care. “Visits” shows the share of eligible patients visited by a registered nurse or medical social worker on at least two of their last three days.</p>
             <p class="text-small">CMS release ${escapeHtml(azReport.release)}. Care Index ${escapeHtml(azReport.periods.hciOverall)}. Visits ${escapeHtml(azReport.periods.visitsLastDays)}. Recommendations ${escapeHtml(azReport.periods.wouldRecommend)}. Family stars ${escapeHtml(azReport.periods.starRating)}.</p>
+            <div class="az-pair" hidden>
+              <h4>Compare two hospices</h4>
+              <p>Choose two names to compare their Medicare results. Your choices stay on this page and do not send a request.</p>
+              <div class="az-pair-fields">
+                <label>First hospice<select autocomplete="off"><option value="">Choose a hospice</option></select></label>
+                <label>Second hospice<select autocomplete="off"><option value="">Choose a hospice</option></select></label>
+              </div>
+              <div role="status" aria-live="polite" data-pair-status></div>
+              <div data-pair-result></div>
+            </div>
             <details class="az-agencies"${n <= 8 ? ' open' : ''}>
             <summary>Compare all ${n} hospices by name</summary>
             <p>Listed alphabetically. Office location does not guarantee service at your address, current availability or participation in Best Hospice.</p>
@@ -3221,7 +3231,7 @@ function renderPageHTML({ title, description, canonical, breadcrumbItems, body, 
     <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>
   <link rel="stylesheet" href="/styles/site-theme.css?v=1">
   ${body.includes('cms-lookup') ? '<link rel="stylesheet" href="/styles/directory-survey.css">' : ''}
-  ${patientLanding ? '<link rel="stylesheet" href="/styles/city-care.css?v=9"><script src="/az-agencies.js" defer></script>' : ''}
+  ${patientLanding ? '<link rel="stylesheet" href="/styles/city-care.css?v=10"><script src="/az-agencies.js?v=2" defer></script>' : ''}
 </head>
   <body class="seo-page${patientLanding ? ' patient-landing' : ''}">
     <div class="page-shell">
@@ -3410,7 +3420,14 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
   const title = guide ? guide.title.replace('{count} ', summary?.agencies?.length ? summary.agencies.length + ' ' : '') : cityMeta.title;
   const description = guide
     ? guide.description || `Find hospice care in ${cityState}. Compare Medicare quality measures, check your ZIP and request a call from a local hospice. Free for families.` : cityMeta.description;
-  const cityFaqs = guide ? [[guide.question, guide.answer], ...(service.faq || [])] : (service.faq || []);
+  const cityFaqs = guide ? [[guide.question, guide.answer], [guide.compareQuestion, guide.compareAnswer], ...(service.faq || [])] : (service.faq || []);
+  // One published percentage per agency. Never treat suppressed scores as zero
+  // or present this median as a pooled percentage of local families.
+  const rates = guide && summary?.agencies
+    ? summary.agencies.map(h => h.recommend).filter(Number.isFinite).sort((a,b) => a-b) : [];
+  const mid = Math.floor(rates.length / 2);
+  const median = rates.length % 2 ? rates[mid] : (rates.length ? (rates[mid - 1] + rates[mid]) / 2 : null);
+  const cityComparison = guide && summary?.agencies?.length && cmsLocationSummary.arizona;
   const hasComparison = Boolean(cmsLocationSummary.places?.[`${serviceKey}/${placeSlug}`]);
   const localGuide = guide ? `
     <section class="content-section">
@@ -3485,8 +3502,13 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
       <div class="${inlineRequest ? 'city-direct-guides' : 'city-care-deck'}">
         ${inlineRequest ? '' : zipPanel}
         <div class="city-care-side">
-          <a class="city-care-card" href="/guides/how-to-pay-for-hospice-care-arizona"><span class="city-eyebrow">UNDERSTAND THE COST</span><h2>More clarity.<br>Fewer unknowns.</h2><p>Learn about Medicare hospice coverage and questions to ask about costs.</p><span class="city-card-link">Explore payment options <span aria-hidden="true">→</span></span></a>
-          <a class="city-care-card" href="#city-care-guide"><span class="city-eyebrow">TAKE YOUR TIME</span><h2>Know what to ask.</h2><p>Review local options and prepare for a conversation with a hospice team.</p><span class="city-card-link">Your ${escapeHtml(city)} care guide <span aria-hidden="true">→</span></span></a>
+          ${cityComparison ? `<a class="city-care-card" href="#agency-scores">
+            <span class="city-eyebrow">MEDICARE DATA · ${escapeHtml(cityComparison.release)}</span>
+            <h2>Compare ${summary.agencies.length} hospices near ${escapeHtml(city)}</h2>
+            <p>${rates.length} have published caregiver recommendations. ${summary.extraRecommendations ? `That includes ${summary.extraRecommendations} without a star rating.` : 'See how their scores compare.'}</p>
+            <span class="city-card-link">See hospice names and scores <span aria-hidden="true">→</span></span>
+          </a>` : `<a class="city-care-card" href="#city-care-guide"><h2>Your ${escapeHtml(city)} care guide</h2><p>Review local options and prepare for a conversation with a hospice team.</p></a>`}
+          <a class="city-care-card" href="/guides/how-to-pay-for-hospice-care-arizona"><span class="city-eyebrow">UNDERSTAND THE COST</span><h2>Who pays for hospice in Arizona?</h2><p>Learn about Medicare hospice coverage and questions to ask about costs.</p><span class="city-card-link">Explore payment options <span aria-hidden="true">→</span></span></a>
         </div>
       </div>
       <div class="city-care-steps" aria-label="How finding care works"><p><strong>01 · Enter a ZIP</strong>Use the location where care will be provided, even if you live elsewhere.</p><p><strong>02 · Share your request</strong>Enter a phone number and choose when you need care. Email is optional.</p><p><strong>03 · Explore the next step</strong>We check partner matches. Coverage and acceptance must be confirmed with the provider.</p></div>
@@ -3523,8 +3545,10 @@ function renderCityPage({ serviceKey, city, state, providers = [] }) {
       <div class="two-col">
         <div class="left-col">
           <section class="content-section">
-            <h2>Local overview</h2>
-            ${guide && summary?.agencies?.length ? `<p class="az-shortcuts"><a href="#agency-scores">Compare ${summary.agencies.length} hospices near ${escapeHtml(city)}</a> · <a href="/guides/arizona-hospice-quality-report">Arizona hospice quality report</a></p>` : ''}
+            <h2>${cityComparison ? `How do I choose a hospice in ${escapeHtml(city)}?` : 'Local overview'}</h2>
+            ${cityComparison ? `<p>${escapeHtml(guide.callTip)}</p>
+              ${rates.length >= 3 ? `<p>For the ${rates.length} hospices in our ${escapeHtml(city)} comparison with published results, the median recommendation score was <strong>${median}%</strong>. Each score is the share of surveyed caregivers who would definitely recommend that hospice. Each hospice counts once. We leave out missing scores.</p>` : ''}
+              <p class="az-shortcuts"><a href="#agency-scores">Compare ${escapeHtml(city)} hospice scores</a> · <a href="/guides/arizona-hospice-quality-report">Arizona hospice quality report</a> · <a href="https://www.medicare.gov/care-compare/en/assets/resources/hospice/HospiceChecklist-Final-Clean.pdf">Medicare’s questions to ask a hospice (PDF)</a></p>` : ''}
             <p>${providerLine}</p>
             <p>${guide && hasComparison ? 'The directory shows local listings. The Medicare section also includes agencies outside our network. Only matched partners can receive your care request.' : localResources}</p>
           </section>
@@ -3684,7 +3708,15 @@ function renderStatePage({ serviceKey, state, providers = [] }) {
       </div>
     </section>
     <main class="page-wrap" style="position:relative;z-index:0;padding-top:48px; padding-bottom:56px;">
-      ${serviceKey === 'hospice-care' && stateCode === 'az' ? `<section class="content-section"><h2>Arizona hospice quality report</h2><p><a href="/guides/arizona-hospice-quality-report">See which hospices have public family feedback</a> and what to ask if a rating is missing. Compare <a href="/hospice-care/tucson-az#agency-scores">Tucson</a>, <a href="/hospice-care/phoenix-az#agency-scores">Phoenix</a> and <a href="/hospice-care/payson-az#agency-scores">Payson</a> agencies by name.</p></section>` : ''}
+      ${serviceKey === 'hospice-care' && stateCode === 'az' ? `<section class="content-section"><h2>Compare Arizona hospices by city</h2>
+        <p>Choose the city where care is needed to compare hospice offices, Medicare scores and questions to ask before the first visit. Confirm coverage for the exact address with each agency.</p>
+        <ul style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px">
+          ${Object.keys(arizonaCareGuides).sort().map(slug => {
+            const name = slug.slice(0,-3).split('-').map(word => word[0].toUpperCase() + word.slice(1)).join(' ');
+            return `<li><a href="/hospice-care/${slug}">Hospice care in ${escapeHtml(name)}</a></li>`;
+          }).join('')}
+        </ul>
+        <p><a href="/guides/arizona-hospice-quality-report">Arizona hospice quality report</a> explains where family feedback is available and what to ask if a rating is missing.</p></section>` : ''}
       ${serviceKey === 'hospice-care' ? renderDirectoryLookup() : ''}
       <section class="content-section">
         <h2>Participating ${service.name.toLowerCase()} providers in ${stateName}</h2>

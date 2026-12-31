@@ -11,9 +11,12 @@
       "phoenix-az",
       "yuma-az"
     ],
-    "description": "Compare Tucson hospice providers by family recommendations and Medicare quality scores. Check your ZIP code and request a free callback from participating providers.",
+    "description": "Compare Tucson hospice agencies by caregiver recommendations, visits and Medicare quality scores. Check your ZIP for a free callback about care at home.",
     "prompt": "Leaving a Tucson hospital today?",
-    "updated": "2026-12-30"
+    "updated": "2026-12-31",
+    "callTip": "Choosing between Tucson hospices? Give each team the care ZIP and ask, “If we go home today, when will we actually see a nurse, and who will come if we need help tonight?” Compare the answers alongside family feedback.",
+    "compareQuestion": "How can I tell whether a Tucson hospice listed near me is a place to stay?",
+    "compareAnswer": "The address in this directory is an office address. If you need a place to stay, ask the team which inpatient facilities it works with in the Tucson area, how a stay is arranged and what costs the family would be responsible for."
   },
   "phoenix-az": {
     "title": "Hospice Care at Home in Phoenix, AZ | Compare {count} Hospices",
@@ -31,7 +34,10 @@
     ],
     "description": "Compare Phoenix hospice care at home using Medicare scores and family recommendations. Check your ZIP and request a free call from participating providers.",
     "prompt": "Which office would send a nurse?",
-    "updated": "2026-12-30"
+    "updated": "2026-12-31",
+    "callTip": "For hospice at home in Phoenix, ask each agency to describe the first evening at your address. Who brings supplies, who makes the first visit and which number reaches a nurse after the office closes?",
+    "compareQuestion": "Can my parent keep the same hospice after moving from Phoenix to the East Valley?",
+    "compareAnswer": "Give the hospice both ZIP codes and the move date. Ask whether the same office can continue visits and who will coordinate equipment and prescriptions if another team takes over."
   },
   "chandler-az": {
     "title": "Hospice Care in Chandler, AZ | Home and Facility Visits",
@@ -46,7 +52,11 @@
       "phoenix-az"
     ],
     "prompt": "Coordinating a Chandler discharge",
-    "updated": "2026-12-30"
+    "updated": "2026-12-31",
+    "callTip": "For a move home to Chandler, ask the hospice and hospital to agree on a delivery window, a first visit and a backup plan if either time changes. Write down who will confirm each one.",
+    "compareQuestion": "How do I compare hospice visits at home and in a Chandler facility?",
+    "compareAnswer": "Ask both teams to describe a typical day. At home, ask which tasks the family handles between visits. At a facility, ask which tasks the facility staff handle and which visits the hospice adds.",
+    "description": "Compare Chandler hospice agencies, caregiver recommendations and visit scores. Plan a move home or ask about care in a facility."
   },
   "mesa-az": {
     "title": "Hospice Care in Mesa, AZ | Compare East Valley Providers",
@@ -62,7 +72,11 @@
       "payson-az"
     ],
     "prompt": "When the care address is a Mesa memory care community",
-    "updated": "2026-12-30"
+    "updated": "2026-12-31",
+    "callTip": "If you are comparing hospice agencies in Mesa, ask for an example of how a weekend visit would work at the home or facility. Ask who gets the call first and how you will hear back.",
+    "compareQuestion": "What if the hospice office is outside Mesa?",
+    "compareAnswer": "An East Valley office may cover some Mesa addresses and not others. Confirm the exact ZIP and ask where the nurse covering that address starts the day. An office address alone cannot tell you how soon a nurse can arrive.",
+    "description": "Compare Mesa hospice providers by family feedback and Medicare scores. Find questions for memory care staff and check your ZIP for a free callback."
   },
   "glendale-az": {
     "title": "Hospice Care in Glendale, AZ | West Valley Home Visits",
@@ -77,7 +91,11 @@
       "scottsdale-az"
     ],
     "prompt": "Planning visits across the West Valley",
-    "updated": "2026-12-30"
+    "updated": "2026-12-31",
+    "callTip": "When comparing West Valley teams, tell each one where in Glendale care is needed. Ask whether the same office handles both scheduled visits and urgent calls to that address.",
+    "compareQuestion": "What can I arrange before a family member arrives in Glendale?",
+    "compareAnswer": "Ask when the first home visit could happen, what information is needed before the move and who can receive equipment at the new address. Share a backup contact if you will be traveling that day.",
+    "description": "Compare Glendale hospice care at home using Medicare scores and family feedback. Ask about West Valley visits and check your ZIP for a free callback."
   },
   "scottsdale-az": {
     "title": "Hospice Care in Scottsdale, AZ | Home and Assisted Living",
@@ -93,7 +111,11 @@
       "mesa-az"
     ],
     "prompt": "Coordinating care in Scottsdale assisted living",
-    "updated": "2026-12-30"
+    "updated": "2026-12-31",
+    "callTip": "For care in a Scottsdale assisted living community, ask the building and the hospice which staff will be available overnight. Compare who visits in person and how they reach your family.",
+    "compareQuestion": "How can I compare Scottsdale hospices if a community gives me a list?",
+    "compareAnswer": "Look up two names below and compare caregiver feedback. Ask each team when it last visited the community, which entrance staff use after hours and how the care plan is shared with the building.",
+    "description": "Compare hospice providers in Scottsdale by Medicare scores and family feedback. See what to ask about visits at home or in assisted living."
   },
   "fountain-hills-az": {
     "title": "Hospice Care in Fountain Hills, AZ | Find Care in 85268",
@@ -108,10 +130,14 @@
       "mesa-az"
     ],
     "prompt": "Checking who travels to 85268",
-    "updated": "2026-12-30"
+    "updated": "2026-12-31",
+    "callTip": "Start with ZIP 85268. Ask which team travels to Fountain Hills and when it could make the first visit. Compare that answer with the plan for evenings when staff may travel from a different office.",
+    "compareQuestion": "What should I ask before choosing a hospice that travels to Fountain Hills?",
+    "compareAnswer": "Ask how far ahead routine visits are scheduled, how supplies are delivered to your home and who covers your address if the usual nurse is unavailable.",
+    "description": "Compare agencies that reported serving Fountain Hills ZIP 85268. See Medicare scores, caregiver recommendations and questions about home visits."
   },
   "payson-az": {
-    "updated": "2026-12-30",
+    "updated": "2026-12-31",
     "title": "Hospice Care in Payson, AZ 85541 | Compare {count} Hospices",
     "description": "Compare hospice care in Payson, AZ 85541. See Medicare quality measures, find Gila County caregiver support and check who can visit your home.",
     "intro": "If care is outside Payson, ask the team to confirm your address before discharge. Ask who can reach the home if a road closes, and which local pharmacy can fill a prescription after hours.",
@@ -124,10 +150,13 @@
       "mesa-az",
       "phoenix-az"
     ],
-    "prompt": "Planning home visits in Rim Country"
+    "prompt": "Planning home visits in Rim Country",
+    "callTip": "For care in Payson or a nearby Rim Country community, compare travel plans along with quality scores. Ask where supplies come from and who can deliver them if travel is delayed.",
+    "compareQuestion": "How can I compare Payson hospices when the family star rating is missing?",
+    "compareAnswer": "Check whether the recommendation percentage is available separately. If both are missing, ask for a sample first-week schedule and the after-hours plan for your address. A missing rating does not describe the quality of care."
   },
   "yuma-az": {
-    "updated": "2026-12-30",
+    "updated": "2026-12-31",
     "title": "Hospice Care in Yuma, AZ | Compare Home Hospice Providers",
     "description": "Compare Yuma hospice services and Medicare family survey results. Check your ZIP, ask about home visits and find caregiver support in Yuma County.",
     "intro": "If your relative is staying in Yuma for part of the year, give the address where visits are needed now. Ask how to plan ahead for a move and whether the family can join calls in its preferred language.",
@@ -140,6 +169,9 @@
       "tucson-az",
       "phoenix-az"
     ],
-    "prompt": "When family members are in different places"
+    "prompt": "When family members are in different places",
+    "callTip": "If family members are coordinating care from different places, ask the Yuma hospice to schedule a first call everyone can join. Confirm who will share updates and in which language.",
+    "compareQuestion": "How do I ask about Spanish-language hospice care at home in Yuma?",
+    "compareAnswer": "Ask which members of the visiting team speak Spanish, how an interpreter can join a visit and whether instructions and after-hours telephone support are available in Spanish."
   }
 }

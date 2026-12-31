@@ -46,7 +46,7 @@ const input={},status={},field={hidden:true,querySelector:k=>k==='input'?input:s
 const rows=['Red Hills','Green Hills','Green Lake'].map(textContent=>({querySelector:()=>({textContent})}));
 const box={querySelector:()=>field,querySelectorAll:()=>rows,addEventListener(){}};
 input.value='green lake';input.addEventListener=(_,fn)=>input.filter=fn;
-vm.runInNewContext(fs.readFileSync('az-agencies.js','utf8'),{document:{querySelector:()=>box},location:{hash:'#agency-scores'},window:{addEventListener(){}}});
+vm.runInNewContext(fs.readFileSync('az-agencies.js','utf8'),{document:{querySelector:s=>s==='.az-agencies'?box:null},location:{hash:'#agency-scores'},window:{addEventListener(){}}});
 assert.ok(box.open && !field.hidden);
 assert.deepEqual(rows.map(r=>r.hidden),[true,true,false]);
 input.value='';input.filter();assert.equal(status.textContent,'3 of 3 shown');
