@@ -6,35 +6,22 @@ window.adminAuth = (() => {
     return data;
   }
 
-  async function login(email, password, rememberDevice = false) {
-    const res = await fetch('/api/admin/login', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password, rememberDevice })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Login failed');
+  async function post(path,body) {
+    const r=await fetch(path,{method:'POST', credentials:'same-origin',cache:'no-store',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const data=await r.json().catch(()=>({}));
+    if (!r.ok) throw Object.assign(new Error(data.error||'Sign-in failed.'),{http:r.status,status:data.status});
     return data;
   }
-
-  async function loginAndConfirmSession(email, password, rememberDevice = false) {
-    await login(email, password, rememberDevice);
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      try {
-        return await getSession();
-      } catch (_err) {
-        await new Promise((resolve) => setTimeout(resolve, 150));
-      }
-    }
-    throw new Error('Login succeeded, but the admin session was not ready. Please try again.');
-  }
+  const login=(email,password,rememberDevice=false)=>post('/api/admin/login',{email,password,rememberDevice});
+  const verify=body=>post('/api/admin/mfa',body);
 
   async function logout() {
-    await fetch('/api/admin/logout', {
+    const response=await fetch('/api/admin/logout', {
       method: 'POST',
       credentials: 'same-origin'
-    }).catch(() => {});
+    });
+    if (!response.ok) throw Error('Sign out failed');
   }
 
   async function requireSession() {
@@ -47,5 +34,5 @@ window.adminAuth = (() => {
     }
   }
 
-  return { getSession, login, loginAndConfirmSession, logout, requireSession };
+  return { getSession, login, verify, logout, requireSession };
 })();

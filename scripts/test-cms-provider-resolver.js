@@ -84,7 +84,7 @@ section('authenticated endpoint wiring');
   const route = SRC.match(/app\.get\('\/api\/provider-intelligence\/cms-context'[\s\S]*?\n\}\);/);
   ok(!!route, '9. /api/provider-intelligence/cms-context exists');
   ok(route && /requireProviderAuth/.test(route[0]), '10. it requires provider authentication');
-  ok(route && /getProviderContext\(req\.providerUserId\)/.test(route[0]),
+  ok(route && /getProviderContext\(req\.providerUserId, 'analytics'\)/.test(route[0]),
      '11. the provider id comes from the bearer token, not the request');
   ok(route && !/req\.(params|query|body)/.test(route[0]),
      '12. it accepts NO providerId from path, query or body — cross-provider access impossible');

@@ -10,9 +10,9 @@ const response=()=>({status(n){this.code=n;return this;},json(v){this.body=v;ret
 (async()=>{
   for(const [path,handlers] of Object.entries(routes)){assert.equal(handlers[0],auth);if(!path.endsWith('targets'))assert.equal(handlers[1],limit);}
   // Execute the real authentication middleware to verify missing JWT stops routing.
-  const authRegion=source.slice(source.indexOf('function requireProviderAuth('),source.indexOf('async function getProviderContext('));
+  const authRegion=source.slice(source.indexOf('async function requireProviderAuth('),source.indexOf('async function getProviderContext('));
   const authenticate=new Function('jwt','PROVIDER_JWT_SECRET',authRegion+'; return requireProviderAuth;')({},'test-secret');
-  let advanced=false;const denied=response();authenticate({headers:{}},denied,()=>advanced=true);assert.equal(denied.code,401);assert(!advanced);
+  let advanced=false;const denied=response();await authenticate({headers:{}},denied,()=>advanced=true);assert.equal(denied.code,401);assert(!advanced);
   const out=response();await routes['/api/provider-auth/add-location/start'].at(-1)({providerUserId:'trusted-account',body:{accountId:'forged',providerId:'target'}},out);
   assert.equal(call.id,'trusted-account');assert(delivered);assert(!JSON.stringify(out.body).includes('123456'));assert(!out.body.delivery);
   await routes['/api/provider-auth/add-location/complete'].at(-1)({providerUserId:'trusted-account',body:{providerId:'target'}},response());assert.equal(call.id,'trusted-account');

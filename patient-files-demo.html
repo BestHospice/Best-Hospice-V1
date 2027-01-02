@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Patient files | Best Hospice concept</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7f1;color:#173f37;font:15px/1.5 system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:14px 8px 24px}header,.spread,.entry,.row{display:flex;justify-content:space-between;align-items:center;gap:10px}header{border-bottom:1px solid #d6dfd5;padding-bottom:14px}.brand,h1,h2,.big{font-family:Georgia,serif;font-weight:normal}.brand{font-size:23px;line-height:1.1}.brand small{display:block;font:9px system-ui;letter-spacing:.22em;margin-top:6px}.flag,em{display:inline-block;font:600 12px system-ui;border-radius:9px;color:#205648;background:#e5f1ea;padding:6px 9px;text-align:center}.due{color:#814c17;background:#fff1d9}.flag{background:#fff;border:1px solid #d7e2d7}h1{font-size:clamp(34px,5vw,44px);line-height:1.1;margin:24px 0 7px;letter-spacing:-1px}h2{margin:0;font-size:26px}p{margin:4px 0;color:#50665e}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:20px 0}.metrics button{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.25;font-size:13px;padding:12px 3px}.metrics button[aria-pressed=true]{color:white;background:#20594e}.big{font-size:29px;line-height:1.25}button,select,input{min-width:0;border:1px solid #cad9cf;border-radius:12px;color:inherit;background:white;padding:11px;font:inherit;min-height:45px}button,select{cursor:pointer}button:hover{border-color:#296857}button{font-weight:600}:focus-visible{outline:3px solid #a07130;outline-offset:2px}.tools,.workspace,.dates{display:grid;grid-template-columns:1fr 1fr;gap:14px}label{font-weight:600;font-size:13px;min-width:0}input,select{display:block;width:100%;margin-top:4px;font-size:16px;font-weight:400}.workspace{margin:18px 0;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:start}.card,.entry{background:white;border:1px solid #d7e1d8;border-radius:17px;padding:18px;min-width:0}.entry{width:100%;text-align:left;font-size:16px;margin-bottom:9px;padding:16px}.entry[aria-current=true]{box-shadow:inset 0 0 0 1px #20594e;border-color:#20594e}.entry small,small{display:block;color:#536962;font-size:13px;font-weight:400;margin-top:4px}.arrow{font-size:22px;color:#397369}.dates{background:#f3f6ef;padding:10px 14px;border-radius:12px;gap:6px;margin:15px 0}.dates small{margin:0}.row{padding:13px 0;border-bottom:1px solid #e0e7df}.row:last-child{border:0}h3{margin:19px 0 2px;font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:#487166}.row button{font-size:13px;min-height:40px;flex-shrink:0}#back{display:none}footer{font-size:13px;color:#54665e}#count{margin-top:13px} [hidden]{display:none!important}
+@media(max-width:740px){.workspace{display:block}.tools{grid-template-columns:1fr;gap:8px}.entry[aria-current=true]{box-shadow:none;border-color:#d7e1d8}#file{display:none}main.open #file,main.open #back{display:block}main.open #list,main.open #filters{display:none}#back{margin-bottom:12px}.card{padding:14px}.metrics{margin:16px 0}.brand{font-size:21px}.flag{font-size:11px}.row{font-size:14px}.entry{padding:13px}.spread{flex-wrap:wrap}}
+</style></head>
+<body><main>
+<header><div class="brand">Best Hospice<small>AND HOME HEALTH</small></div><span class="flag">Fictional demo</span></header>
+<div id="filters"><h1>Patient files</h1><p>Hawaii test location · Fictional records only</p>
+<div class="metrics" aria-label="Filter files"><button data-filter="all"><span class="big">4</span>All files</button><button data-filter="missing"><span class="big">2</span>Missing docs</button><button data-filter="due"><span class="big">1</span>Billing issue</button></div>
+<div class="tools"><label>Find a file<input id="query" type="search" autocomplete="off" placeholder="Find a sample record" maxlength="60"></label><label>Sort by<select id="sort"><option value="notified">Notification date, newest first</option><option value="admitted">Admission date, newest first</option><option value="name">Last name, A to Z</option></select></label></div>
+<small id="count" role="status"></small></div>
+<div class="workspace"><div id="list"></div><div id="file"><button id="back">← All files</button><article class="card" id="content"></article></div></div>
+<footer>Test location only. Never enter real information. Changes reset on refresh. No files, claims or messages are sent.</footer>
+</main>
+<script>
+const files=[
+ {id:104,name:'Ellis, Jordan',caller:'Morgan Ellis · Family',notified:30,admitted:31,docs:['On file','On file','Pending'],billing:'In preparation',action:'Confirm the signed plan is on file',owner:'Clinical lead'},
+ {id:103,name:'Brooks, Avery',caller:'Avery Brooks · Self',notified:29,admitted:0,docs:['Pending','Pending','Pending'],billing:'No claim',action:'Confirm the requested callback time',owner:'Intake coordinator'},
+ {id:102,name:'Chen, Jamie',caller:'Taylor Chen · Family',notified:22,admitted:23,docs:['On file','On file','On file'],billing:'Returned for review',action:'Review the payer response before resubmission',owner:'Billing specialist'},
+ {id:101,name:'Rivera, Alex',caller:'Sam Rivera · Family',notified:20,admitted:26,docs:['On file','On file','On file'],billing:'Submitted',action:'Check for payer acknowledgment',owner:'Billing specialist'}];
+const $=id=>document.getElementById(id),main=document.querySelector('main');
+let filter='all',selected=104,previous;
+const missing=f=>f.docs.includes('Pending'),due=f=>f.billing==='Returned for review',date=n=>n?'Dec '+n+', 2026':'Pending';
+function show(){
+ document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.filter===filter));
+ const key=$('sort').value,q=$('query').value.trim().toLowerCase();
+ const results=files.filter(f=>(filter==='all'||(filter==='due'?due(f):missing(f)))&&[f.name,f.name.split(', ').reverse().join(' '),f.caller,String(f.id)].some(s=>s.toLowerCase().includes(q))).sort((a,b)=>key==='name'?a.name.localeCompare(b.name):b[key]-a[key]);
+ $('count').textContent=results.length+' of '+files.length+' files';
+ const f=results.find(v=>v.id===selected)||results[0];
+ $('content').hidden=!f;
+ if(!f){$('list').innerHTML='<p>No files match your filters.</p><button id="reset">Reset filters</button>';$('reset').onclick=()=>{$('query').value='';filter='all';show()};return}
+ selected=f.id;
+ $('list').innerHTML=results.map(r=>'<button class="entry" data-file="'+r.id+'" aria-current="'+(r.id===selected)+'"><span>'+r.name+'<small>'+(key==='admitted'?'Admitted '+date(r.admitted):'Notified '+date(r.notified))+'</small><small>BH-'+r.id+' · '+(due(r)?'Billing review':missing(r)?'Documents pending':'Documents on file')+'</small></span><span class="arrow" aria-hidden="true">→</span></button>').join('');
+ $('content').innerHTML='<div class="spread"><h2 id="title" tabindex="-1">'+f.name+'</h2><em>'+(f.admitted?'Admitted':'Intake')+'</em></div><small>BH-'+f.id+' · Hawaii test location</small><div class="dates"><div><small>Notified</small>'+date(f.notified)+'</div><div><small>Admitted</small>'+date(f.admitted)+'</div></div><h3>Callback contact</h3>'+f.caller+
+ '<h3>Next task</h3><div class="row"><div>'+f.action+'<small>'+f.owner+(f.done?' · Complete':' · Open')+'</small></div><button id="done">'+(f.done?'Reopen':'Complete')+'</button></div><h3>Document checklist</h3>'+['Election statement','Certification','Plan of care'].map((d,i)=>'<div class="row">'+d+'<em class="'+(f.docs[i]==='Pending'?'due':'')+'">'+f.docs[i]+'</em></div>').join('')+'<h3>Billing</h3><div class="row">Claim status<em class="'+(due(f)?'due':'')+'">'+f.billing+'</em></div>';
+ $('done').onclick=()=>{f.done=!f.done;show();$('done').focus({preventScroll:true})};
+}
+$('list').onclick=e=>{const b=e.target.closest('[data-file]');if(!b)return;previous=scrollY;selected=+b.dataset.file;main.classList.add('open');show();$('title').focus({preventScroll:true});if(innerWidth<=740)scrollTo(0,0)};
+$('back').onclick=()=>{main.classList.remove('open');document.querySelector('[aria-current=true]')?.focus({preventScroll:true});scrollTo(0,previous||0)};
+document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;show()});
+$('query').oninput=show;$('sort').onchange=show;show();
+</script></body></html>

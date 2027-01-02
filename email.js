@@ -186,41 +186,19 @@ async function sendProviderNotifications({
   return results;
 }
 
-function buildLeadStatusNudgeHtml({ lead, statusLinks }) {
-  const linksHtml = (statusLinks || [])
-    .map((item) => `<li style="margin: 6px 0;"><a href="${item.url}" target="_blank" rel="noopener">${item.label}</a></li>`)
-    .join('');
-
-  return `
-<div style="font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222;">
-  <p>Any update on this lead?</p>
-  <hr />
-  <p><strong>LEAD SUMMARY:</strong><br />
-  ZIP Code: ${toDisplay(lead?.zip)}<br />
-  Timeline: ${toDisplay(lead?.timeline, 'Not specified')}<br />
-  Contact Email: ${toDisplay(lead?.clientEmail)}<br />
-  Contact Phone: ${toDisplay(lead?.clientPhone)}</p>
-  <p><strong>One-click status update:</strong></p>
-  <ul style="padding-left: 18px; margin: 0 0 12px;">
-    ${linksHtml}
-  </ul>
-  <p>Or update this lead directly in your dashboard: <a href="https://www.besthospice.com/provider-dashboard-home.html">Provider Dashboard</a></p>
-  ${sharedSignatureBlock()}
-  <hr />
-  <p style="font-size:12px; color:#666;">This message contains confidential referral information.</p>
-</div>
-`;
+function buildLeadStatusNudgeHtml() {
+  return '<p>Please update the referral status in your dashboard.</p><p><a href="https://www.besthospice.com/provider-dashboard.html?next=leads">Sign in</a>, select your location and open Lead Analytics. Select All dates and update Client Status. Please keep personal details out of email.</p>';
 }
 
-async function sendLeadStatusNudgeEmail({ providers, lead, statusLinks }) {
+async function sendLeadStatusNudgeEmail({ providers }) {
   if (!initSendGrid()) {
     throw new Error('SendGrid not configured');
   }
   const from = process.env.SENDGRID_FROM_EMAIL;
   const replyTo = process.env.SENDGRID_REPLY_TO || from;
   const leadMonitorEmail = String(process.env.LEAD_EMAIL_MONITOR || 'contact@besthospice.com').trim();
-  const subject = `Any update on this lead? - ${toDisplay(lead?.zip, 'Unknown ZIP')} - Best Hospice and Home Health`;
-  const html = buildLeadStatusNudgeHtml({ lead, statusLinks });
+  const subject = 'Best Hospice | Please update your dashboard';
+  const html = buildLeadStatusNudgeHtml();
 
   const results = [];
   for (const provider of providers || []) {
@@ -361,14 +339,21 @@ async function sendDischargeReferralNotifications({ patientName, patientZip, car
   }
 }
 
-async function sendGenericEmail(to, subject, html) {
+const noTracking = {
+  clickTracking: { enable: false, enableText: false },
+  openTracking: { enable: false },
+  ganalytics: { enable: false }
+};
+
+async function sendGenericEmail(to, subject, html, { privateNotice = false } = {}) {
   if (!initSendGrid()) throw new Error('SendGrid not configured');
   const msg = {
     to,
     from: process.env.SENDGRID_FROM_EMAIL,
     replyTo: process.env.SENDGRID_REPLY_TO || process.env.SENDGRID_FROM_EMAIL,
     subject,
-    html
+    html,
+    ...(privateNotice ? { trackingSettings: noTracking } : {})
   };
   await sgMail.send(msg);
 }

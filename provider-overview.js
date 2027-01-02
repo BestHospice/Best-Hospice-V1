@@ -4,6 +4,7 @@
   const key = 'provider_jwt';
   const token = localStorage.getItem(key);
   const routes = {
+    leads: ['Open leads', 'provider-dashboard-home.html#leads'],
     report: ['Open report', 'provider-report.html'],
     quality: ['Review quality', 'provider-intelligence.html?from=report#Quality']
   };

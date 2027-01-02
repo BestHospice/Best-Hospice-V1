@@ -47,7 +47,7 @@ async function livePartnerPrice(stripe) {
   }, { idempotencyKey: 'create:' + PARTNER.lookupKey });
 }
 
-function createCheckoutHandler({ prisma, stripe, isInternalProvider, env = process.env }) {
+function createCheckoutHandler({ prisma, stripe, isInternalProvider, mayManage, env = process.env }) {
   return async function partnerCheckout(req, res) {
     res.set('Cache-Control', 'no-store');
     const { providerId = req.params.id, plan, email } = req.body || {};
@@ -65,7 +65,7 @@ function createCheckoutHandler({ prisma, stripe, isInternalProvider, env = proce
         include: { provider: true }
       });
       const provider = link?.provider;
-      if (!provider || (email !== undefined && (typeof email !== 'string' ||
+      if (!provider || (mayManage && !await mayManage(req.providerUserId,providerId)) || (email !== undefined && (typeof email !== 'string' ||
           email.trim().toLowerCase() !== provider.email?.trim().toLowerCase()))) {
         return res.status(403).json({ error: 'Check your account and selected location.' });
       }

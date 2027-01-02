@@ -226,7 +226,7 @@ section('A. endpoint wiring and isolation');
   ok(/app\.get\('\/api\/provider-intelligence\/competitors'/.test(SRC),
      '1a. GET /api/provider-intelligence/competitors exists');
   ok(/requireProviderAuth/.test(ROUTE), '1b. it requires provider authentication');
-  ok(/getProviderContext\(req\.providerUserId\)/.test(ROUTE),
+  ok(/getProviderContext\(req\.providerUserId, 'analytics'\)/.test(ROUTE),
      '2. provider identity comes from the bearer token');
   ok(!/req\.(params|query|body)/.test(ROUTE),
      '3a. it accepts NO providerId from path, query or body');
@@ -234,7 +234,7 @@ section('A. endpoint wiring and isolation');
      '3b. the Phase C head-to-head route exists');
   ok(DETAIL_ROUTE && /requireProviderAuth/.test(DETAIL_ROUTE),
      '3c. …behind provider authentication');
-  ok(DETAIL_ROUTE && /getProviderContext\(req\.providerUserId\)/.test(DETAIL_ROUTE),
+  ok(DETAIL_ROUTE && /getProviderContext\(req\.providerUserId, 'analytics'\)/.test(DETAIL_ROUTE),
      '3d. …with the provider identity still from the bearer token');
   ok(DETAIL_ROUTE && !/req\.(query|body)/.test(DETAIL_ROUTE)
      && (DETAIL_ROUTE.match(/req\.params/g) || []).length === 1

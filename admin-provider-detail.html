@@ -68,7 +68,20 @@
       </div>
       <section id="dashboard-access" aria-labelledby="access-heading" hidden>
         <h3 id="access-heading">Authorized dashboard users</h3>
-        <p class="note">Each person uses their own password and has full access to this location’s referrals, analytics, billing and settings. Notification recipients stay the same.</p>
+        <p class="note">Each employee uses their own sign-in. The location administrator can add people with limited access. Notification recipients stay the same.</p>
+        <p id="team-owner-status" role="status"></p>
+        <button type="button" class="secondary" id="team-owner" hidden>Manage location admin</button>
+        <section id="transfer" hidden>
+          <h4>Verify an individual administrator</h4>
+          <p>Confirm the person's authority through a known office contact first. Give them analytics access to complete setup with their own email, password and second factor. No invitation is sent.</p>
+          <form id="stage-person" class="access-row">
+            <label>Individual work email<input required type="email" id="candidate" autocomplete="off" maxlength="254"></label>
+            <button type="submit">Approve analytics only</button>
+          </form>
+          <p>Ask them to create an account at Provider sign-in or verify this office from an existing account. Refresh this page after they sign in to finish the transfer.</p>
+          <div id="candidates"></div>
+        </section>
+        <p class="note" id="full-note" hidden>Use the form below only for full access, including referrals, billing and settings.</p>
         <div id="access-users"></div>
         <form id="access-form" hidden>
           <label for="access-email">Additional work email</label>
@@ -148,7 +161,7 @@
 
     const accessEl = id => document.getElementById('access-' + id);
     const accessUrl = '/api/admin/providers/' + encodeURIComponent(providerId) + '/dashboard-users';
-    let pendingAccess = null;
+    let pendingAccess = null, allowFullForm=false;
     function reviewAccess(email, grantId) {
       pendingAccess = { email, grantId };
       const locationName = currentProvider.name;
@@ -165,6 +178,7 @@
       pendingAccess = null;
       accessEl('review').hidden = true;
       accessEl('users').hidden = accessEl('form').hidden = false;
+      accessEl('form').hidden = !allowFullForm;
     }
     function showAccess(data) {
       const list = accessEl('users');
@@ -191,10 +205,84 @@
       }
       if (data.primary) row(data.primary, 'Primary login');
       for (const user of data.users) {
-        if (user.email !== data.primary) row(user.email, user.active ? 'Active' : user.existing ? 'Sign in to verify this location' : 'Awaiting email verification', user.id);
+        if (user.email !== data.primary) row(user.email, (user.limited ? 'Limited access · ' : 'Full access · ') +
+          (user.active ? 'Active' : user.existing ? 'Sign in to verify this location' : 'Awaiting email verification'), user.id);
       }
     }
+    async function loadManager() {
+      const btn = document.getElementById('team-owner'), label = document.getElementById('team-owner-status');
+      const url = '/api/admin/providers/' + encodeURIComponent(providerId) + '/team-admin';
+      btn.hidden = true;
+      allowFullForm=false;
+      const transfer=document.getElementById('transfer'), field=document.getElementById('candidate');
+      transfer.hidden=document.getElementById('full-note').hidden=accessEl('form').hidden=true;
+      try {
+        const response = await fetch(url, {cache:'no-store'});
+        if (!response.ok) throw Error();
+        const data = await response.json();
+        if(data.shared){
+          label.textContent='This address looks like a group inbox. Keep it for notifications and set up a personal login for this location.';
+          document.getElementById('f-login-email').readOnly=true;
+          transfer.hidden=false;
+          const list=document.getElementById('candidates');
+          list.replaceChildren();
+          async function change(action,person) {
+            const message=action==='stage'?
+              'Have you confirmed through a known contact at '+currentProvider.name+' that '+person.email+' is authorized? This gives analytics access only after verification.':
+              'Make '+person.email+' the full administrator for '+currentProvider.name+' with patient, billing and employee access? This ends dashboard access for '+data.primary+' at this office. Referral emails stay the same.';
+            if(!confirm(message))return;
+            transfer.hidden=true;
+            try {
+              const saved=await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json','X-Team-Access':'manage'},
+                body:JSON.stringify({...person,primary:data.primary,action,confirmed:true})});
+              const result=await saved.json();
+              if(!saved.ok)throw Error(result.error||'Refresh and review access.');
+              if(action==='transfer'){window.location.reload();return;}
+              field.value='';
+              await manageAccess();
+            }catch(error){label.textContent=error.message+' Refresh before trying again.';}
+          }
+          const form=document.getElementById('stage-person');
+          form.style.display=data.candidates.length?'none':'';
+          form.onsubmit=e=>{e.preventDefault();change('stage',{email:field.value.trim().toLowerCase()})};
+          for(const person of data.candidates){
+            const row=document.createElement('p');
+            row.textContent=person.email+(person.ready?' · Email and two-step sign-in verified. ':' · Waiting for verified sign-in.');
+            if(person.ready){
+              const approve=document.createElement('button');
+              approve.type='button';approve.textContent='Transfer admin access';
+              approve.onclick=()=>change('transfer',person);row.append(approve);
+            }
+            list.append(row);
+          }
+          return;
+        }
+        allowFullForm=true;
+        document.getElementById('full-note').hidden=false;
+        if(!pendingAccess) accessEl('form').hidden=false;
+        label.textContent = data.enabled ? 'Location admin: '+data.primary :
+          data.eligible ? 'Confirm the primary login belongs to one authorized person before giving them team access.' :
+          'A verified primary login is required to manage employees. Review shared addresses first.';
+        if (!data.eligible && !data.current) return;
+        const enable = !data.current;
+        btn.hidden = false;
+        btn.disabled = false;
+        btn.textContent = enable ? 'Make primary user location admin' : 'Remove team management rights';
+        btn.onclick = async () => {
+          if (!confirm(enable ? 'Confirm '+data.primary+' is an individual authorized to grant access to patient information at '+currentProvider.name+'?' :
+            'Remove team management rights at '+currentProvider.name+'? Existing employee access stays in place.')) return;
+          btn.disabled = true;
+          try {
+            const saved = await fetch(url, {method:'PUT',headers:{'Content-Type':'application/json','X-Team-Access':'manage'},
+              body:JSON.stringify({primary:data.primary, current:data.current, enable})});
+            if(!saved.ok)throw Error();
+            await loadManager();
+          } catch { label.textContent='Could not confirm the change. Reload to check.'; }
+        };
+      } catch { label.textContent='Could not confirm the location admin. Reload to check.'; }
+    }
     async function manageAccess(action = null) {
+      if (!action) await loadManager();
       document.getElementById('dashboard-access').hidden = false;
       accessEl('confirm').disabled = accessEl('cancel').disabled = true;
       accessEl('form').hidden = true;
@@ -214,6 +302,7 @@
           return;
         }
         showAccess(data);
+        if(action)await loadManager();
         closeAccessReview();
         accessEl('email').value = '';
         accessEl('status').textContent = !action ? '' : id ? 'Access removed for this location.'

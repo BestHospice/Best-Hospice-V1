@@ -97,3 +97,21 @@ form .primary{margin-top:22px;width:100%}
 #more-offices{margin-top:4px}
 #signup-start:disabled{cursor:default}
 @media(max-width:365px){.finder-filters{grid-template-columns:1fr;gap:0}}
+
+/* Two-step verification */
+.mfa-step{font-size:12px;text-transform:uppercase;font-weight:700;color:var(--green);letter-spacing:.1em;margin-bottom:8px}
+#mfa-qr{display:block;margin:10px auto;max-width:100%;height:auto;image-rendering:pixelated}
+#mfa details{font-size:14px;color:var(--green)}
+#mfa summary{cursor:pointer;font-weight:650}
+#mfa code{display:block;font-size:15px;margin-top:10px;overflow-wrap:anywhere;letter-spacing:.025em;color:var(--ink)}
+#mfa .recovery{margin-top:16px;padding:14px;border-radius:14px;background:var(--paper)}
+#mfa .recovery label{display:flex;gap:9px;align-items:center;margin:12px 0 0;cursor:pointer}
+#mfa-saved{width:20px;min-height:20px;margin:0;accent-color:var(--green)}
+#mfa-code[inputmode=numeric]{font-size:21px;letter-spacing:.22em;font-variant-numeric:tabular-nums}
+#mfa .row{gap:4px 12px}
+#mfa .mfa-check{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:14px;line-height:1.45}
+#mfa .mfa-check input{height:19px;min-height:19px;width:19px;flex:none;margin:1px 0}
+#mfa-app,#mfa-resend{display:block;width:100%;text-align:center;margin:7px 0}
+#mfa-mobile .hint,#mfa-mobile .hint a{font-size:13px}
+#mfa-resend:disabled{cursor:default}
+#mfa-heading:focus{outline:none}

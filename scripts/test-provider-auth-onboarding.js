@@ -99,7 +99,7 @@ function harness() {
     for(const mode of ['free','billed']){const h=harness();h.state.providers[0].billingMode=mode;const r=await h.start();assert.equal((await h.complete(r)).status,'enrolled');}
     const h=harness();for(let i=0;i<5;i++){assert.equal((await h.start()).status,'challenge_sent');h.date=new Date(+h.date+61000);}assert.equal((await h.start()).status,'rate_limited');
   });
-  await test('login resolves only existing links, supports legacy forms, and repairs a stale selection',async()=>{
+  await test('login checks existing links before MFA, without issuing a session or changing offices',async()=>{
     const src=fs.readFileSync('server.js','utf8');
     const region=src.slice(src.indexOf('// Provider auth: login'),src.indexOf('// PUBLIC list of providers.'));
     const user={id:'u',activeProviderId:'b',passwordHash:'hash',links:[{providerId:'a'},{providerId:'b'}]};
@@ -107,10 +107,13 @@ function harness() {
     const limit=()=>{};
     const db={providerUser:{findUnique:async ({where})=>where.email==='u@example.test'?user:null,
       update:async ({where,data})=>{assert.equal(where.id,'u');changes++;Object.assign(user,data);}}};
-    new Function('app','authRateLimit','prisma','bcrypt','jwt','PROVIDER_JWT_SECRET',region)(
+    new Function('app','authRateLimit','prisma','bcrypt','providerMfa',region)(
       {post:(path,middleware,fn)=>{assert.equal(middleware,limit);login=fn;}},limit,db,
       {compare:async(p,h)=>p==='correct'&&h==='hash'},
-      {sign:({sub},secret,opts)=>{assert.equal(sub,'u');assert.equal(opts.expiresIn,'7d');issued++;return 'test';}},'key');
+      {respond:async(res,fn)=>res.json(await fn()),begin:async(id,opts)=>{
+        assert.equal(id,'u');assert.equal(opts.verifiedHash,'hash');issued++;
+        return {status:'verify',location:opts.location};
+      }});
     async function attempt(body={}) {
       const res={code:200,set(){},status(n){this.code=n;return this;},json(data){this.data=data;}};
       await login({body:{email:' U@example.test ',password:'correct',...body}},res);
@@ -120,21 +123,25 @@ function harness() {
     assert.equal((await attempt({email:'unknown@example.test'})).code,401);
     assert.equal((await attempt({providerId:'other'})).code,403);
     assert.equal(issued,0);
-    assert.deepEqual((await attempt()).data,{ok:true,token:'test',locationCount:2});
+    assert.deepEqual((await attempt()).data,{status:'verify',location:null});
     assert.equal(changes,0);
-    assert.equal((await attempt({providerId:'a'})).code,200);
-    assert.equal(user.activeProviderId,'a');
+    assert.equal((await attempt({providerId:'a'})).data.location,'a');
+    assert.equal(user.activeProviderId,'b');assert.equal(changes,0);
     user.links.shift();
-    assert.equal((await attempt()).data.locationCount,1);
+    assert.equal((await attempt()).data.status,'verify');
     assert.equal(user.activeProviderId,'b');
     user.links=[];
     assert.equal((await attempt()).code,403);
     assert.equal(issued,3);
   });
-  await test('location selection and legacy link remain unchanged',async()=>{
+  await test('location selection unchanged, legacy linking cannot bypass team access',async()=>{
     const base=cp.execFileSync('git',['show','origin/main:server.js'],{encoding:'utf8'}),current=fs.readFileSync('server.js','utf8');
-    for(const [a,b] of [['// Select active provider for logged-in user','// Provider leads count since date'],['// Provider auth: link account','// Provider dashboard metrics']])
-      assert.equal(current.slice(current.indexOf(a),current.indexOf(b,current.indexOf(a))),base.slice(base.indexOf(a),base.indexOf(b,base.indexOf(a))));
+    const selection=src=>src.slice(src.indexOf('// Select active provider for logged-in user'),src.indexOf('// Provider leads count since date'));
+    assert.equal(selection(current),selection(base));
+    const legacy=current.slice(current.indexOf('// Provider auth: link account'),current.indexOf('// Provider dashboard metrics'));
+    assert.match(legacy,/app\.post\('\/api\/provider-auth\/link', requireProviderAuth/);
+    assert.match(legacy,/res\.status\(410\)/);
+    assert.doesNotMatch(legacy,/prisma|\.update|\.create|\.upsert/);
   });
   await test('email is sent after commit; HTTP never exposes delivery code; email failure is safe',async()=>{
     const src=fs.readFileSync('server.js','utf8');

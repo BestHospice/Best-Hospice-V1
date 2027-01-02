@@ -1,5 +1,6 @@
 'use strict';
 const crypto = require('crypto');
+const {roleInbox,personalLoginMessage}=require('./provider-dashboard-access');
 const normalize = (v) => String(v || '').trim().toLowerCase();
 // ECMAScript String.trim whitespace, also used when checking stored emails.
 const trimCharacters = ' \t\n\r\v\f\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff';
@@ -30,7 +31,7 @@ function createProviderEnrollment({ prisma, secret, hashPassword, now = () => ne
   // Preserve primary login behavior. Contact/notification addresses alone
   // never qualify. Bind alternate codes to this specific grant, even on re-add.
   async function approval(tx, p, email) {
-    if (!p || p.internalRole !== null || !email) return null;
+    if (!p || p.internalRole !== null || !email || roleInbox(email)) return null;
     if (normalize(p.providerLoginEmail) === email) return { grantId: null };
     const grant = await tx.providerDashboardGrant.findUnique({
       where: { providerId_email: { providerId: p.id, email } }, select: { id: true }
@@ -56,6 +57,7 @@ function createProviderEnrollment({ prisma, secret, hashPassword, now = () => ne
       const authenticated = adding ? await tx.providerUser.findUnique({ where: { id: accountId }, include: { links: true } }) : null;
       if (adding && !authenticated?.emailVerifiedAt) return result('unauthorized', 'A verified account is required.');
       if (adding) email = normalize(authenticated.email);
+      if (roleInbox(email)) return result('manual_review',personalLoginMessage);
       const p = await tx.provider.findUnique({ where: { id: providerId } });
       const access = await approval(tx, p, email);
       if (!access) return result('invalid_request', 'Select your location and use a login email approved for that office.');

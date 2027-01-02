@@ -66,15 +66,17 @@ const links=async id=>(await db.providerUserProvider.findMany({where:{providerUs
   const src=fs.readFileSync('server.js','utf8');
   const region=src.slice(src.indexOf('// Provider auth: login'),src.indexOf('// PUBLIC list of providers.'));
   let login;
-  new Function('app','authRateLimit','prisma','bcrypt','jwt','PROVIDER_JWT_SECRET','providerEnrollment',region)(
-    {post:(_p,_l,fn)=>{login=fn;}},()=>{},db,{compare:async()=>true},{sign:()=> 'fixture'},'fixture',enroll);
+  new Function('app','authRateLimit','prisma','bcrypt','jwt','PROVIDER_JWT_SECRET','providerEnrollment','providerMfa',region)(
+    {post:(_p,_l,fn)=>{login=fn;}},()=>{},db,{compare:async()=>true},{sign:()=> 'fixture'},'fixture',enroll,
+    {respond:async(res,fn)=>res.json(await fn()),begin:async id=>{assert.equal(id,accountId);return {status:'verify'};}});
+
   async function signIn(){
     const res={code:200,set(){},status(n){this.code=n;return this;},json(data){this.body=data;}};
     await login({body:{email:guest,password:'fixture'}},res);return res;
   }
   assert.equal((await signIn()).code,403);
   await request('post','east');
-  assert.equal((await signIn()).body.needsVerification,true);
+  assert.deepEqual((await signIn()).body,{status:'verify'});
   assert.deepEqual((await enroll.targets(accountId)).providers.map(p=>p.id),['east']);
   for(const providerId of ['east','west']){
     if(providerId==='west') await request('post','west');
@@ -83,11 +85,11 @@ const links=async id=>(await db.providerUserProvider.findMany({where:{providerUs
     assert.equal(r.delivery.email,guest);
     assert.equal((await enroll.completeAddLocation(accountId,{providerId,challengeId:r.challengeId,code:r.delivery.code})).status,'associated');
   }
-  assert.equal((await signIn()).body.locationCount,2);
+  assert.deepEqual((await signIn()).body,{status:'verify'});assert.equal((await links(accountId)).length,2);
   const current=(await list())[0];
   assert.equal((await request('delete','west',guest,current.id)).code,200);
   assert.deepEqual(await links(accountId),['east']);
-  assert.equal((await signIn()).body.locationCount,1);
+  assert.deepEqual((await signIn()).body,{status:'verify'});assert.equal((await links(accountId)).length,1);
   assert.deepEqual(await links(owner.id),['west']);
   assert.deepEqual(await db.providerUser.findUnique({where:{id:owner.id}}),owner);
   const office=await db.provider.findUnique({where:{id:'west'}});

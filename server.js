@@ -77,10 +77,6 @@ function getRequiredSecret(name) {
 
 const PORT = process.env.PORT || 8080;
 const YOUTUBE_CHANNEL_ID = String(process.env.YOUTUBE_CHANNEL_ID || '').trim();
-const ADMIN_TOKEN_ADD = getRequiredSecret('ADMIN_TOKEN_ADD');
-const ADMIN_TOKEN_REMOVE = getRequiredSecret('ADMIN_TOKEN_REMOVE');
-const ADMIN_TOKEN_DASH = getRequiredSecret('ADMIN_TOKEN_DASH');
-const ADMIN_TOKEN_AUDIT = String(process.env.ADMIN_TOKEN_AUDIT || '').trim() || ADMIN_TOKEN_DASH;
 // Admin credentials must come from the environment. These previously fell back
 // to a default email and a bcrypt hash committed in this repo, so a missing env
 // var silently re-enabled a password anyone with repo access could extract.
@@ -100,7 +96,7 @@ const ADMIN_LOGIN_EMAIL = requireAdminCredential('ADMIN_LOGIN_EMAIL').toLowerCas
 const ADMIN_PASSWORD_HASH = requireAdminCredential('ADMIN_PASSWORD_HASH');
 const ADMIN_CREDENTIALS_READY = ADMIN_LOGIN_EMAIL !== ADMIN_CREDENTIAL_DISABLED
   && ADMIN_PASSWORD_HASH !== ADMIN_CREDENTIAL_DISABLED;
-const ADMIN_SESSION_COOKIE = 'bh_admin_session_v2';
+const ADMIN_SESSION_COOKIE = 'bh_admin_session_mfa_v1';
 // The eleven single-purpose admin pages were folded into admin-main.html as
 // panels; only the console and the per-provider editor remain.
 const ADMIN_PROTECTED_PAGES = new Set([
@@ -125,9 +121,6 @@ const REMOVED_ADMIN_PAGES = [
 ];
 app.get(REMOVED_ADMIN_PAGES, (_req, res) => res.redirect(301, '/admin-main.html'));
 
-function isAdminMainToken(token) {
-  return token === ADMIN_TOKEN_DASH || token === ADMIN_TOKEN_AUDIT;
-}
 function parseCookies(req) {
   const raw = String(req.headers.cookie || '');
   return raw.split(';').reduce((acc, part) => {
@@ -144,18 +137,10 @@ function parseCookies(req) {
     return acc;
   }, {});
 }
+// Populated only by the signed session middleware after checking the
+// administrator's current factor version and credential binding.
 function getAdminSession(req) {
-  const token = parseCookies(req)[ADMIN_SESSION_COOKIE];
-  if (!token) return null;
-  try {
-    const payload = jwt.verify(token, ADMIN_SESSION_SECRET);
-    if (payload?.type !== 'admin_session') return null;
-    if (!ADMIN_CREDENTIALS_READY) return null;
-    if (String(payload.email || '').trim().toLowerCase() !== ADMIN_LOGIN_EMAIL) return null;
-    return payload;
-  } catch (_err) {
-    return null;
-  }
+  return req.verifiedAdmin || null;
 }
 function setAdminSessionCookie(res, token, maxAgeSeconds = 12 * 60 * 60) {
   const secure = process.env.NODE_ENV === 'production';
@@ -166,7 +151,6 @@ function setAdminSessionCookie(res, token, maxAgeSeconds = 12 * 60 * 60) {
     'SameSite=Lax',
     `Max-Age=${maxAgeSeconds}`
   ];
-  if (secure) cookieParts.push(`Domain=${process.env.COOKIE_DOMAIN || '.besthospice.com'}`);
   if (secure) cookieParts.push('Secure');
   res.setHeader('Set-Cookie', cookieParts.join('; '));
 }
@@ -179,21 +163,12 @@ function clearAdminSessionCookie(res) {
     'SameSite=Lax',
     'Max-Age=0'
   ];
-  if (secure) cookieParts.push(`Domain=${process.env.COOKIE_DOMAIN || '.besthospice.com'}`);
   if (secure) cookieParts.push('Secure');
   res.setHeader('Set-Cookie', cookieParts.join('; '));
 }
-function hasAdminAccess(req, scopes = []) {
-  if (getAdminSession(req)) return true;
-  const token = String(req.headers['x-admin-token'] || '').trim();
-  return scopes.some((scope) => {
-    if (scope === 'add') return token === ADMIN_TOKEN_ADD;
-    if (scope === 'remove') return token === ADMIN_TOKEN_REMOVE;
-    if (scope === 'dash') return token === ADMIN_TOKEN_DASH;
-    if (scope === 'audit') return token === ADMIN_TOKEN_AUDIT;
-    if (scope === 'main') return isAdminMainToken(token);
-    return false;
-  });
+function hasAdminAccess(req) {
+  // A legacy static header must never substitute for a verified dashboard session.
+  return Boolean(getAdminSession(req));
 }
 const TURNSTILE_SECRET_KEY = process.env.TURNSTILE_SECRET_KEY || process.env.TURNSTILE_SECRET || '';
 const TURNSTILE_BYPASS = process.env.TURNSTILE_BYPASS === 'true';
@@ -230,6 +205,23 @@ const NEWSLETTER_FROM_EMAIL = process.env.NEWSLETTER_FROM_EMAIL || 'no-reply@bes
 const NEWSLETTER_UNSUBSCRIBE_SECRET = process.env.NEWSLETTER_UNSUBSCRIBE_SECRET || '';
 const PROVIDER_JWT_SECRET = getRequiredSecret('PROVIDER_JWT_SECRET');
 const ADMIN_SESSION_SECRET = getRequiredSecret('ADMIN_SESSION_SECRET');
+const adminIdentity = {id:'owner',email:ADMIN_LOGIN_EMAIL,passwordHash:ADMIN_PASSWORD_HASH};
+const mfaOptions = {
+  prisma, keyBase64: process.env.PROVIDER_MFA_KEY,
+  sms: require('./mfa-sms').verificationService(),
+  sendCode: async (email, code) => {
+    if (!EMAIL_ENABLED) throw new Error('Email unavailable');
+    await sendGenericEmail(email, 'Confirm your Best Hospice two-step sign-in setup',
+      '<p>Use this code on the Best Hospice sign-in page to set up two-step verification.</p>'
+      + '<p><strong>' + code + '</strong></p><p>This code expires in 10 minutes. Never share it with anyone, including support.</p>'
+      + '<p>If you did not start setup, please contact providers@besthospice.com immediately.</p>', { privateNotice: true });
+  }
+};
+const createMfa = require('./provider-mfa');
+const providerMfa = createMfa({...mfaOptions,signingKey:PROVIDER_JWT_SECRET});
+const adminMfa = createMfa({...mfaOptions,signingKey:ADMIN_SESSION_SECRET,admin:adminIdentity});
+if (!providerMfa.ready || !adminMfa.ready) console.warn('Secure sign-in locked. Configure PROVIDER_MFA_KEY before release.');
+if (!mfaOptions.sms) console.warn('Text verification unavailable. Configure a Twilio Verify service before offering SMS.');
 const DASHBOARD_VERIFY_URL = process.env.DASHBOARD_VERIFY_URL || 'https://www.besthospice.com/provider-dashboard.html';
 const PROVIDER_PLAN_DEFAULT = 'active';
 // There is one subscription tier, Partner, at PROVIDER_MONTHLY_RATE. The stored
@@ -362,7 +354,7 @@ const JOB_LOCK_TIMEOUT_MS = 5 * 60 * 1000;
 const JOB_MAX_ATTEMPTS = 3;
 const JOB_RETRY_DELAY_MS = 5 * 60 * 1000;
 const BLOG_VERIFICATION_WINDOW_MS = 24 * 60 * 60 * 1000;
-const LEAD_STATUS_SIGNING_SECRET = process.env.LEAD_STATUS_SIGNING_SECRET || PROVIDER_JWT_SECRET;
+
 const LEAD_STATUS_NUDGE_DELAY_MS = 7 * 24 * 60 * 60 * 1000;
 const LEAD_STATUS_NUDGE_ENABLED = process.env.LEAD_STATUS_NUDGE_ENABLED === 'true';
 // ─── QUALITY INTELLIGENCE RELEASE GATE ───────────────────────────────────────
@@ -571,6 +563,15 @@ async function ensureDischargeReferralTable() {
       "source" TEXT NOT NULL DEFAULT 'discharge_planner',
       "submitted_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
       CONSTRAINT "DischargeReferral_pkey" PRIMARY KEY ("id")
+    )
+  `);
+  // Bind new referrals to the offices selected at submission. Never infer
+  // access for historical referrals from the current ZIP or contact email.
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS "DischargeOffice" (
+      "referralId" TEXT REFERENCES "DischargeReferral"("id") ON DELETE CASCADE,
+      "providerId" TEXT REFERENCES "Provider"("id") ON DELETE CASCADE,
+      PRIMARY KEY ("providerId", "referralId")
     )
   `);
   dischargeReferralTableReady = true;
@@ -1457,6 +1458,17 @@ function countAdDocument(req, res, next) {
 }
 app.use(countAdDocument);
 
+app.use(async (req,res,next) => {
+  if (!ADMIN_CREDENTIALS_READY || (!req.path.toLowerCase().startsWith('/api/') && !ADMIN_PROTECTED_PAGES.has(req.path))) return next();
+  const token = parseCookies(req)[ADMIN_SESSION_COOKIE];
+  if (token && (!req.get('Sec-Fetch-Site') || req.get('Sec-Fetch-Site')==='same-origin' || ['GET','HEAD'].includes(req.method))) {
+    try { req.verifiedAdmin = await adminMfa.session(token); }
+    catch (_) { /* Invalid, replaced or expired sessions have no privileges. */ }
+    if (req.verifiedAdmin) res.set('Cache-Control','private, no-store');
+  }
+  next();
+});
+
 app.use((req, res, next) => {
   if ((req.method !== 'GET' && req.method !== 'HEAD') || !ADMIN_PROTECTED_PAGES.has(req.path)) {
     return next();
@@ -1475,17 +1487,11 @@ app.get('/api/admin/session', (req, res) => {
   return res.json({ ok: true, email: session.email });
 });
 
-async function handleAdminLogin(req, res, { redirectOnSuccess = false } = {}) {
+async function handleAdminLogin(req, res) {
+  res.set('Cache-Control','private, no-store');
   const email = String(req.body?.email || '').trim().toLowerCase();
   const password = String(req.body?.password || '');
-  const nextPathRaw = String(req.body?.next || req.query?.next || '').trim();
-  const safeNextPath = nextPathRaw.startsWith('/') ? nextPathRaw : '/admin-main.html';
-  const fail = (status, error) => {
-    if (redirectOnSuccess) {
-      return res.redirect(302, `/admin.html?error=${encodeURIComponent(error)}&next=${encodeURIComponent(safeNextPath)}`);
-    }
-    return res.status(status).json({ error });
-  };
+  const fail = (status,error) => res.status(status).json({error});
   try {
     const failedCount = await getAdminFailedLoginCount(req);
     if (failedCount >= ADMIN_LOGIN_FAILED_LIMIT) {
@@ -1507,29 +1513,20 @@ async function handleAdminLogin(req, res, { redirectOnSuccess = false } = {}) {
       return fail(401, 'Invalid credentials');
     }
     const rememberDevice = req.body?.rememberDevice === true || req.body?.rememberDevice === 'true';
-    const sessionSeconds = rememberDevice ? 30 * 24 * 60 * 60 : 12 * 60 * 60;
-    const token = jwt.sign(
-      { type: 'admin_session', email: ADMIN_LOGIN_EMAIL },
-      ADMIN_SESSION_SECRET,
-      { expiresIn: sessionSeconds }
-    );
-    setAdminSessionCookie(res, token, sessionSeconds);
-    if (redirectOnSuccess) {
-      return res.redirect(302, safeNextPath || '/admin.html');
-    }
-    return res.json({ ok: true, email: ADMIN_LOGIN_EMAIL });
-  } catch (err) {
-    console.error('Admin login failed', err);
-    return fail(500, 'Server error');
+    return adminMfa.respond(res, () => adminMfa.begin(adminIdentity.id,{
+      verifiedHash:ADMIN_PASSWORD_HASH,remember:rememberDevice
+    }));
+  } catch (_) {
+    return fail(503,'Secure sign-in unavailable. Try again later.');
   }
 }
 
-app.post('/api/admin/login', async (req, res) => {
-  return handleAdminLogin(req, res, { redirectOnSuccess: false });
-});
-
-app.post('/admin/login', async (req, res) => {
-  return handleAdminLogin(req, res, { redirectOnSuccess: true });
+app.post('/api/admin/login', handleAdminLogin);
+// Old HTML forms must never issue a password-only cookie.
+app.post('/admin/login', (_req,res) => res.redirect(303,'/admin.html'));
+app.post('/api/admin/mfa', (req,res) => {
+  if (!ADMIN_CREDENTIALS_READY) return res.status(503).json({error:'Admin sign-in unavailable.'});
+  return adminMfa.respond(res, () => adminMfa.finish(req.body), setAdminSessionCookie);
 });
 
 app.post('/api/admin/logout', (req, res) => {
@@ -2037,7 +2034,7 @@ const BLOCKED_STATIC_EXTENSIONS = new Set([
   '.tar',
   '.gz'
 ]);
-const BLOCKED_STATIC_BASENAMES = new Set(['.env', '.ds_store', 'readme.md', 'provider-checkout.js', 'provider-executive-report.js', 'provider-portfolio.js', 'family-hospice-search.js', 'admin-demand.js', 'provider-enrollment.js', 'provider-dashboard-access.js', 'provider-quality-work.js']);
+const BLOCKED_STATIC_BASENAMES = new Set(['provider-team.js', 'mfa-sms.js', 'provider-mfa.js', 'patient-files-demo.html', 'provider-referral-views.js', 'referral-update.js', 'server.js', 'email.js', '.env', '.ds_store', 'readme.md', 'provider-checkout.js', 'provider-executive-report.js', 'provider-portfolio.js', 'family-hospice-search.js', 'admin-demand.js', 'provider-enrollment.js', 'provider-dashboard-access.js', 'provider-quality-work.js']);
 // This route only serves the fixed public CSS layers, never a user-supplied path.
 let cityCareCss;
 app.get('/styles/city-care.bundle.css', (_req, res) => {
@@ -2050,7 +2047,10 @@ const rootStatic = express.static(__dirname, {
   fallthrough: true,
   index: false,
   setHeaders: (res, filePath) => {
-    if (filePath.endsWith('.html')) {
+    if (['admin.html','admin-main.html','admin-provider-detail.html','provider-dashboard.html',
+         'provider-dashboard-home.html','provider-team.html'].includes(path.basename(filePath))) {
+      res.setHeader('Cache-Control', 'private, no-store');
+    } else if (filePath.endsWith('.html')) {
       res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
     } else if (filePath.endsWith('.woff2') && path.dirname(filePath) === path.join(__dirname, 'fonts')) {
       // Font names include the upstream version. Change the URL for new versions.
@@ -2099,6 +2099,7 @@ app.use((req, res, next) => {
   const normalized = path.posix.normalize(requestPath);
   const basename = path.posix.basename(normalized).toLowerCase();
   const ext = path.posix.extname(normalized).toLowerCase();
+  if (/^\/(reports|prisma|scripts|node_modules|backups)(\/|$)/i.test(normalized)) return res.status(404).send('Not found');
   if (normalized.includes('/.') || basename.startsWith('.') || BLOCKED_STATIC_BASENAMES.has(basename) || BLOCKED_STATIC_EXTENSIONS.has(ext)) {
     return res.status(404).send('Not found');
   }
@@ -2106,22 +2107,23 @@ app.use((req, res, next) => {
 });
 
 // Provider auth helper
-function requireProviderAuth(req, res, next) {
+const providerTeam = require('./provider-team');
+async function requireProviderAuth(req, res, next) {
   const auth = req.headers['authorization'];
   if (!auth || !auth.toLowerCase().startsWith('bearer ')) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
   const token = auth.slice(7);
   try {
-    const payload = jwt.verify(token, PROVIDER_JWT_SECRET);
-    req.providerUserId = payload.sub;
-    next();
-  } catch (err) {
-    return res.status(401).json({ error: 'Invalid token' });
+    req.providerUserId = await providerMfa.session(token);
+  } catch (_) {
+    return res.status(401).json({ error: 'Sign in again to verify your identity.' });
   }
+  res.set('Cache-Control', 'private, no-store');
+  return next();
 }
 
-async function getProviderContext(providerUserId) {
+async function getProviderContext(providerUserId, scope, expectedOffice) {
   if (!providerUserId) return null;
   const user = await prisma.providerUser.findUnique({
     where: { id: providerUserId },
@@ -2139,8 +2141,12 @@ async function getProviderContext(providerUserId) {
     await prisma.providerUser.update({ where: { id: user.id }, data: { activeProviderId: providerId } });
   }
   const provider = user.links.find((l) => l.providerId === providerId)?.provider;
-  if (!provider) return null;
+  if (!provider || (expectedOffice && expectedOffice !== providerId)) return null;
+  const access = (await providerTeam.accessFor(prisma, providerUserId)).get(providerId);
+  if (!providerTeam.allows(access, scope)) return null;
+  if (access.limited && scope !== 'analytics' && expectedOffice !== providerId) return null;
   return {
+    access,
     providerId,
     provider,
     providerUserId: user.id,
@@ -2197,14 +2203,6 @@ function normalizeLeadOutcomeStatus(value) {
 function leadOutcomeLabel(value) {
   const key = normalizeLeadOutcomeStatus(value) || 'new';
   return LEAD_OUTCOME_LABELS[key] || 'New';
-}
-
-function createLeadStatusActionToken({ leadId, providerId, status }) {
-  return jwt.sign(
-    { type: 'lead_status_action', leadId, providerId, status: normalizeLeadOutcomeStatus(status) || 'new' },
-    LEAD_STATUS_SIGNING_SECRET,
-    { expiresIn: '30d' }
-  );
 }
 
 async function upsertLeadOutcomeStatus({ leadId, providerId, nextStatus, changedBy = 'provider' }) {
@@ -2354,22 +2352,8 @@ async function processNotificationJob(job) {
       emailResult = { status: 'failed', error: 'Missing provider email' };
     } else {
       try {
-        const statusLinks = LEAD_OUTCOME_VALUES.filter((s) => s !== 'new').map((status) => ({
-          status,
-          label: leadOutcomeLabel(status),
-          url: `${CANONICAL_DOMAIN}/api/provider/lead-status/quick?token=${encodeURIComponent(
-            createLeadStatusActionToken({ leadId: job.leadId, providerId: job.providerId, status })
-          )}`
-        }));
         const nudgeResults = await sendLeadStatusNudgeEmail({
-          providers: [{ id: job.providerId, emails: providerEmails }],
-          lead: {
-            zip: payload.clientZip,
-            timeline: payload.timeline,
-            clientEmail: payload.clientEmail,
-            clientPhone: payload.clientPhone
-          },
-          statusLinks
+          providers: [{ id: job.providerId, emails: providerEmails }]
         });
         const sent = (nudgeResults || []).find((r) => r.status === 'sent');
         emailResult = sent || (nudgeResults || [])[0] || { status: 'failed', error: 'No result from nudge email send' };
@@ -3966,7 +3950,9 @@ app.get('/api/providers', async (req, res) => {
   res.json(providers);
 });
 
-const partnerCheckout = createCheckoutHandler({ prisma, stripe, isInternalProvider });
+const partnerCheckout = createCheckoutHandler({ prisma, stripe, isInternalProvider,
+  mayManage: async (userId,id) => providerTeam.allows((await providerTeam.accessFor(prisma,userId)).get(id))
+});
 app.post('/api/providers/email/checkout', requireProviderAuth, partnerCheckout);
 app.post('/api/providers/:id/checkout', requireProviderAuth, partnerCheckout);
 app.post('/api/provider/billing', requireProviderAuth, partnerCheckout);
@@ -4055,14 +4041,7 @@ app.get('/api/providers/secure', async (req, res) => {
 });
 
 app.post('/api/providers', async (req, res) => {
-  const token = req.headers['x-admin-token'];
-  const adminIdentifier = getAdminSession(req)
-    ? 'admin_session'
-    : token === ADMIN_TOKEN_ADD
-      ? 'add_token'
-      : token === ADMIN_TOKEN_REMOVE
-        ? 'remove_token'
-        : 'unknown';
+  const adminIdentifier = 'admin_session';
   if (!hasAdminAccess(req, ['add', 'remove'])) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
@@ -4220,9 +4199,21 @@ app.put('/api/providers/:id', async (req, res) => {
 
   if (!Object.keys(data).length) return res.status(400).json({ error: 'No changes provided' });
   try {
-    const provider = await prisma.provider.update({ where: { id }, data });
+    const provider = await prisma.$transaction(async tx => {
+      if (data.providerLoginEmail) {
+        const previous = await tx.provider.findUnique({where:{id},select:{providerLoginEmail:true}});
+        if (previous?.providerLoginEmail?.trim().toLowerCase() !== data.providerLoginEmail.toLowerCase()) {
+          const {roleInbox}=require('./provider-dashboard-access');
+          if(roleInbox(previous?.providerLoginEmail)||roleInbox(data.providerLoginEmail))
+            throw Object.assign(Error('Use Authorized dashboard users to replace a shared login. Keep group addresses for notifications only.'),{review:true});
+          await tx.providerUserProvider.updateMany({where:{providerId:id,teamManager:true},data:{teamManager:false}});
+        }
+      }
+      return tx.provider.update({where:{id},data});
+    });
     res.json({ ok: true, provider });
   } catch (err) {
+    if(err.review)return res.status(409).json({error:err.message});
     console.error('Update provider failed', err);
     res.status(500).json({ error: 'Update provider failed' });
   }
@@ -6542,7 +6533,7 @@ app.patch('/api/provider/profile', requireProviderAuth, async (req, res) => {
 // available by it, and no UI consumes it yet.
 app.get('/api/provider-intelligence/cms-context', requireProviderAuth, async (req, res) => {
   try {
-    const ctx = await getProviderContext(req.providerUserId);
+    const ctx = await getProviderContext(req.providerUserId, 'analytics');
     if (!ctx) return res.status(401).json({ error: 'Unauthorized' });
     const result = await resolveProviderCmsContext(prisma, ctx.providerId);
     res.json(result);
@@ -6564,7 +6555,7 @@ app.get('/api/provider-intelligence/cms-context', requireProviderAuth, async (re
 // UI consumes it yet.
 app.get('/api/provider-intelligence/my-market', requireProviderAuth, async (req, res) => {
   try {
-    const ctx = await getProviderContext(req.providerUserId);
+    const ctx = await getProviderContext(req.providerUserId, 'analytics');
     if (!ctx) return res.status(401).json({ error: 'Unauthorized' });
     const result = await buildProviderCmsMarket(prisma, ctx.providerId);
     res.json(result);
@@ -6585,7 +6576,7 @@ require('./provider-quality-work').registerWork(app, {
 app.get('/api/provider/executive-report', requireProviderAuth, async (req, res) => {
   res.set('Cache-Control', 'private, no-store');
   try {
-    const ctx = await getProviderContext(req.providerUserId);
+    const ctx = await getProviderContext(req.providerUserId, 'analytics');
     if (!ctx) return res.status(401).json({ error: 'Please sign in again.' });
     const report = await buildExecutiveReport(prisma, ctx.provider, {
       quality: CMS_QUALITY_INTELLIGENCE_ENABLED ? buildProviderCmsQuality : null,
@@ -6623,7 +6614,7 @@ app.get('/api/provider-intelligence/quality', requireProviderAuth, async (req, r
     // no_quality_data would imply it is and would be the misleading message this
     // gate exists to prevent.
     if (!CMS_QUALITY_INTELLIGENCE_ENABLED) return res.status(404).json({ error: 'Not found' });
-    const ctx = await getProviderContext(req.providerUserId);
+    const ctx = await getProviderContext(req.providerUserId, 'analytics');
     if (!ctx) return res.status(401).json({ error: 'Unauthorized' });
     const result = await buildProviderCmsQuality(prisma, ctx.providerId);
     res.json(result);
@@ -6668,7 +6659,7 @@ app.get('/api/provider-intelligence/competitors', requireProviderAuth, async (re
     // gate exists to prevent. No competitor row, count or partner flag is
     // computed, because the service is never called.
     if (!CMS_COMPETITOR_INTELLIGENCE_ENABLED) return res.status(404).json({ error: 'Not found' });
-    const ctx = await getProviderContext(req.providerUserId);
+    const ctx = await getProviderContext(req.providerUserId, 'analytics');
     if (!ctx) return res.status(401).json({ error: 'Unauthorized' });
     const result = await buildProviderCmsCompetitors(prisma, ctx.providerId);
     res.json(result);
@@ -6704,7 +6695,7 @@ app.get('/api/provider-intelligence/competitors/:ccn', requireProviderAuth, asyn
     // The SAME release gate as the landscape endpoint. One gate protects both,
     // checked before provider context is resolved and before any service runs.
     if (!CMS_COMPETITOR_INTELLIGENCE_ENABLED) return res.status(404).json({ error: 'Not found' });
-    const ctx = await getProviderContext(req.providerUserId);
+    const ctx = await getProviderContext(req.providerUserId, 'analytics');
     if (!ctx) return res.status(401).json({ error: 'Unauthorized' });
     const result = await buildProviderCmsCompetitorDetail(prisma, ctx.providerId, req.params.ccn);
     res.json(result);
@@ -6758,7 +6749,7 @@ app.get('/api/provider-intelligence/roster-changes', requireProviderAuth, async 
     // response indistinguishable from an unknown path, so the existence of an
     // internal flag is not disclosed.
     if (!CMS_ROSTER_CHANGES_ENABLED) return res.status(404).json({ error: 'Not found' });
-    const ctx = await getProviderContext(req.providerUserId);
+    const ctx = await getProviderContext(req.providerUserId, 'analytics');
     if (!ctx) return res.status(401).json({ error: 'Unauthorized' });
     const result = await buildProviderRosterChanges(prisma, ctx.providerId);
     res.json(result);
@@ -7007,7 +6998,7 @@ app.get('/api/provider/funnel', requireProviderAuth, async (req, res) => {
     // structured response: while the gate is off the feature genuinely is not
     // live, and the service is never called, so no count is computed.
     if (!PROVIDER_FUNNEL_V1_ENABLED) return res.status(404).json({ error: 'Not found' });
-    const ctx = await getProviderContext(req.providerUserId);
+    const ctx = await getProviderContext(req.providerUserId, 'analytics');
     if (!ctx) return res.status(401).json({ error: 'Unauthorized' });
 
     const requested = req.query.window;
@@ -7038,7 +7029,7 @@ app.get('/api/provider/funnel', requireProviderAuth, async (req, res) => {
 
 app.get('/api/provider/intelligence/capabilities', requireProviderAuth, async (req, res) => {
   try {
-    const ctx = await getProviderContext(req.providerUserId);
+    const ctx = await getProviderContext(req.providerUserId, 'analytics');
     if (!ctx) return res.status(401).json({ error: 'Unauthorized' });
     const p = ctx.provider;
     res.json({
@@ -7393,14 +7384,7 @@ app.post('/api/blog/posts/:id/comments', async (req, res) => {
 
 // Admin: delete blog comment
 app.delete('/api/admin/blog/comments/:id', async (req, res) => {
-  const token = req.headers['x-admin-token'];
-  const adminIdentifier = getAdminSession(req)
-    ? 'admin_session'
-    : token === ADMIN_TOKEN_DASH
-      ? 'dash_token'
-      : token === ADMIN_TOKEN_AUDIT
-        ? 'audit_token'
-        : 'unknown';
+  const adminIdentifier = 'admin_session';
   if (!hasAdminAccess(req, ['dash', 'audit'])) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
@@ -7421,14 +7405,7 @@ app.delete('/api/admin/blog/comments/:id', async (req, res) => {
 
 // Admin: delete blog post (and comments)
 app.delete('/api/admin/blog/posts/:id', async (req, res) => {
-  const token = req.headers['x-admin-token'];
-  const adminIdentifier = getAdminSession(req)
-    ? 'admin_session'
-    : token === ADMIN_TOKEN_DASH
-      ? 'dash_token'
-      : token === ADMIN_TOKEN_AUDIT
-        ? 'audit_token'
-        : 'unknown';
+  const adminIdentifier = 'admin_session';
   if (!hasAdminAccess(req, ['dash', 'audit'])) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
@@ -7521,6 +7498,12 @@ app.post('/api/test-email', async (req, res) => {
 
 const { registerDashboardAccess, ensureDashboardGrants } = require('./provider-dashboard-access');
 registerDashboardAccess(app, prisma, getAdminSession);
+providerTeam.registerTeam(app,{ db:prisma, auth:requireProviderAuth, admin:getAdminSession });
+
+// MFA uses a random, short-lived challenge plus account-level throttling.
+// A second OTP request does not spend the office's shared password attempt budget.
+app.post('/api/provider-auth/mfa', (req,res) =>
+  providerMfa.respond(res, () => providerMfa.finish(req.body)));
 
 // First-time enrollment deliberately does not reuse login or location linking.
 const { createProviderEnrollment } = require('./provider-enrollment');
@@ -7537,7 +7520,7 @@ app.post('/api/provider-auth/signup-start', authRateLimit, async (req, res) => {
       if (!EMAIL_ENABLED) return res.status(503).json({ status: 'restart_required', error: 'Email unavailable. Please try again later.' });
       await sendGenericEmail(delivery.email, 'Finish setting up your provider dashboard',
         '<p>Your provider signup code is <strong>' + delivery.code + '</strong>.</p>'
-        + '<p>It expires in 20 minutes. Return to the signup page to complete enrollment.</p>');
+        + '<p>It expires in 20 minutes. Return to the signup page to complete enrollment.</p>', { privateNotice: true });
     }
     res.status(enrollmentHttpStatus(outcome.status)).json({ ...response, error: response.message });
   } catch (_) {
@@ -7547,10 +7530,11 @@ app.post('/api/provider-auth/signup-start', authRateLimit, async (req, res) => {
 
 app.post('/api/provider-auth/complete', authRateLimit, async (req, res) => {
   try {
+    if (!providerMfa.ready) return res.status(503).json({error:'Secure sign-in is unavailable. Contact support.'});
+    await providerMfa.ensure();
     const outcome = await providerEnrollment.complete(req.body || {});
     if (outcome.status === 'enrolled') {
-      const token = jwt.sign({ sub: outcome.accountId }, PROVIDER_JWT_SECRET, { expiresIn: '7d' });
-      return res.json({ ok: true, status: 'enrolled', token });
+      return providerMfa.respond(res, () => providerMfa.begin(outcome.accountId, { justEnrolled: true }));
     }
     res.status(enrollmentHttpStatus(outcome.status)).json({ status: outcome.status, error: outcome.message });
   } catch (_) {
@@ -7573,7 +7557,7 @@ app.post('/api/provider-auth/add-location/start', requireProviderAuth, authRateL
       if (!EMAIL_ENABLED) return res.status(503).json({ status: 'restart_required', error: 'Email unavailable. Please try later.' });
       await sendGenericEmail(delivery.email, 'Verify your additional provider location',
         '<p>Your Add Location code is <strong>' + delivery.code + '</strong>.</p>'
-        + '<p>It expires in 20 minutes. Return to the dashboard to complete verification for the selected location.</p>');
+        + '<p>It expires in 20 minutes. Return to the dashboard to complete verification for the selected location.</p>', { privateNotice: true });
     }
     const status = ['challenge_sent', 'already_associated'].includes(outcome.status) ? 200
       : outcome.status === 'unauthorized' ? 403 : enrollmentHttpStatus(outcome.status);
@@ -7613,22 +7597,18 @@ app.post('/api/provider-auth/login', authRateLimit, async (req, res) => {
     if (!ids.length && providerId === undefined && user.emailVerifiedAt) {
       const pending = await providerEnrollment.targets(user.id);
       if (pending.providers?.length) {
-        const token = jwt.sign({ sub: user.id }, PROVIDER_JWT_SECRET, { expiresIn: '7d' });
-        return res.json({ ok: true, token, locationCount: 0, needsVerification: true });
+        return providerMfa.respond(res, () => providerMfa.begin(user.id, { verifiedHash: user.passwordHash }));
       }
     }
     if (!ids.length || (providerId !== undefined && !ids.includes(providerId))) {
       return res.status(403).json({ error: 'This account has no access to that location. Please contact support.' });
     }
-    const active = providerId ?? (ids.includes(user.activeProviderId) ? user.activeProviderId : ids[0]);
-    if (active !== user.activeProviderId) {
-      await prisma.providerUser.update({ where: { id: user.id }, data: { activeProviderId: active } });
-    }
-    const token = jwt.sign({ sub: user.id }, PROVIDER_JWT_SECRET, { expiresIn: '7d' });
-    res.json({ ok: true, token, locationCount: ids.length });
-  } catch (err) {
-    console.error('Login failed', err);
-    res.status(500).json({ error: 'Login failed' });
+    // Defer selecting a location and issuing any session until the second factor succeeds.
+    return providerMfa.respond(res, () => providerMfa.begin(user.id, {
+      verifiedHash: user.passwordHash, location: providerId ?? null
+    }));
+  } catch (_) {
+    res.status(503).json({ error: 'Sign-in unavailable. Please try again later.' });
   }
 });
 
@@ -7727,21 +7707,25 @@ app.get('/api/provider/overview', requireProviderAuth, async (req, res) => {
 
 // List provider locations for logged-in user
 app.get('/api/provider/locations', requireProviderAuth, async (req, res) => {
+  try {
   const user = await prisma.providerUser.findUnique({
     where: { id: req.providerUserId },
     include: { links: { include: { provider: true } } }
   });
   if (!user) return res.status(401).json({ error: 'Unauthorized' });
-  const providers = (user.links || []).map((l) => ({
+  const access = await providerTeam.accessFor(prisma,user.id);
+  const providers = (user.links || []).filter(l=>access.has(l.providerId)).map((l) => ({
+    access: access.get(l.providerId),
     id: l.provider.id,
     name: l.provider.name,
     address: l.provider.address,
     city: l.provider.city, state: l.provider.state,
-    email: l.provider.email,
-    checkoutBlock: checkoutBlock(l.provider, isInternalProvider)
+    email: access.get(l.providerId).limited ? undefined : l.provider.email,
+    checkoutBlock: access.get(l.providerId).limited ? "Contact the location administrator." : checkoutBlock(l.provider, isInternalProvider)
   }));
   res.set('Cache-Control', 'no-store');
   res.json({ providers, activeProviderId: user.activeProviderId });
+  } catch { res.status(503).json({error:'Could not check location access.'}); }
 });
 
 // Select active provider for logged-in user
@@ -7757,10 +7741,16 @@ app.post('/api/provider/select', requireProviderAuth, async (req, res) => {
 });
 
 // Provider leads count since date
+require('./provider-referral-views')(
+  app, { prisma, requireProviderAuth, getProviderContext, ensureDischargeReferralTable,
+    logAdminAction, hashIp, careLabels: () => DISCHARGE_CARE_LABELS }
+);
+
 app.get('/api/provider/leads/count', requireProviderAuth, async (req, res) => {
   try {
     const ctx = await getProviderContext(req.providerUserId);
     if (!ctx) return res.status(401).json({ error: 'Unauthorized' });
+    res.setHeader('Cache-Control', 'private, no-store');
     const sinceParam = req.query.since;
     const since = sinceParam ? new Date(String(sinceParam)) : null;
     if (!since || isNaN(since.getTime())) return res.status(400).json({ error: 'Invalid since date' });
@@ -7781,10 +7771,11 @@ app.get('/api/provider/leads/count', requireProviderAuth, async (req, res) => {
 // Provider leads list since date (safe fields only, paginated)
 app.get('/api/provider/leads', requireProviderAuth, async (req, res) => {
   try {
-    const ctx = await getProviderContext(req.providerUserId);
-    if (!ctx) return res.status(401).json({ error: 'Unauthorized' });
+    const ctx = await getProviderContext(req.providerUserId, 'contacts', req.headers?.['x-provider-location']);
+    if (!ctx) return res.status(403).json({ error: 'Check access to this location.' });
+    res.setHeader('Cache-Control', 'private, no-store');
     const sinceParam = req.query.since;
-    const limit = Math.min(parseInt(req.query.limit || '10', 10), 200);
+    const limit = Math.max(1, Math.min(parseInt(req.query.limit || '10', 10) || 10, 200));
     const page = Math.max(parseInt(req.query.page || '1', 10), 1);
     const skip = (page - 1) * limit;
     const since = sinceParam === 'all' ? new Date(0) : sinceParam ? new Date(String(sinceParam)) : null;
@@ -7828,6 +7819,8 @@ app.get('/api/provider/leads', requireProviderAuth, async (req, res) => {
             createdAt: true,
             zip: true,
             submittedBy: true,
+            services: !ctx.access?.limited || ctx.access.permissions.includes('details'),
+            careDays: !ctx.access?.limited || ctx.access.permissions.includes('details'),
             clientEmail: true,
             clientPhone: true,
             firstName: true,
@@ -7850,9 +7843,10 @@ app.get('/api/provider/leads', requireProviderAuth, async (req, res) => {
       return {
         leadId: l.id,
         intent: intentById.get(l.id),
+        requestDetails: ctx.access?.limited && !ctx.access.permissions.includes('details') ? undefined : l.services || l.careDays || '',
         createdAt: l.createdAt,
         zip: l.zip,
-        submittedBy: l.submittedBy,
+        submittedBy: ctx.access?.limited ? undefined : l.submittedBy,
         clientEmail: l.clientEmail || '',
         clientPhone: l.clientPhone || '',
         clientName: [l.firstName, l.lastName].filter(Boolean).join(' ').trim(),
@@ -7862,18 +7856,18 @@ app.get('/api/provider/leads', requireProviderAuth, async (req, res) => {
         firstResponseAt: outcome?.firstResponseAt || null
       };
     });
-    await logAdminAction('provider_user', 'PROVIDER_AI_LEAD_LIST', ctx.providerId, { since: since.toISOString(), returned: leads.length }, hashIp(req.ip || ''));
+    await logAdminAction(ctx.providerUserId, 'PROVIDER_AI_LEAD_LIST', ctx.providerId, { since: since.toISOString(), returned: leads.length }, hashIp(req.ip || ''));
     res.json({ ok: true, since: sinceParam === 'all' ? 'all' : since.toISOString().split('T')[0], leads, total, intentCounts, page, pageSize: limit });
   } catch (err) {
-    console.error('Lead list failed', err);
+    console.error('Lead list failed');
     res.status(500).json({ error: 'Server error' });
   }
 });
 
 app.patch('/api/provider/leads/:leadId/status', requireProviderAuth, async (req, res) => {
   try {
-    const ctx = await getProviderContext(req.providerUserId);
-    if (!ctx) return res.status(401).json({ error: 'Unauthorized' });
+    const ctx = await getProviderContext(req.providerUserId, 'status', req.headers?.['x-provider-location']);
+    if (!ctx) return res.status(403).json({ error: 'Check access to this location.' });
     const leadId = String(req.params.leadId || '').trim();
     const nextStatus = normalizeLeadOutcomeStatus(req.body?.status);
     if (!leadId) return res.status(400).json({ error: 'leadId required' });
@@ -7893,7 +7887,7 @@ app.patch('/api/provider/leads/:leadId/status', requireProviderAuth, async (req,
     });
 
     await logAdminAction(
-      'provider_user',
+      ctx.providerUserId,
       'PROVIDER_LEAD_STATUS_UPDATE',
       ctx.providerId,
       { leadId, status: nextStatus },
@@ -7914,54 +7908,10 @@ app.patch('/api/provider/leads/:leadId/status', requireProviderAuth, async (req,
   }
 });
 
-app.get('/api/provider/lead-status/quick', async (req, res) => {
-  const token = String(req.query.token || '').trim();
-  if (!token) return res.status(400).send('Missing token.');
-
-  try {
-    const payload = jwt.verify(token, LEAD_STATUS_SIGNING_SECRET);
-    if (!payload || payload.type !== 'lead_status_action') {
-      return res.status(400).send('Invalid token.');
-    }
-    const leadId = String(payload.leadId || '').trim();
-    const providerId = String(payload.providerId || '').trim();
-    const nextStatus = normalizeLeadOutcomeStatus(payload.status);
-    if (!leadId || !providerId || !nextStatus) {
-      return res.status(400).send('Invalid status action.');
-    }
-
-    const notification = await prisma.leadNotification.findFirst({
-      where: { leadId, providerId },
-      select: { id: true }
-    });
-    if (!notification) {
-      return res.status(404).send('Lead was not found for this provider.');
-    }
-
-    const updated = await upsertLeadOutcomeStatus({
-      leadId,
-      providerId,
-      nextStatus,
-      changedBy: 'email_quick_link'
-    });
-
-    const statusText = leadOutcomeLabel(updated.status);
-    res.set('Content-Type', 'text/html; charset=utf-8');
-    return res.send(`
-      <!doctype html>
-      <html lang="en">
-      <head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/></head>
-      <body style="font-family:Arial,sans-serif;padding:24px;color:#0f172a;">
-        <h2 style="margin:0 0 10px;">Lead status updated</h2>
-        <p style="margin:0 0 12px;">This lead is now marked as <strong>${statusText}</strong>.</p>
-        <p style="margin:0 0 18px;">You can continue managing lead updates in your provider dashboard.</p>
-        <a href="${CANONICAL_DOMAIN}/provider-dashboard-home.html" style="display:inline-block;padding:10px 14px;border-radius:10px;background:#0f766e;color:#fff;text-decoration:none;font-weight:700;">Open Provider Dashboard</a>
-      </body>
-      </html>
-    `);
-  } catch (err) {
-    return res.status(400).send('Link expired or invalid.');
-  }
+// Previously issued email links must never mutate records on GET.
+app.get('/api/provider/lead-status/quick', (_req, res) => {
+  res.set({ 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' });
+  res.redirect(303, '/provider-dashboard.html?next=leads');
 });
 
 // Provider metrics in date range
@@ -8013,6 +7963,7 @@ app.get('/api/provider/metrics', requireProviderAuth, async (req, res) => {
 // Provider spend since date, priced from the provider's plan tier
 app.get('/api/provider/spend', requireProviderAuth, async (req, res) => {
   try {
+    res.setHeader('Cache-Control', 'private, no-store');
     const sinceParam = req.query.since;
     const since = sinceParam ? new Date(String(sinceParam)) : null;
     if (!since || isNaN(since.getTime())) return res.status(400).json({ error: 'Invalid since date' });
@@ -8039,35 +7990,9 @@ app.get('/api/provider/spend', requireProviderAuth, async (req, res) => {
 });
 
 // Provider auth: link account to a provider via login email
-app.post('/api/provider-auth/link', requireProviderAuth, async (req, res) => {
-  const { providerEmail } = req.body || {};
-  if (!providerEmail) return res.status(400).json({ error: 'providerEmail required' });
-  try {
-    const user = await prisma.providerUser.findUnique({ where: { id: req.providerUserId } });
-    if (!user) return res.status(401).json({ error: 'Unauthorized' });
-    const provider = await prisma.provider.findFirst({
-      where: {
-        OR: [
-          { providerLoginEmail: { equals: providerEmail.trim(), mode: 'insensitive' } },
-          { email: { equals: providerEmail.trim(), mode: 'insensitive' } }
-        ]
-      }
-    });
-    if (!provider) return res.status(404).json({ error: 'Provider with that email not found' });
-    // prevent linking to a different provider if already linked
-    if (user.providerId && user.providerId !== provider.id) {
-      return res.status(400).json({ error: 'Account already linked to a different provider' });
-    }
-    await prisma.providerUser.update({
-      where: { id: user.id },
-      data: { providerId: provider.id }
-    });
-    res.json({ ok: true, providerId: provider.id, providerName: provider.name });
-  } catch (err) {
-    console.error('Link failed', err);
-    res.status(500).json({ error: 'Link failed' });
-  }
-});
+// Legacy linking must not bypass the approved address and verification flow.
+app.post('/api/provider-auth/link', requireProviderAuth, (_req,res) =>
+  res.status(410).json({error:'Use Verify additional locations in the dashboard.'}));
 
 // Provider dashboard metrics
 app.get('/api/provider-dashboard/metrics', requireProviderAuth, async (req, res) => {
@@ -8392,8 +8317,7 @@ async function handleAbelWithClaude(req, res) {
   const auth = req.headers['authorization'];
   if (auth && auth.toLowerCase().startsWith('bearer ')) {
     try {
-      const payload = jwt.verify(auth.slice(7), PROVIDER_JWT_SECRET);
-      providerCtx = await getProviderContext(payload.sub);
+      providerCtx = await getProviderContext(await providerMfa.session(auth.slice(7)));
     } catch (_err) { /* invalid token — treat as client */ }
   }
 
@@ -8647,8 +8571,7 @@ app.post('/api/ai/chat', async (req, res) => {
   if (auth && auth.toLowerCase().startsWith('bearer ')) {
     try {
       const token = auth.slice(7);
-      const payload = jwt.verify(token, PROVIDER_JWT_SECRET);
-      providerCtx = await getProviderContext(payload.sub);
+      providerCtx = await getProviderContext(await providerMfa.session(token));
     } catch (err) {
       providerCtx = null;
     }
@@ -8995,7 +8918,7 @@ app.post('/api/ai/chat', async (req, res) => {
     if (lower.includes('show') && lower.includes('lead')) {
       const sinceDate = parseDateLoose(text) || new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
       const leads = await leadListSince(sinceDate, providerId, 50);
-      await logAdminAction('provider_user', 'PROVIDER_AI_LEAD_LIST', providerId, { since: iso(sinceDate), returned: leads.length }, hashIp(req.ip || ''));
+      await logAdminAction(ctx.providerUserId, 'PROVIDER_AI_LEAD_LIST', providerId, { since: iso(sinceDate), returned: leads.length }, hashIp(req.ip || ''));
       return res.json({
         reply: `Here are your leads since ${iso(sinceDate)} (showing up to 50).`,
         data: leads,
@@ -9999,14 +9922,18 @@ app.get('/llms', (_req, res) => {
   res.sendFile(path.join(__dirname, 'views', 'llms.html'));
 });
 
-Promise.all([
-  ensureDashboardGrants(prisma),
+// Complete access-control schema setup before the instance accepts traffic.
+async function startWithAccessControls() {
+  await ensureDashboardGrants(prisma);
+  if (providerMfa.ready || process.env.NODE_ENV === 'production') await providerMfa.ensure();
+  if (adminMfa.ready || process.env.NODE_ENV === 'production') await adminMfa.ensure();
+  await Promise.all([
   require('./provider-quality-work').ensureQualityWork(prisma),
   ensureWaitlistTable(),
   ensureJobLeadTable(),
   ensureDischargeReferralTable(),
   ensureTestimonialsTable()
-]).catch((err) => console.error('Table setup failed:', err)).finally(() => {
+  ]).catch((err) => console.error('Table setup failed:', err));
   app.listen(PORT, () => {
     console.log(`Best Hospice and Home Health server running on http://localhost:${PORT}`);
     fixTusconProviderData();
@@ -10023,4 +9950,8 @@ Promise.all([
       });
     }, { timezone: 'UTC' });
   });
+}
+startWithAccessControls().catch(() => {
+  console.error('Secure sign-in setup failed. Check database migrations and MFA configuration.');
+  process.exit(1);
 });

@@ -13,6 +13,7 @@
   <style>
     body { background:#f3f6fb; }
     .dash-shell { max-width: 960px; margin:24px auto; padding:0 16px; }
+    .pending-access > .plat-switch, .pending-access > #add-location ~ :not(#status) { display:none!important; }
     .dash-card { background:#fff; border:1px solid #e5e7eb; border-radius:16px; padding:20px; box-shadow:0 12px 24px rgba(15,23,42,0.08); display:grid; gap:16px; }
     .metrics { display:grid; gap:12px; grid-template-columns: repeat(auto-fit,minmax(240px,1fr)); }
     .metric-card { background:#f8fbff; border:1px solid #e5e7eb; border-radius:12px; padding:14px; text-align:center; }
@@ -64,6 +65,30 @@
     .ppanel table th, .ppanel table td { padding: 8px 6px; }
     .ppanel [data-status-btn], .ppanel table button { white-space: nowrap; }
     .intent-filters { display:flex; gap:6px; margin:18px 0 8px; flex-wrap:wrap; }
+    .file-notice, .referral-row { background:#f3f6ef; border:1px solid #d7e1d8; border-radius:14px; padding:16px; margin:12px 0; line-height:1.55; overflow-wrap:anywhere; }
+    .file-notice h4 { margin:4px 0; font-size:20px; }
+    .file-notice small { font-weight:700; color:#245a4f; letter-spacing:.08em; }
+    .file-notice p { margin:6px 0; }
+    .referral-row { background:white; padding:12px; }
+    .request-more summary, #discharge-panel summary { cursor:pointer; font-weight:600; color:#20594e; padding:7px 0; }
+    .request-more p { white-space:pre-line; min-width:140px; overflow-wrap:anywhere; }
+    #file-workspace iframe { width:100%; height:82vh; min-height:540px; border:0; border-radius:14px; }
+    .lead-controls { display:grid; grid-template-columns:minmax(150px,180px) auto minmax(0,1fr) auto auto; gap:10px; align-items:end; }
+    .lead-controls label { min-width:0; display:grid; grid-template-columns:minmax(0,1fr); gap:5px; margin:0; }
+    .lead-controls input, .lead-controls .dash-btn { width:100%; min-width:0; box-sizing:border-box; margin:0; min-height:46px; padding:10px 12px; }
+    .lead-controls input { max-width:100%; border:1px solid #cbd8c7; border-radius:10px; height:46px; font:inherit; font-weight:400; font-size:16px; }
+    #since-date::-webkit-date-and-time-value { text-align:left; min-width:0; }
+    @media (max-width:960px) {
+      .lead-controls { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 10px; }
+      .lead-controls .search-field { grid-column:1/-1; }
+    }
+    @media (max-width:520px) {
+      .lead-controls { grid-template-columns:minmax(0,1fr) auto; }
+      .lead-controls .dash-btn { padding-inline:10px; }
+    }
+    @media (max-width:365px) {
+      .lead-controls { grid-template-columns:minmax(0,1fr); }
+    }
     .intent-filters button { display:flex; align-items:center; justify-content:center; gap:7px; padding:8px 14px; font-family:inherit; font-weight:600; font-size:14px; border-radius:12px; border:1px solid #d4e1da; background:white; color:#234d44; cursor:pointer; }
     .intent-filters button[aria-pressed="true"] { background:#154e44; color:white; border-color:#154e44; }
     .intent-filters button[hidden] { display:none; }
@@ -120,7 +145,7 @@
 <body>
   <div class="dash-shell">
     <a href="/" style="display:block;width:fit-content;margin-bottom:14px"><img src="/BestHospiceandHomeHealthNew.png" alt="Best Hospice and Home Health" width="166" style="display:block;max-width:100%;height:auto"></a>
-    <div class="dash-card">
+    <div class="dash-card pending-access">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
         <div>
           <h1 id="welcome" style="margin:0; font-size:22px; font-weight:800;">Welcome to your Dashboard</h1>
@@ -141,6 +166,7 @@
       <nav class="plat-switch" aria-label="Provider platform areas">
         <a href="provider-overview.html" id="all-locations" hidden>All locations</a>
         <a href="provider-dashboard-home.html" aria-current="page">Operations</a>
+        <a href="provider-team.html" id="manage-team" hidden>Team access</a>
         <a href="provider-intelligence.html">Referral Analytics &amp; Market Intelligence</a>
         <a href="provider-report.html">Monthly executive report</a>
         <a href="provider-actions.html" id="quality-work-link" hidden>Quality tasks &amp; meeting report</a>
@@ -177,11 +203,15 @@
 
       <div style="border-top:1px solid #e5e7eb; padding-top:12px;">
         <h3>Lead Analytics</h3>
-        <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
-          <label>Since <input id="since-date" type="date" /></label>
+        <details id="discharge-panel">
+          <summary>Discharge referrals</summary>
+          <div id="discharge-items" role="status"></div>
+        </details>
+        <div class="lead-controls">
+          <label for="since-date">Since <input id="since-date" type="date" /></label>
           <button class="dash-btn secondary" id="all-dates" type="button">All dates</button>
-          <label style="flex:1; min-width:220px;">Search this page
-            <input id="lead-search" type="text" placeholder="Search name, email, phone, zip, or ID" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:8px; margin-top:4px;">
+          <label class="search-field" for="lead-search">Search this page
+            <input id="lead-search" type="text" placeholder="Name, email, phone, ZIP or ID">
           </label>
           <button class="dash-btn" id="load-leads">Load leads</button>
           <button class="dash-btn secondary" id="clear-lead-search" type="button">Clear search</button>
@@ -203,7 +233,7 @@
             <thead>
               <tr style="text-align:left; border-bottom:1px solid #e5e7eb;">
                 <th style="padding:8px;">Date/Time (ET)</th>
-                <th style="padding:8px;">Name</th>
+                <th style="padding:8px;">Callback name</th>
                 <th style="padding:8px;">ZIP</th>
                 <th style="padding:8px;">Contact</th>
                 <th style="padding:8px;">Submitted by</th>
@@ -444,10 +474,15 @@
         <p id="job-seekers-empty" style="display:none; color:#4b5563; font-size:14px;">No job seekers in your area yet. When caregivers submit in your service area, they will appear here.</p>
       </div>
 
+      <div>
+        <h3>Patient files</h3>
+        <div id="file-workspace" role="region" aria-label="Patient files"></div>
+      </div>
       <p id="status" style="color:#dc2626;"></p>
     </div>
   </div>
 
+  <script src="/staff-view.js"></script>
   <script>
     // Add Location is revealed only after authenticated target eligibility succeeds.
     (async function initAddLocation() {
@@ -712,7 +747,9 @@
             <td class="lead-date" style="padding:8px; border-bottom:1px solid #e5e7eb; white-space:nowrap;">${dateStr}
               <span class="intent-tag${l.intent === 'high_intent' ? ' high' : ''}">${l.intent === 'high_intent' ? 'High-intent' : l.intent === 'standard' ? 'Standard' : 'Intent unknown'}</span>
             </td>
-            <td style="padding:8px; border-bottom:1px solid #e5e7eb;" title="Lead ID: ${escapeHtml(l.leadId || '')}">${escapeHtml(l.clientName || '')}</td>
+            <td style="padding:8px; border-bottom:1px solid #e5e7eb;" title="Lead ID: ${escapeHtml(l.leadId || '')}">${escapeHtml(l.clientName || '')}
+              <details class="request-more"><summary>Request details</summary><p>${escapeHtml(l.requestDetails || 'No additional information provided.')}</p></details>
+            </td>
             <td style="padding:8px; border-bottom:1px solid #e5e7eb;">${escapeHtml(l.zip || '')}</td>
             <td style="padding:8px; border-bottom:1px solid #e5e7eb;">${l.clientEmail ? `<div>${escapeHtml(l.clientEmail)}</div>` : ''}${l.clientPhone ? `<div style="color:#6b7280;">${escapeHtml(l.clientPhone)}</div>` : ''}</td>
             <td style="padding:8px; border-bottom:1px solid #e5e7eb;">${escapeHtml(l.submittedBy || '')}</td>
@@ -814,7 +851,7 @@
 
     // Coming back from Stripe: read the live subscription before rendering, so a
     // cancellation shows immediately instead of waiting on the webhook.
-    (async function syncAfterPortal() {
+    async function syncAfterPortal() {
       const params = new URLSearchParams(window.location.search);
       if (params.get('billing') !== 'updated') return;
       try {
@@ -832,7 +869,7 @@
       }
       // Drop the marker so a refresh does not re-run this.
       window.history.replaceState({}, '', window.location.pathname);
-    })();
+    }
     document.getElementById('calc-converted').addEventListener('click', () => {
       const num = Math.max(0, parseInt(document.getElementById('converted-leads').value || '0', 10));
       const months = Math.max(1, parseInt(document.getElementById('roi-months').value || '1', 10));
@@ -888,6 +925,48 @@
         } else {
           selWrap.classList.add('hidden');
         }
+        const office=providersList.find(p=>p.id===activeProviderId)||providersList[0];
+        if (!office.access) throw Error('Unable to verify location access. Reload the dashboard.');
+        if (activeProviderId!==office.id) {
+          await callApi('/api/provider/select','POST',{providerId:office.id});
+          activeProviderId=office.id;
+        }
+        if (office.access.limited) {
+          document.getElementById('welcome').textContent = office.name;
+          document.getElementById('provider-label').textContent = [office.city,office.state].filter(Boolean).join(', ');
+          const card=document.querySelector('.dash-card');
+          const start=document.getElementById('add-location');
+          while (start.nextElementSibling) start.nextElementSibling.remove();
+          card.classList.remove('pending-access');
+          window.renderStaffView(card,office);
+          return;
+        }
+        // A location admin can restrict an existing full-access account while
+        // this tab is open. Recheck its display as well as server-side access.
+        let checking=false;
+        async function refreshRole(){
+          if(checking || document.hidden) return;
+          checking=true;
+          try {
+            const data=await callApi('/api/provider/locations');
+            const current=data.providers.find(p=>p.id===office.id);
+            if(data.activeProviderId!==office.id || !current?.access || current.access.limited ||
+               current.access.manager!==office.access.manager) window.location.reload();
+          } catch {
+            const card=document.querySelector('.dash-card');
+            card.replaceChildren(document.createTextNode('Could not verify access. Reload to check this location.'));
+          } finally { checking=false; }
+        }
+        window.addEventListener('focus',refreshRole);
+        setInterval(refreshRole,45000);
+        if (office.access.manager) {
+          const team = document.getElementById('manage-team');
+          team.href='provider-team.html?office='+encodeURIComponent(office.id);
+          team.hidden=false;
+        }
+        document.querySelector('.dash-card').classList.remove('pending-access');
+        setupProviderSections();
+        await syncAfterPortal();
         await loadMetrics();
         await loadLeadKPIs();
         loadJobSeekers().catch(() => {});
@@ -1182,16 +1261,90 @@
       }
     });
 
-    // ---- Section navigation: group the four h3 sections into panels ----
-    (function setupProviderSections() {
+    // Server checks the active office for every read. Only the internal
+    // Hawaii test office can receive the isolated sample workspace.
+    const fileWorkspace = document.getElementById('file-workspace');
+    const dischargePanel = document.getElementById('discharge-panel');
+    const dischargeItems = document.getElementById('discharge-items');
+    const officeDate = value => new Date(value).toLocaleDateString('en-US', {
+      year:'numeric', month:'short', day:'numeric', timeZone:'America/New_York'
+    });
+    function addRow(root, title, lines) {
+      const row = document.createElement('div');
+      row.className = 'referral-row';
+      const heading = document.createElement('strong');
+      heading.textContent = title;
+      row.appendChild(heading);
+      for (const text of lines) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        row.appendChild(div);
+      }
+      root.appendChild(row);
+    }
+    let workspaceVersion = 0;
+    async function openPatientFiles() {
+      const version = ++workspaceVersion;
+      fileWorkspace.textContent = 'Loading your location…';
+      try {
+        const data = await callApi('/api/provider/patient-files');
+        if (version !== workspaceVersion) return;
+        if (data.demo) {
+          const frame = document.createElement('iframe');
+          frame.title = 'Fictional patient files for Hawaii testing';
+          frame.setAttribute('sandbox', 'allow-scripts');
+          frame.referrerPolicy = 'no-referrer';
+          frame.srcdoc = data.demo;
+          fileWorkspace.replaceChildren(frame);
+          return;
+        }
+        fileWorkspace.innerHTML = `
+          <div class="file-notice"><small>COMING SOON</small>
+            <h4>Patient files are locked</h4>
+            <p>Document storage, billing and patient tasks are pending privacy and security review. Keep records in your current system. Do not email or upload patient documents.</p>
+          </div>
+          <h4>Referrals marked admitted</h4>
+          <p>These are referral updates for this location. A caller may be a family member. Confirm the current census and admission dates in your clinical system.</p>`;
+        if (!data.admissions.length) {
+          fileWorkspace.append('No referrals marked admitted yet.');
+        }
+        for (const r of data.admissions) {
+          addRow(fileWorkspace, 'Callback contact: ' + ([r.firstName, r.lastName].filter(Boolean).join(' ') || 'Name unavailable'),
+            ['Notified ' + officeDate(r.notified) + ' · Marked admitted ' + officeDate(r.marked),
+             'File locked pending privacy and security review']);
+        }
+      } catch { if (version === workspaceVersion) fileWorkspace.textContent = 'Could not load this location. Reopen Patient files to try again.'; }
+    }
+    let dischargeVersion = 0;
+    dischargePanel.addEventListener('toggle', async () => {
+      const version = ++dischargeVersion;
+      dischargeItems.replaceChildren();
+      if (!dischargePanel.open) return;
+      dischargeItems.textContent = 'Loading…';
+      try {
+        const { referrals } = await callApi('/api/provider/discharge-inbox');
+        if (version !== dischargeVersion || !dischargePanel.open) return;
+        dischargeItems.textContent = referrals.length ? '' : 'No new discharge referrals for this location.';
+        for (const r of referrals) {
+          addRow(dischargeItems, [r.patient_first, r.patient_last].filter(Boolean).join(' '),
+            [officeDate(r.submitted_at) + ' · ' + r.care_type + ' · ZIP ' + r.patient_zip,
+             'Timing: ' + String(r.urgency || '').replaceAll('_',' '),
+             'Planner: ' + [r.planner_name, r.planner_phone, r.planner_email].filter(Boolean).join(' · '),
+             'Use your approved secure channel for follow-up.']);
+        }
+      } catch { if (version === dischargeVersion) dischargeItems.textContent = 'Could not load referrals. Close and reopen to retry.'; }
+    });
+
+    // ---- Section navigation ----
+    function setupProviderSections() {
       const card = document.querySelector('.dash-card');
       if (!card || card.dataset.paneled) return;
 
       // Order here is panel order, and every h3 section in the card must appear
       // or it is left stranded outside the panel shell. Keep in step with the
       // markup above.
-      const LABELS = ['Leads', 'Performance', 'Billing', 'Listing', 'Coverage', 'Testimonial', 'Job Seekers'];
-      const HEADS = ['Lead Analytics', 'Return on Investment', 'Manage Billing', 'Your listing details', 'Coverage', 'Your Testimonial', 'Job Seekers'];
+      const LABELS = ['Leads', 'Performance', 'Billing', 'Listing', 'Coverage', 'Testimonial', 'Job Seekers', 'Patient files'];
+      const HEADS = ['Lead Analytics', 'Return on Investment', 'Manage Billing', 'Your listing details', 'Coverage', 'Your Testimonial', 'Job Seekers', 'Patient files'];
 
       const blocks = Array.from(card.children);
       const targets = [];
@@ -1285,6 +1438,13 @@
         count.textContent = (i + 1) + ' / ' + panels.length;
         prev.disabled = i === 0;
         next.disabled = i === panels.length - 1;
+        if (LABELS[i] === 'Patient files') {
+          openPatientFiles();
+        } else {
+          ++workspaceVersion;
+          fileWorkspace.replaceChildren();
+        }
+        if (i !== 0) dischargePanel.open = false;
         current = i;
         const initFn = window.__providerPanelInit && window.__providerPanelInit[LABELS[i]];
         if (initFn && !initialised[LABELS[i]]) {
@@ -1316,9 +1476,9 @@
         if (Number.isInteger(saved) && saved >= 0 && saved < panels.length) start = saved;
       } catch (_) {}
       card.dataset.paneled = '1';
-      show(start);
+      show(location.hash === '#leads' ? 0 : start);
       if (window.innerWidth <= 860) nav.classList.add('collapsed');
-    })();
+    }
 
     if (location.hash === '#add-location') document.getElementById('location-help').hidden = false;
     loadLocations();

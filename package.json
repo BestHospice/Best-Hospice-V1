@@ -38,6 +38,8 @@
     "googleapis": "^171.4.0",
     "jsonwebtoken": "^9.0.2",
     "node-cron": "^4.2.1",
+    "otpauth": "9.6.0",
+    "qrcode": "1.5.4",
     "stripe": "^20.1.2",
     "twilio": "^4.23.0",
     "uuid": "^9.0.1",

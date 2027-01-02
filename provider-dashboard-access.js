@@ -1,6 +1,13 @@
 'use strict';
 
 const normalize = value => typeof value === 'string' ? value.trim().toLowerCase() : '';
+// These patterns flag role mailboxes. Passing this check does not establish
+// ownership. An individual still needs to be confirmed by the administrator.
+function roleInbox(value) {
+  const local=normalize(value).split('@')[0].split('+')[0];
+  return /^(info|intake|customer[._-]?service|referrals?|admissions?|front[._-]?desk)([._-]|$)/.test(local);
+}
+const personalLoginMessage='Use an individual work email for dashboard access. Contact providers@besthospice.com to set up your office. Referral notifications are unchanged.';
 function validEmail(email) {
   const [local, domain, extra] = email.split('@');
   return email.length <= 254 && local.length <= 64 && extra === undefined && domain
@@ -11,9 +18,12 @@ function validEmail(email) {
 
 // Render runs prisma generate without migrate deploy. Use the exact same
 // static DDL at startup and in the migration. No user input enters this SQL.
-function ensureDashboardGrants(prisma) {
+async function ensureDashboardGrants(prisma) {
   const file = require('path').join(__dirname, 'prisma/migrations/20261231005000_provider_dashboard_grants/migration.sql');
-  return prisma.$executeRawUnsafe(require('fs').readFileSync(file, 'utf8'));
+  await prisma.$executeRawUnsafe(require('fs').readFileSync(file, 'utf8'));
+  const team = require('path').join(__dirname, 'prisma/migrations/20270101150000_provider_team/migration.sql');
+  const sql = require('fs').readFileSync(team, 'utf8').split(';').map(s => s.trim()).filter(Boolean);
+  await prisma.$transaction(sql.map(statement => prisma.$executeRawUnsafe(statement)));
 }
 
 function registerDashboardAccess(app, prisma, getAdminSession) {
@@ -40,6 +50,8 @@ function registerDashboardAccess(app, prisma, getAdminSession) {
         if (action === 'add') {
           const email = normalize(req.body?.email);
           if (!validEmail(email)) return { code: 400, error: 'Enter one valid work email.' };
+          if (roleInbox(email)) return {code:400,error:personalLoginMessage};
+          if (roleInbox(primary)) return conflict('Verify a new primary user first.');
           if (email === primary || linked.has(email)) return conflict('That email already has access.');
           await grants.create({ data: { providerId, email } });
         }
@@ -62,8 +74,8 @@ function registerDashboardAccess(app, prisma, getAdminSession) {
           where: { email: { in: rows.map(r => r.email) }, emailVerifiedAt: { not: null } }, select: { email: true }
         });
         const hasAccount = new Set(verified.map(u => u.email));
-        return { primary, users: rows.map(({ id, email }) => ({
-          id, email, active: linked.has(email), existing: hasAccount.has(email)
+        return { primary, users: rows.map(({ id, email, staffPermissions }) => ({
+          id, email, limited: staffPermissions != null, active: linked.has(email), existing: hasAccount.has(email)
         })) };
       }, { isolationLevel: 'Serializable' });
       if (result.error) return res.status(result.code).json({ error: result.error });
@@ -79,4 +91,4 @@ function registerDashboardAccess(app, prisma, getAdminSession) {
   app.post(path, handle('add'));
   app.delete(path + '/:grantId', handle('remove'));
 }
-module.exports = { registerDashboardAccess, ensureDashboardGrants };
+module.exports = { registerDashboardAccess, ensureDashboardGrants, validEmail, roleInbox, personalLoginMessage };

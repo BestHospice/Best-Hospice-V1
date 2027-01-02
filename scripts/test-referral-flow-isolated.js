@@ -29,7 +29,7 @@ for(const path of ['/api/notify','/api/provider/leads','/api/search/providers'])
 }
 const start=source.indexOf('async function processNotificationJob('),end=source.indexOf('\n}',start)+2;
 vm.runInContext(source.slice(start,end),ctx);
-const response=()=>({code:200,status(n){this.code=n;return this;},json(v){this.body=v;return this;}});
+const response=()=>({code:200,setHeader(){},status(n){this.code=n;return this;},json(v){this.body=v;return this;}});
 async function notify(email,ids=['near','far','internal','off'],careScope){const res=response();await routes['/api/notify']({body:{careScope,zip:'96813',answers:{timeline:'Testing only',contactEmail:email,contactPhone:'(205) 555-0100'},providers:ids.map(id=>({id,email:'forged@example.invalid'}))},headers:{},ip:'127.0.0.1'},res);assert.equal(res.code,200);return res.body;}
 async function dashboard(id,query={}){const res=response();await routes['/api/provider/leads']({providerUserId:id,query:{since:'2026-01-01',...query},ip:'127.0.0.1'},res);assert.equal(res.code,200);return res.body;}
 (async()=>{try{
