@@ -17,6 +17,7 @@ const secret = () => crypto.randomBytes(32).toString('base64');
 const passwords = { admin:secret(), provider:secret() };
 const adminEmail = 'owner@example.invalid', providerEmail = 'honolulu@example.invalid';
 const cell = '+12025550123', office = '+12025550125';
+const alerts=[];
 const mail = new Map(), texts = new Map(), problems = [];
 let browser, server, stage='seed';
 let elapsed = 0;
@@ -40,6 +41,7 @@ function configure(){
     TWILIO_VERIFY_SERVICE_SID:'VA'+'2'.repeat(32)
   });
   require('@sendgrid/mail').send = async msg => {
+    if(msg.to==='contact@besthospice.com'){alerts.push(msg);return [{statusCode:202}];}
     assert([providerEmail,adminEmail].includes(msg.to));
     assert.equal(msg.subject,'Confirm your Best Hospice two-step sign-in setup');
     assert(!msg.trackingSettings.clickTracking.enable && !msg.trackingSettings.openTracking.enable);
@@ -86,12 +88,23 @@ async function start(){
 }
 async function test(){
   const {site,origin}=await start();
+  stage='unmatched alert';
+  const response=await fetch(origin+'/api/waitlist/notify',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({zip:'02110',contactPhone:'205-555-0199',contactEmail:'fiction@example.invalid',timeline:'Example timing'})});
+  assert.equal(response.status,200);
+  await response.json();
+  assert.equal(alerts.length,1);
+  const alert=alerts[0];
+  assert(!alert.trackingSettings.clickTracking.enable && !alert.trackingSettings.openTracking.enable);
+  assert.doesNotMatch(JSON.stringify(alert),/02110|555|fiction|Example timing|token=|leadId/i);
+  const link='https://www.besthospice.com/admin-main.html?view=unmatched';
+  assert(alert.html.includes('href="'+link+'"')&&alert.text.includes(link));
   stage='launch';
   browser=await chromium.launch({channel:'chrome',headless:true});
   for(const role of ['provider','admin']){
     const admin=role==='admin', email=admin?adminEmail:providerEmail;
-    const login=admin?'/admin.html':'/provider-dashboard.html?next=leads';
-    const dashboard=admin?'/admin-main.html':'/provider-dashboard-home.html#leads';
+    const login=admin?'/admin-main.html?view=unmatched':'/provider-dashboard.html?next=leads';
+    const dashboard=admin?'/admin-main.html?view=unmatched':'/provider-dashboard-home.html#leads';
     for(const first of [true,false]){
       const viewport=first?{width:375,height:812}:{width:1366,height:900};
       // Playwright's serviceWorkers:block shim reads navigator.serviceWorker
@@ -115,6 +128,7 @@ async function test(){
         assert.equal((await ctx.request.get(origin+'/admin-main.html',{maxRedirects:0})).status(),302);
         assert.equal(await status('/api/provider/locations'),401);
         assert.equal(await status('/api/provider/patient-files'),401);
+        assert.equal(await status('/api/admin/territory/leads?view=list'),401);
         assert.equal(await status('/patient-files-demo.html'),404);
         assert.equal((await ctx.cookies()).filter(c=>c.name.startsWith('bh_admin')).length,0);
         assert(!await pg.evaluate(()=>localStorage.getItem('provider_jwt')));
@@ -159,6 +173,18 @@ async function test(){
       step('dashboard');
       if(admin){
         await pg.waitForSelector('#dashboard');
+        step('private unmatched inbox');
+        const top=pg.locator('.panel.active #terr-body tr').first();
+        await top.waitFor();
+        assert.match(await top.innerText(),/fiction@example.invalid/);
+        assert.equal(await top.locator('a[href^="tel:"]').getAttribute('href'),'tel:+12055550199');
+        if(first)assert(await top.evaluate(el=>el.getBoundingClientRect().right<=innerWidth));
+        const inbox=await pg.evaluate(async()=>{
+          const r=await fetch('/api/admin/territory/leads?view=list',{cache:'no-store'});
+          return [r.status,r.headers.get('cache-control')];
+        });
+        assert.deepEqual(inbox,[200,'private, no-store']);
+        console.log('PASS admin link opens unmatched requests after MFA',viewport.width);
         // Use Chrome's own secure-cookie policy for the loopback origin.
         assert.equal(await status('/api/admin/session'),200);
         const cookie=(await ctx.cookies()).find(c=>c.name==='bh_admin_session_mfa_v1');

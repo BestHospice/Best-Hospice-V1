@@ -11,13 +11,13 @@ const routes={},captured=[];let failSend=false;
 const ctx={console,Date,Set,Map,Number,String,Array,Math,parseInt,EMAIL_ENABLED:true,prisma,uuid:crypto.randomUUID,
  ...require('../care-contact'), ...require('../consumer-lead-eligibility'),rateLimit:()=>{},requireProviderAuth:()=>{},
  app:{post:(p,...handlers)=>routes[p]=handlers.at(-1),get:(p,...handlers)=>routes[p]=handlers.at(-1)},
- ensureJobLeadTable:async()=>{},ensureWaitlistTable:async()=>{},
+ ensureJobLeadTable:async()=>{},ensureWaitlistTable:async()=>{},coverageAttribution:()=>({}),
  resolveConsumerLocation:async zip=>({zip,lat:21.3179,lon:-157.8521}),
  toSubmittedBy:v=>v||'Self',buildClientName:(a,b)=>`${a} ${b}`.trim(),relationshipLabel:v=>v,
  saveLeadAttribution:async()=>{},logAdminAction:async()=>{},hashIp:()=>'',
  LEAD_STATUS_NUDGE_ENABLED:false,
  uniqueEmails:xs=>[...new Set(xs.filter(Boolean))],smsEnabled:()=>false,
- sendGenericEmail:async(...args)=>captured.push({coverage:args}),
+ sendUnmatchedRequestAlert:async(...args)=>captured.push({coverage:args}),
  sendProviderNotifications:async args=>{captured.push(args);return [{email:args.providers[0].email,status:failSend?'failed':'sent',messageId:failSend?null:'synthetic-message',error:failSend?'Synthetic transport failure':null}];},
  getProviderContext:async id=>({providerId:id}),normalizeLeadOutcomeStatus:v=>v||'new',leadOutcomeLabel:v=>v};
 vm.createContext(ctx);
@@ -160,5 +160,18 @@ async function dashboard(id,query={}){const res=response();await routes['/api/pr
  assert.equal((await dashboard(providerId,{since:'2026-02-01'})).total,2);
  assert.equal((await dashboard(providerId,{since:'2026-12-01'})).total,0);
  console.log('PASS: all-time history includes unmarked records, prior two-step requests, counts before pagination and date filtering');
+ const n=captured.length;
+ const unmatched=await notify('fiction@example.invalid',['internal']);
+ assert.ok(unmatched.waitlisted&&unmatched.notified===0);
+ assert.equal(captured.length,n+1);assert.equal(captured.at(-1).coverage.length,0);
+ const entry=await prisma.waitlistRequest.findFirst({where:{contactEmail:'fiction@example.invalid'}});
+ assert.equal(entry.contactPhone,'(205) 555-0100');
+ console.log('PASS: no eligible provider saves the contact and sends one alert without arguments');
+ ctx.EMAIL_ENABLED=false;
+ const offline=await notify('offline@example.invalid',['internal']);
+ assert.ok(offline.waitlisted&&offline.notified===0);
+ assert.equal(captured.length,n+1);
+ assert.equal(await prisma.waitlistRequest.count({where:{contactEmail:'offline@example.invalid'}}),1);
+ console.log('PASS: an unmatched fallback is retained if mail is disabled');
  console.log('No network transport used. Production untouched.');
  }finally{await prisma.$disconnect();}})().catch(e=>{console.error(e);process.exitCode=1;});

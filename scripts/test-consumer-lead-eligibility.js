@@ -214,8 +214,9 @@ section('/api/notify — client ids may only narrow');
   ok(!/where: \{[^}]*careType/.test(code) && code.includes('careType: true') &&
      code.includes('covered.filter(p => matchesCareScope(p, scope))'),
      '48. care selection narrows eligible providers only after coverage is checked');
-  ok(/careType: careTypeText/.test(code),
-     '   …while the requested care type is still passed to providers as context');
+  ok(code.includes('requestedCare + ') && code.includes('timeline: wlTimeline') &&
+     code.includes('sendUnmatchedRequestAlert()') && !code.includes('careType: careTypeText'),
+     '49. care scope stays in the saved unmatched request and out of alert payloads');
 }
 
 section('/api/notify — geocode failure cannot broadcast');
@@ -301,11 +302,13 @@ section('/api/discharge-referral — fail closed, ZIP lists honoured');
   // care type stays context
   ok(!/careType: care_type,[\s\S]{0,80}where/.test(code) && !/care_type.*(filter|in:)/.test(code),
      '69. NO careType eligibility filter on discharge referrals');
-  ok(/careType: careTypeLabel/.test(code),
-     '70. …and the requested care type IS included in the provider notification');
-  ok(/Care type requested:/.test(r[0]),
-     '71. …and in the admin manual-routing alert');
-  ok(/careType: care_type/.test(code), '   …and in the admin action log');
+  ok(code.includes('sendDischargeReferralNotifications({ providers: providerList })') &&
+     code.includes('INSERT INTO "DischargeOffice"'),
+     '70. discharge alerts receive only the assigned offices');
+  ok(!r[0].includes('Care type requested:') && code.includes('privateNotice: true'),
+     '71. the admin routing alert is private and omits the requested care type');
+  ok(!/careType: care_type/.test(code) && code.includes('reason: unroutedReason'),
+     'the routing audit records the reason without clinical context');
   ok(/DISCHARGE_CARE_LABELS/.test(SRC_CODE) && /unsure: 'Unsure/.test(SRC),
      '72. the care-type labels are shared, including the "Unsure" option');
 }

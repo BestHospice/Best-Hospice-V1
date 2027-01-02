@@ -94,7 +94,7 @@ async function test() {
       const register = (path,...handlers)=>{routes[path]=handlers.at(-1);};
       const ctx = {app:{post:register,get:register}, console,URL,prisma,uuid:crypto.randomUUID,
         ...require('../care-contact'),...require('../consumer-lead-eligibility'),
-        EMAIL_ENABLED:true,sendGenericEmail:noop,rateLimit:noop,hasAdminAccess:()=>true,
+        EMAIL_ENABLED:true,sendUnmatchedRequestAlert:async()=>{},sendGenericEmail:noop,rateLimit:noop,hasAdminAccess:()=>true,
         ensureWaitlistTable:noop,ensureJobLeadTable:noop,
         ensureLeadAttributionColumns:noop,resolveConsumerLocation:async zip=>({zip,lat:21.3,lon:-157.85}),
         logAdminAction:noop,hashIp:()=>'',toSubmittedBy:()=>'Self',buildClientName:()=>'',relationshipLabel:()=>'Self',

@@ -18,7 +18,7 @@ async function simulate(result, mapMode='blocked', withProvider=true, query='', 
       appendChild(el){this.children.push(el)},querySelector:()=>column,querySelectorAll(){return this.children}};
   };
   const column=element();
-  const document={getElementById:id=>els[id] ||= element(),createElement:element,
+  const document={querySelector:()=>null,getElementById:id=>els[id] ||= element(),createElement:element,
     head:{appendChild(el){actions.push('map');if(mapMode==='blocked') el.onerror();else if(mapMode==='ok') el.onload()}}};
   const window={addEventListener(){},trackBhhhEvent:n=>events.push(n),trackBhhhAcceptedRequest:()=>events.push('conversion')};
   const map={setView(){return this},invalidateSize(){}};

@@ -185,6 +185,16 @@
     .stat-box .lbl { font-size: 13px; color: #6b7280; margin-top: 4px; }
     .hir-stats .val { color: #0f766e; }
     .terr-stats .val { color: #b45309; }
+    @media(max-width:700px){
+      #terr-table-wrap { max-height:none; overflow:visible; }
+      #terr-table-wrap table,#terr-body { display:block; }
+      #terr-table-wrap thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+      #terr-body tr { display:block; border:1px solid #dce6df; border-radius:14px; margin:10px 0; padding:10px; }
+      #terr-body td { display:block; overflow-wrap:anywhere; white-space:normal; font-size:15px; padding:7px; }
+      #terr-body td[data-column]::before { content:attr(data-column); display:block; color:#48625a; font-size:12px; font-weight:600; }
+      #terr-body td:last-child { border:0; text-align:right; }
+      #terr-body a { display:inline-block; padding:6px 0; }
+    }
     .btn-sm { padding: 4px 10px; font-size: 12px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; font-family: inherit; }
     .btn-view { background: #eff6ff; color: #1d4ed8; }
     .btn-view:hover { background: #dbeafe; }
@@ -979,7 +989,7 @@
 
       <div class="card">
         <h2>New Territory Outreach</h2>
-        <p class="note">These requests had no provider match when submitted. Use requests 8 days or older only for provider recruitment.</p>
+        <p class="note">Newest requests appear first. These requests had no provider match when submitted. Use requests 8 days or older only for provider recruitment.</p>
         <div class="stat-row terr-stats" id="terr-stat-row" style="display:none;">
           <div class="stat-box"><div class="val" id="terr-stat-total">&mdash;</div><div class="lbl">Total Requests</div></div>
           <div class="stat-box"><div class="val" id="terr-stat-zips">&mdash;</div><div class="lbl">Unique ZIPs</div></div>
@@ -3175,6 +3185,7 @@
         }
         emptyEl.style.display = 'none';
         tbody.replaceChildren();
+        const columns=Array.from(tableWrap.querySelectorAll('th'),th=>th.textContent);
         for (const r of requests) {
           const row=tbody.insertRow();
           row.id='territory-'+r.id;
@@ -3190,8 +3201,18 @@
             link.textContent=r.contactEmail;
             email.replaceChildren(link);
           }
-          cell(r.contactPhone);
+          const phone=cell(r.contactPhone);
+          const digits=String(r.contactPhone||'').replace(/[^0-9]/g,'');
+          if (/^1?\d{10}$/.test(digits)) {
+            const call=document.createElement('a');
+            call.href='tel:+'+(digits.length===10?'1':'')+digits;
+            call.textContent=r.contactPhone;
+            phone.replaceChildren(call);
+          }
           cell(r.timeline);
+          Array.from(row.cells).forEach((td,i)=>{
+            td.dataset.column=columns[i];
+          });
           const remove=document.createElement('button');
           remove.type='button';remove.textContent='Delete';remove.className='btn-del';
           remove.addEventListener('click',()=>terrDeleteLead(r.id));
@@ -3234,7 +3255,7 @@
 
       window.__adminPanelInit['Territory'] = async function () {
         try {
-          const res = await fetch('/api/admin/territory/leads?view=list', { credentials: 'same-origin' });
+          const res = await fetch('/api/admin/territory/leads?view=list', { credentials: 'same-origin', cache: 'no-store' });
           if (!res.ok) throw new Error('Failed to load data');
           const data = await res.json();
           allRequests = data.requests || [];
@@ -4047,6 +4068,10 @@
         if(labels.includes(savedLabel))start=labels.indexOf(savedLabel);
         else if(Number.isInteger(migrated)&&migrated>=0&&migrated<panels.length) start=migrated;
       } catch(_){}
+      // A fixed return destination survives the existing login and MFA redirect.
+      if (new URLSearchParams(location.search).get('view') === 'unmatched') {
+        start = labels.indexOf('Territory');
+      }
       show(start);
     })();
 

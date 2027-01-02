@@ -178,8 +178,29 @@ async function sendGenericEmail(to, subject, html, { privateNotice = false } = {
   await sgMail.send(msg);
 }
 
+// No request argument. Even the link and subject are identical for every alert.
+async function sendUnmatchedRequestAlert() {
+  if (!initSendGrid()) throw new Error('SendGrid not configured');
+  const url = 'https://www.besthospice.com/admin-main.html?view=unmatched';
+  const intro = 'A new care request needs your help finding a provider.';
+  const steps = 'Sign in to review Unmatched requests. The newest requests appear first.';
+  const privacy = 'Keep personal details in the dashboard. Please do not reply with patient information.';
+  const from = process.env.SENDGRID_FROM_EMAIL;
+  await sgMail.send({
+    to: 'contact@besthospice.com', from, replyTo: process.env.SENDGRID_REPLY_TO || from,
+    subject: 'Best Hospice | New unmatched request',
+    text: [intro, steps, url, privacy].join('\n\n'),
+    html: `<div style="max-width:540px;margin:auto;font:16px/1.55 Arial,sans-serif;color:#173f37">
+      <p>Best Hospice and Home Health</p><h2>New unmatched request</h2>
+      <p>${intro} ${steps}</p>
+      <p><a href="${url}" style="display:inline-block;padding:12px 18px;color:white;background:#20594e;border-radius:10px">Open Unmatched requests</a></p>
+      <p style="font-size:14px">${privacy}</p></div>`,
+    trackingSettings: noTracking
+  });
+}
+
 async function sendTestEmail(to) {
   return sendGenericEmail(to, 'Best Hospice and Home Health test email', '<p>This is a test email from Best Hospice and Home Health backend.</p>');
 }
 
-module.exports = { sendProviderNotifications, sendLeadStatusNudgeEmail, sendTestEmail, sendGenericEmail, sendJobSeekerNotification, sendDischargeReferralNotifications, emailEnabled };
+module.exports = { sendProviderNotifications, sendLeadStatusNudgeEmail, sendTestEmail, sendGenericEmail, sendJobSeekerNotification, sendDischargeReferralNotifications, sendUnmatchedRequestAlert, emailEnabled };

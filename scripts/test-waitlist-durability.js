@@ -41,10 +41,10 @@ const BODY = (ROUTE.match(/async \(req, res\) => \{([\s\S]*)\n\}\);$/) || ['', '
 const CODE = BODY.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
 const makeHandler = (deps) => new Function(
-  'EMAIL_ENABLED', 'ensureWaitlistTable', 'prisma', 'uuid', 'sendGenericEmail', 'console',
+  'EMAIL_ENABLED', 'ensureWaitlistTable', 'prisma', 'uuid', 'sendUnmatchedRequestAlert', 'console',
   'careContactError', 'coverageAttribution', 'req', 'res', 'return (async () => {' + BODY + '\n})();')
   .bind(null, deps.EMAIL_ENABLED, deps.ensureWaitlistTable, deps.prisma, deps.uuid,
-    deps.sendGenericEmail, deps.console, require('../care-contact').careContactError, () => ({}));
+    deps.sendUnmatchedRequestAlert, deps.console, require('../care-contact').careContactError, () => ({}));
 
 const makeRes = () => {
   const r = { _code: 200, _json: undefined, _calls: 0 };
@@ -73,8 +73,8 @@ function world(over = {}) {
       }
     }
   };
-  w.sendGenericEmail = async (to, subject, html) => {
-    w.emails.push({ to, subject, html });
+  w.sendUnmatchedRequestAlert = async (...args) => {
+    w.emails.push(args);
     if (over.emailThrows) throw new Error('synthetic SendGrid failure');
     return { ok: true };
   };
@@ -105,7 +105,7 @@ section('A. ordering and structure of the handler');
      '7d. ensureWaitlistTable is awaited, so a failure fails closed');
   const iCreate = CODE.indexOf('waitlistRequest.create');
   const iEmailGate = CODE.indexOf('EMAIL_ENABLED');
-  const iSend = CODE.indexOf('sendGenericEmail');
+  const iSend = CODE.indexOf('sendUnmatchedRequestAlert');
   const iRes = CODE.indexOf('res.json({ ok: true })');
   const iZip = CODE.indexOf('/^\\d{5}$/');
   ok(iZip >= 0 && iZip < iCreate, '8a. the ZIP is validated before anything is persisted');
@@ -113,9 +113,9 @@ section('A. ordering and structure of the handler');
   ok(iCreate < iSend, '8c. persistence happens BEFORE the email is sent');
   ok(iCreate < iRes, '8d. persistence happens BEFORE the success response');
   ok(iRes < iSend, '6a. the consumer is answered before the third-party email round trip');
-  ok(/\.catch\(\(err\) => console\.error\(/.test(CODE) && iSend < CODE.lastIndexOf('.catch('),
+  ok(/\.catch\(\(\) => console\.error\(/.test(CODE) && iSend < CODE.lastIndexOf('.catch('),
      '6b. the post-response email has a rejection handler — no unhandled rejection');
-  ok(!/await sendGenericEmail/.test(CODE),
+  ok(!/await sendUnmatchedRequestAlert/.test(CODE),
      '6c. …and the email is not awaited, so it cannot delay or fail the response');
   ok(!/'unknown'/.test(CODE) && !/"unknown"/.test(CODE),
      '5a. the literal "unknown" ZIP fallback is gone');
@@ -139,10 +139,9 @@ section('A. ordering and structure of the handler');
     ok(w.created.length === 1, '1a. exactly one durable row is created', String(w.created.length));
     ok(res._code === 200 && res._json && res._json.ok === true, '1b. the consumer receives success');
     ok(res._calls === 1, '1c. …exactly once');
-    ok(w.emails.length === 1 && w.emails[0].to === 'contact@besthospice.com',
+    ok(w.emails.length === 1,
        '1d. the notification email is sent');
-    ok(w.emails[0].subject === 'Coverage request for ZIP 85001',
-       '1e. …with the ZIP in the subject', w.emails[0].subject);
+    ok(w.emails[0].length === 0, '1e. no request fields passed to the alert sender');
     ok(w.created[0].zip === '85001', '9a. zip persisted exactly as submitted');
     ok(w.created[0].contactEmail === 'family@example.test', '9b. contactEmail preserved');
     ok(w.created[0].contactPhone === '205-555-0100', '9c. contactPhone preserved');
@@ -280,8 +279,8 @@ section('A. ordering and structure of the handler');
        w.created[0].timeline === 'Not specified' &&
        w.created[0].contactEmail === 'Not provided' &&
        w.created[0].contactPhone === '(205) 555-0100' &&
-       w.emails[0].html.includes('(205) 555-0100'),
-       '9h. phone-only requests are stored and included in the notification');
+       w.emails[0].length === 0,
+       '9h. phone-only requests stay in admin and out of the notification');
   }
   {
     const w = world();
@@ -567,7 +566,7 @@ function maybeDatabase() {
       const w = world();
       w.prisma = prisma;
       w.uuid = () => require('crypto').randomUUID();
-      w.sendGenericEmail = async (...a) => { emails.push(a); return { ok: true }; };
+      w.sendUnmatchedRequestAlert = async (...a) => { emails.push(a); return { ok: true }; };
       const res = makeRes();
       await makeHandler(w)({ body: { zip: '90210', timeline: 'Immediately',
         contactEmail: 'real@example.test', contactPhone: '205-555-0199' } }, res);

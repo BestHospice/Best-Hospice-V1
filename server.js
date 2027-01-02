@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const { v4: uuid } = require('uuid');
 const { PrismaClient } = require('@prisma/client');
-const { sendProviderNotifications, sendLeadStatusNudgeEmail, sendTestEmail, sendGenericEmail, sendJobSeekerNotification, sendDischargeReferralNotifications, emailEnabled } = require('./email');
+const { sendProviderNotifications, sendLeadStatusNudgeEmail, sendTestEmail, sendGenericEmail, sendJobSeekerNotification, sendDischargeReferralNotifications, sendUnmatchedRequestAlert, emailEnabled } = require('./email');
 const { sendProviderSms, smsEnabled } = require('./sms');
 const { careContactError, careScopeLabel, matchesCareScope } = require('./care-contact');
 const arizonaCareGuides = require('./data/arizona-care-guides.json');
@@ -4223,7 +4223,6 @@ app.delete('/api/providers/:id', async (req, res) => {
 });
 
 app.post('/api/notify', rateLimit, async (req, res) => {
-  if (!EMAIL_ENABLED) return res.status(500).json({ error: 'Email not configured' });
   try {
     const { mode, leadId, zip, answers, providers, captchaToken, sessionId, attribution } = req.body || {};
     const scope = req.body?.careScope;
@@ -4306,24 +4305,14 @@ app.post('/api/notify', rateLimit, async (req, res) => {
             ...coverageAttribution(attribution)
           }
         });
-      } catch (wlErr) {
-        console.error('Waitlist save failed for uncovered notify', wlErr);
+      } catch {
+        console.error('Waitlist save failed for uncovered notify');
         return res.status(500).json({ error: 'Could not save coverage request' });
       }
-      try {
-        await sendGenericEmail(
-          'contact@besthospice.com',
-          `Coverage request for ZIP ${wlZip} (no available providers)`,
-          `<div style="font-family: Arial, Helvetica, sans-serif; line-height:1.6; color:#222;">
-             <p>A client at zipcode ${wlZip} requested care, but no eligible provider matched this request.</p>
-             <p><strong>Client Email:</strong> ${wlEmail}<br />
-             <strong>Client Phone:</strong> ${wlPhone}<br />
-             <strong>When Care Is Needed:</strong> ${wlTimeline}</p>
-             <p>This has been added to New Territory Outreach.</p>
-           </div>`
-        );
-      } catch (mailErr) {
-        console.error('Coverage-gap email failed', mailErr);
+      if (EMAIL_ENABLED) {
+        sendUnmatchedRequestAlert().catch(() => console.error('Coverage alert failed; request is stored'));
+      } else {
+        console.warn('Coverage request stored; notification email is not configured');
       }
       await logAdminAction(
         'system', 'NOTIFY_NO_AVAILABLE_PROVIDERS', wlZip,
@@ -4334,6 +4323,8 @@ app.post('/api/notify', rateLimit, async (req, res) => {
       return res.json({ ok: true, waitlisted: true, notified: 0 });
     }
 
+    // Unmatched requests are retained even when mail is unavailable.
+    if (!EMAIL_ENABLED) return res.status(500).json({ error: 'Email not configured' });
     // Compare with the same missing-email value that is persisted on a phone-only request.
     if (notifyMode === 'initial') {
       const existing = await prisma.lead.findFirst({
@@ -4604,7 +4595,7 @@ app.post('/api/waitlist/notify', rateLimit, async (req, res) => {
       }
     });
   } catch (err) {
-    console.error('WaitlistRequest persistence failed', err);
+    console.error('WaitlistRequest persistence failed');
     return res.status(500).json({ error: 'Could not submit notification request' });
   }
 
@@ -4618,22 +4609,11 @@ app.post('/api/waitlist/notify', rateLimit, async (req, res) => {
   //    process down, and an email failure must neither reach the consumer nor
   //    remove the row already persisted.
   if (!EMAIL_ENABLED) {
-    console.warn('Waitlist request stored; notification email is not configured', safeZip);
+    console.warn('Waitlist request stored; notification email is not configured');
     return;
   }
-  const html = `
-      <div style="font-family: Arial, Helvetica, sans-serif; line-height:1.6; color:#222;">
-        <p>A client at zipcode ${safeZip} has requested care but is unable to get in touch because no providers are nearby.</p>
-        <p><strong>Client Email:</strong> ${safeContactEmail}<br />
-        <strong>Client Phone:</strong> ${safeContactPhone}<br />
-        <strong>When Care Is Needed:</strong> ${safeTimeline}</p>
-        <p>We are working on their behalf to find care as soon as possible.</p>
-        <p>Thank you for your time and we are here for you and your family.</p>
-        <p><em>Because your loved ones deserve the best, period.</em></p>
-      </div>
-    `;
-  sendGenericEmail('contact@besthospice.com', `Coverage request for ZIP ${safeZip}`, html)
-    .catch((err) => console.error('Waitlist notification email failed; request is stored', err));
+  sendUnmatchedRequestAlert()
+    .catch(() => console.error('Waitlist notification email failed; request is stored'));
 });
 
 app.post('/api/analytics/event', async (req, res) => {
