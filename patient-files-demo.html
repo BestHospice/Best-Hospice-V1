@@ -8,15 +8,43 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f7f1;color:#173f37;font:15px/1.5 system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:14px 8px 24px}header,.spread,.entry,.row{display:flex;justify-content:space-between;align-items:center;gap:10px}header{border-bottom:1px solid #d6dfd5;padding-bottom:14px}.brand,h1,h2,.big{font-family:Georgia,serif;font-weight:normal}.brand{font-size:23px;line-height:1.1}.brand small{display:block;font:9px system-ui;letter-spacing:.22em;margin-top:6px}.flag,em{display:inline-block;font:600 12px system-ui;border-radius:9px;color:#205648;background:#e5f1ea;padding:6px 9px;text-align:center}.due{color:#814c17;background:#fff1d9}.flag{background:#fff;border:1px solid #d7e2d7}h1{font-size:clamp(34px,5vw,44px);line-height:1.1;margin:24px 0 7px;letter-spacing:-1px}h2{margin:0;font-size:26px}p{margin:4px 0;color:#50665e}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:20px 0}.metrics button{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.25;font-size:13px;padding:12px 3px}.metrics button[aria-pressed=true]{color:white;background:#20594e}.big{font-size:29px;line-height:1.25}button,select,input{min-width:0;border:1px solid #cad9cf;border-radius:12px;color:inherit;background:white;padding:11px;font:inherit;min-height:45px}button,select{cursor:pointer}button:hover{border-color:#296857}button{font-weight:600}:focus-visible{outline:3px solid #a07130;outline-offset:2px}.tools,.workspace,.dates{display:grid;grid-template-columns:1fr 1fr;gap:14px}label{font-weight:600;font-size:13px;min-width:0}input,select{display:block;width:100%;margin-top:4px;font-size:16px;font-weight:400}.workspace{margin:18px 0;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:start}.card,.entry{background:white;border:1px solid #d7e1d8;border-radius:17px;padding:18px;min-width:0}.entry{width:100%;text-align:left;font-size:16px;margin-bottom:9px;padding:16px}.entry[aria-current=true]{box-shadow:inset 0 0 0 1px #20594e;border-color:#20594e}.entry small,small{display:block;color:#536962;font-size:13px;font-weight:400;margin-top:4px}.arrow{font-size:22px;color:#397369}.dates{background:#f3f6ef;padding:10px 14px;border-radius:12px;gap:6px;margin:15px 0}.dates small{margin:0}.row{padding:13px 0;border-bottom:1px solid #e0e7df}.row:last-child{border:0}h3{margin:19px 0 2px;font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:#487166}.row button{font-size:13px;min-height:40px;flex-shrink:0}#back{display:none}footer{font-size:13px;color:#54665e}#count{margin-top:13px} [hidden]{display:none!important}
 @media(max-width:740px){.workspace{display:block}.tools{grid-template-columns:1fr;gap:8px}.entry[aria-current=true]{box-shadow:none;border-color:#d7e1d8}#file{display:none}main.open #file,main.open #back{display:block}main.open #list,main.open #filters{display:none}#back{margin-bottom:12px}.card{padding:14px}.metrics{margin:16px 0}.brand{font-size:21px}.flag{font-size:11px}.row{font-size:14px}.entry{padding:13px}.spread{flex-wrap:wrap}}
+
+details{border-top:1px solid #dce6dd;margin-top:6px}
+summary{padding:15px 0;cursor:pointer;font-weight:600}
+details[open] summary{color:#246754}
+.org{margin:18px 0;border-radius:14px;background:#edf2e9;padding:0 16px 2px;border:1px solid #dbe6db}
+.org p,.org small{margin-bottom:15px}
+.line{padding:4px 0 12px;overflow-wrap:anywhere}
+.line small{font-weight:600;color:#487166;margin-bottom:3px}
+.event{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:start;padding:12px 0;border-bottom:1px solid #e5ebe3}
+.event small{margin:0}
+.event p{grid-column:1/-1;font-size:14px}
+.event em{white-space:nowrap}
+.notice{padding:12px 14px;background:#fff5dd;border-radius:10px;color:#704d19;margin:12px 0}
+#file,.event,.line,summary{overflow-wrap:anywhere;min-width:0}
+@media(max-width:740px){main.open .org{display:none}.org{font-size:14px}.dates{padding:10px}header{flex-wrap:wrap}}
 </style></head>
 <body><main>
 <header><div class="brand">Best Hospice<small>AND HOME HEALTH</small></div><span class="flag">Fictional demo</span></header>
 <div id="filters"><h1>Patient files</h1><p>Hawaii test location · Fictional records only</p>
-<div class="metrics" aria-label="Filter files"><button data-filter="all"><span class="big">4</span>All files</button><button data-filter="missing"><span class="big">2</span>Missing docs</button><button data-filter="due"><span class="big">1</span>Billing issue</button></div>
+<div class="metrics" aria-label="Filter files"><button data-filter="all"><span class="big">4</span>All files</button><button data-filter="missing"><span class="big">3</span>Open paperwork</button><button data-filter="due"><span class="big">1</span>Billing issue</button></div>
 <div class="tools"><label>Find a file<input id="query" type="search" autocomplete="off" placeholder="Find a sample record" maxlength="60"></label><label>Sort by<select id="sort"><option value="notified">Notification date, newest first</option><option value="admitted">Admission date, newest first</option><option value="name">Last name, A to Z</option></select></label></div>
 <small id="count" role="status"></small></div>
 <div class="workspace"><div id="list"></div><div id="file"><button id="back">← All files</button><article class="card" id="content"></article></div></div>
-<footer>Test location only. Never enter real information. Changes reset on refresh. No files, claims or messages are sent.</footer>
+<details class="org"><summary>Organization safeguards and state rules</summary>
+<p>Readiness checklist · Real chart storage is locked.</p>
+<label>Compare retention rules<select id="state"><option value="HI">Hawaii</option><option value="AZ">Arizona</option><option value="other">Other state · Review required</option></select></label>
+<p class="notice" id="stateNote"></p>
+<p>Federal hospice charts have a six-year minimum after death or discharge. Compare all applicable retention periods and holds before any disposal. No automatic deletion.</p>
+<h3>Privacy office</h3>
+<p>Assign a privacy official. Track access, amendment and disclosure requests, individual authorizations, complaints, training evidence, policies and sanctions. Keep required HIPAA documentation for six years from creation or last effective date, whichever is later.</p>
+<p>For records access, plan for the federal response limit to change from 30 to 15 calendar days by July 19, 2027. Check shorter state deadlines and any extensions. Continue the good-faith acknowledgment process until transition. Privacy notices continue.</p>
+<h3>Security office</h3>
+<p>Assign a security official. Document risk analysis and treatment, individual accounts, least privilege, multifactor access, audit logs, session timeouts, encryption, emergency access, incident response and tested recovery from backups.</p>
+<p>Escalate suspected breaches immediately. Document assessment and required notices. When individual HIPAA notice applies, notify without unreasonable delay and within 60 days of discovery. Check earlier contractual and state limits.</p>
+<h3>Before real charts</h3>
+<p>Review BAAs with each applicable hospice and subcontractor, including hosting. Keep patient information out of Abel and any unapproved vendor. Require security testing, clinical review and counsel sign-off.</p>
+<small>Reference snapshot · Jan 2, 2027 · 42 CFR Part 418 · 45 CFR Part 164 · State applicability pending.</small></details><footer>Test location only. Never enter real information. Changes reset on refresh. No files, claims or messages are sent.</footer>
 </main>
 <script>
 const files=[
@@ -26,8 +54,93 @@ const files=[
  {id:101,name:'Rivera, Alex',caller:'Sam Rivera · Family',notified:20,admitted:26,docs:['On file','On file','On file'],billing:'Submitted',action:'Check for payer acknowledgment',owner:'Billing specialist'}];
 const $=id=>document.getElementById(id),main=document.querySelector('main');
 let filter='all',selected=104,previous;
-const missing=f=>f.docs.includes('Pending'),due=f=>f.billing==='Returned for review',date=n=>n?'Dec '+n+', 2026':'Pending';
+const missing=f=>f.docs.includes('Pending')||!!charts[f.id]?.change,due=f=>f.billing==='Returned for review',date=n=>n?'Dec '+n+', 2026':'Pending';
+
+// Fixed fictional snapshot. No chart entry, API, upload, analytics or storage.
+const AS_OF='2027-01-02';
+const addDays=(iso,n)=>new Date(Date.parse(iso+'T00:00:00Z')+n*86400000).toISOString().slice(0,10);
+const short=iso=>new Date(iso+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+const row=(label,value)=>'<div class="line"><small>'+label+'</small>'+value+'</div>';
+const fold=(title,body)=>'<details><summary>'+title+'</summary>'+body+'</details>';
+const policy={
+ HI:'Hawaii · HRS §622-58. Review seven years after the last entry, longer rules for minors, exceptions and basic information that must be retained. Verify the current law and its scope.',
+ AZ:'Arizona · A.R.S. §12-2297. Review six years from last service for adults. For minors, compare six years from last service with three years after turning 18. Use the later applicable date.',
+ other:'No reviewed state rule set. Determine applicable law before using this workflow.'
+};
+const charts={
+ 104:{effective:'2026-12-31',completed:'2026-12-31T10:00:00-10:00',start:'2026-12-31',admission:'2026-12-31',period:1,rn:true,cert:true,plan:'2026-12-31',noe:false,addendum:false,assessment:null},
+ 102:{effective:'2026-12-23',completed:'2026-12-23T09:00:00-10:00',start:'2026-12-23',admission:'2026-12-23',period:1,rn:true,cert:true,plan:'2026-12-27',noe:true,addendum:true,assessment:'2026-12-27',change:'2027-01-01',huv:['2026-12-31']},
+ 101:{effective:'2026-12-26',completed:'2026-12-26T08:00:00-10:00',start:'2026-12-26',admission:'2026-12-26',period:2,rn:true,cert:true,plan:'2026-12-29',noe:true,addendum:true,assessment:'2026-12-29',nextRecert:'2027-03-19'}
+};
+function tasks(c){
+ if(!c)return [];
+ const jobs=[];
+ const put=(name,owner,when,hint,done=false)=>jobs.push({name,owner,when,hint,done});
+ const rn=new Date(Date.parse(c.completed)+48*3600000);
+ const hst=new Date(rn.getTime()-10*3600000).toISOString();
+ put('Initial RN assessment','RN coordinator',hst.slice(0,10),'By '+hst.slice(11,16)+' HST, 48 hours after election completion. Earlier if requested.',c.rn);
+ put('Certification','Certifying physician',addDays(c.start,2),'Obtain oral certification if written is unavailable. Written certification must precede the claim.',c.cert);
+ put('Notice of Election','Billing',addDays(c.effective,5),'File with Medicare and confirm acceptance. If late, review exceptions and unpaid days. Never bill the family for those days.',c.noe);
+ if(c.effective>='2026-10-01'){
+   put('Non-covered items addendum','Admissions',addDays(c.effective,5),'Give the written notice to the patient or representative. Record delivery and signature or refusal. Check exceptions before billing.',c.addendum);
+   if(c.change)put('Updated addendum','Admissions',addDays(c.change,3),'Coverage determinations changed. Furnish the revised notice and record delivery.');
+ }
+ put('Comprehensive assessment','Care team',addDays(c.effective,5),'Document needs, medications and family support.',!!c.assessment);
+ if(c.plan)put('Plan review','Care team',addDays(c.plan,15),'Review goals and progress sooner if needs change.');
+ if(c.assessment)put('Assessment update','Care team',addDays(c.assessment,15),'Reassess sooner if the condition changes.');
+ for(const [label,anchor] of [['admission',c.admission],...(c.huv||[]).map((d,i)=>['update visit '+(i+1),d]),['discharge',c.discharge]]){
+   if(anchor)put('HOPE '+label,'Quality lead',addDays(anchor,30),'Confirm submission and acceptance in iQIES. This is separate from the visit deadline.');
+ }
+ if(c.period>=2&&c.nextRecert)put('Face-to-face window opens','Physician or hospice NP',addDays(c.nextRecert,-30),'Complete and document before the planned recertification on '+short(c.nextRecert)+'. Verify total benefit history across hospices.');
+ return jobs.sort((a,b)=>a.when.localeCompare(b.when));
+}
+function deadlines(c){
+ if(!c)return '<div class="notice">Intake only. Confirm election and admission before starting Medicare deadlines.</div>';
+ const all=tasks(c), pending=all.filter(x=>!x.done);
+ const card=t=>'<div class="event"><div><strong>'+t.name+'</strong><small>'+t.owner+'</small></div><em class="'+(t.done?'':'due')+'">'+(t.done?'Recorded':(t.when<AS_OF?'Review · ':'')+short(t.when))+'</em><p>'+t.hint+'</p></div>';
+ return '<h3>Next deadlines · Jan 2, 2027</h3>'+pending.slice(0,3).map(card).join('')+
+ fold('All deadlines and recorded work',pending.slice(3).map(card).join('')+all.filter(t=>t.done).map(card).join('')+
+ row('Plan changes','Furnish the revised addendum within three days when plan changes affect coverage decisions. Review late discovery or earlier death individually.')+
+ row('Recertification','For period three and later, verify the encounter in the 30 days before recertification. Confirm the date across all hospices.')+
+ row('Source','42 CFR Part 418 · CMS 14065 and HQRP. Dates are fictional examples. Check earlier clinical needs and applicable exceptions.'));
+}
+function record(f){
+ const c=charts[f.id],j=f.id===104;
+ const identity=fold('Contacts and coverage',
+ row('Callback contact',f.caller)+row('Birth date and address',j?'May 7, 1944 · 104 Example Lane, Honolulu, HI':'Details withheld in this sample')+
+ row('Representative and emergency contact',j?'Morgan Ellis · Emergency contact only. Legal authority unverified.':'Verify authority separately from the caller.')+
+ row('Language and interpreter',j?'English · No interpreter requested':'Confirm at intake')+
+ row('Coverage and identifiers',c?'Medicare · ID masked. Medicaid and other insurance pending verification.':'Verify payer and identifiers')+
+ row('Patient’s choice of attending physician',j?'Dr. Avery Sample · NPI hidden · Choice recorded Dec 31':'Verify name, NPI and documented choice'));
+ if(!c)return identity;
+ return identity+fold('Election and documents',
+ row('Election and benefit period','Effective '+short(c.effective)+', 2026 · Period '+c.period+' starts '+short(c.start))+
+ row('Election statement',f.docs[0])+row('Notice of Election',c.noe?'Accepted':'Confirm Medicare acceptance')+
+ row('Non-covered items, services and drugs',c.addendum?'Original furnished · Check for any revisions':'Pending written delivery · Include determinations, reasons and review rights. Keep the signed receipt or document refusal.')+
+ row('Patient rights','Notice and signed receipt recorded')+
+ row('Certification',j?'Illustrative physician narrative excerpt “Jordan now needs help with transfers that were independent last month.” See the signed original for prognosis and clinical evidence.':'Individual clinical narrative held in the source record')+
+ row('Signature and date','Written certification recorded · '+short(c.start)+' · Period '+c.period+'. Verify all required physician signatures and attestation before billing.')+
+ row('Physician orders and advance directives','Review signed orders separately. Confirm any advance directive and authorized decision maker.')+
+ row('Privacy notice and releases','Notice provided · Acknowledgment recorded. Verify each applicable authorization, scope and expiration.'))+
+ fold('Clinical review and care plan',
+ row('Terminal and related diagnoses',j?'Advanced heart failure · Related breathlessness':'Verify the signed diagnosis list')+
+ row('Allergies and code status','Verify reactions, orders and current wishes. No default resuscitation order.')+
+ row('Symptoms, function and risks',j?'Breathlessness on transfers · Needs assistance · Fall risk':'Review most recent assessment')+
+ row('Medication review','Reconcile prescriptions, nonprescription drugs and supplements. Review effectiveness, adverse effects, interactions, duplication and monitoring.')+
+ row('Family and bereavement','Assess caregiver capacity, grief risk and preferred support.')+
+ row('Frequency, supplies and goals',j?'Example plan · Two RN visits per week. Confirm supplies and have the caregiver demonstrate the agreed transfer routine by Jan 5.':'Review visit schedule and progress toward individual goals')+
+ row('Plan and patient agreement',f.docs[2]+' · Confirm understanding, involvement and agreement separately.'))+
+ fold('Team, visits and transitions',
+ row('Interdisciplinary team','Physician · RN coordinator · Social worker or qualified counselor · Pastoral or other counselor')+
+ row('Visit notes and level of care',j?'Routine home care · Dec 31 RN visit recorded. Review response and next visit in the source record.':'Review signed notes and level of care')+
+ row('Equipment and pharmacy','Confirm delivery, supply needs, dispensing pharmacy and after-hours contact.')+
+ row('Discharge or transfer','No discharge recorded. Check orders, summary, handoff and applicable filing deadlines at transition.')+
+ row('After a death','Offer bereavement support according to the family plan for up to one year.'))+
+ fold('Billing and submission history',row('Claim status',f.billing)+row('Billing review','Check written certification, Medicare acceptance, addendum evidence and exceptions before billing. No claims can be submitted here.'));
+}
+
 function show(){
+ document.querySelector('[data-filter=missing] .big').textContent=files.filter(missing).length;
  document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.filter===filter));
  const key=$('sort').value,q=$('query').value.trim().toLowerCase();
  const results=files.filter(f=>(filter==='all'||(filter==='due'?due(f):missing(f)))&&[f.name,f.name.split(', ').reverse().join(' '),f.caller,String(f.id)].some(s=>s.toLowerCase().includes(q))).sort((a,b)=>key==='name'?a.name.localeCompare(b.name):b[key]-a[key]);
@@ -37,12 +150,14 @@ function show(){
  if(!f){$('list').innerHTML='<p>No files match your filters.</p><button id="reset">Reset filters</button>';$('reset').onclick=()=>{$('query').value='';filter='all';show()};return}
  selected=f.id;
  $('list').innerHTML=results.map(r=>'<button class="entry" data-file="'+r.id+'" aria-current="'+(r.id===selected)+'"><span>'+r.name+'<small>'+(key==='admitted'?'Admitted '+date(r.admitted):'Notified '+date(r.notified))+'</small><small>BH-'+r.id+' · '+(due(r)?'Billing review':missing(r)?'Documents pending':'Documents on file')+'</small></span><span class="arrow" aria-hidden="true">→</span></button>').join('');
- $('content').innerHTML='<div class="spread"><h2 id="title" tabindex="-1">'+f.name+'</h2><em>'+(f.admitted?'Admitted':'Intake')+'</em></div><small>BH-'+f.id+' · Hawaii test location</small><div class="dates"><div><small>Notified</small>'+date(f.notified)+'</div><div><small>Admitted</small>'+date(f.admitted)+'</div></div><h3>Callback contact</h3>'+f.caller+
- '<h3>Next task</h3><div class="row"><div>'+f.action+'<small>'+f.owner+(f.done?' · Complete':' · Open')+'</small></div><button id="done">'+(f.done?'Reopen':'Complete')+'</button></div><h3>Document checklist</h3>'+['Election statement','Certification','Plan of care'].map((d,i)=>'<div class="row">'+d+'<em class="'+(f.docs[i]==='Pending'?'due':'')+'">'+f.docs[i]+'</em></div>').join('')+'<h3>Billing</h3><div class="row">Claim status<em class="'+(due(f)?'due':'')+'">'+f.billing+'</em></div>';
+ $('content').innerHTML='<div class="spread"><h2 id="title" tabindex="-1">'+f.name+'</h2><em>'+(f.admitted?'Admitted':'Intake')+'</em></div><small>BH-'+f.id+' · Hawaii test location</small><div class="dates"><div><small>Notified</small>'+date(f.notified)+'</div><div><small>Admitted</small>'+date(f.admitted)+'</div></div>'+deadlines(charts[f.id])+
+ '<h3>Next task</h3><div class="row"><div>'+f.action+'<small>'+f.owner+(f.done?' · Complete':' · Open')+'</small></div><button id="done">'+(f.done?'Reopen':'Complete')+'</button></div>'+record(f);
  $('done').onclick=()=>{f.done=!f.done;show();$('done').focus({preventScroll:true})};
 }
 $('list').onclick=e=>{const b=e.target.closest('[data-file]');if(!b)return;previous=scrollY;selected=+b.dataset.file;main.classList.add('open');show();$('title').focus({preventScroll:true});if(innerWidth<=740)scrollTo(0,0)};
 $('back').onclick=()=>{main.classList.remove('open');document.querySelector('[aria-current=true]')?.focus({preventScroll:true});scrollTo(0,previous||0)};
 document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;show()});
+$('state').onchange=()=>$('stateNote').textContent=policy[$('state').value]||policy.other;
+$('state').onchange();
 $('query').oninput=show;$('sort').onchange=show;show();
 </script></body></html>

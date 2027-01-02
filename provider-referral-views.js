@@ -26,6 +26,13 @@ module.exports = function registerReferralViews(app, {
 
   register('patient-files', 'PATIENT_FILES_VIEW', async provider => {
     if (provider.state === 'HI' && provider.internalRole === 'cms_reference') {
+      // Fail closed if a second reference office is ever configured.
+      // Only the active, authorized location may receive the fictional sample.
+      const matches = await prisma.provider.findMany({
+        where: { state: 'HI', internalRole: 'cms_reference' },
+        select: { id: true }, take: 2
+      });
+      if (matches.length !== 1 || matches[0].id !== provider.id) return { admissions: [] };
       return { demo: fs.readFileSync(path.join(__dirname, 'patient-files-demo.html'), 'utf8') };
     }
     // Admissions are self-reported. A callback contact is not necessarily

@@ -94,7 +94,14 @@ async function test(){
     const dashboard=admin?'/admin-main.html':'/provider-dashboard-home.html#leads';
     for(const first of [true,false]){
       const viewport=first?{width:375,height:812}:{width:1366,height:900};
-      const ctx=await browser.newContext({viewport,serviceWorkers:'block'});
+      // Playwright's serviceWorkers:block shim reads navigator.serviceWorker
+      // in opaque sandbox frames. Only stub registration on the main page.
+      const ctx=await browser.newContext({viewport});
+      await ctx.addInitScript(()=>{
+        if(window===window.top && navigator.serviceWorker){
+          navigator.serviceWorker.register=async()=>undefined;
+        }
+      });
       const pg=await ctx.newPage();
       pg.setDefaultTimeout(6000);
       await ctx.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
@@ -107,6 +114,8 @@ async function test(){
         assert.equal(await status('/api/admin/hawaii-test'),401);
         assert.equal((await ctx.request.get(origin+'/admin-main.html',{maxRedirects:0})).status(),302);
         assert.equal(await status('/api/provider/locations'),401);
+        assert.equal(await status('/api/provider/patient-files'),401);
+        assert.equal(await status('/patient-files-demo.html'),404);
         assert.equal((await ctx.cookies()).filter(c=>c.name.startsWith('bh_admin')).length,0);
         assert(!await pg.evaluate(()=>localStorage.getItem('provider_jwt')));
       }
@@ -176,6 +185,37 @@ async function test(){
         assert.equal(loc.providers[0].city,'Honolulu');assert.equal(await status('/api/admin/session'),401);
         await pg.reload();await pg.locator('#welcome').filter({hasText:/^test$/}).waitFor();
         await pg.locator('.ppanel.active #all-dates').waitFor();
+        step('Hawaii test file isolation');
+        const files=async (office=site.id)=>pg.evaluate(async id=>{
+          const r=await fetch('/api/provider/patient-files',{headers:{
+            Authorization:'Bearer '+localStorage.getItem('provider_jwt'),'X-Provider-Location':id}});
+          const body=await r.json();
+          return [r.status,!!body.demo,body.demo?.includes('Non-covered items addendum')||false,r.headers.get('cache-control')];
+        },office);
+        assert.deepEqual(await files(),[200,true,true,'private, no-store']);
+        assert.equal((await files('different-office'))[0],403);
+        if(first){
+          const change=async data=>db.provider.update({where:{id:site.id},data});
+          await change({state:'AZ'});
+          assert.deepEqual((await files()).slice(0,2),[200,false]);
+          await change({state:'HI',internalRole:null});
+          assert.deepEqual((await files()).slice(0,2),[200,false]);
+          await change({internalRole:'cms_reference'});
+          const second=await db.provider.create({data:{name:'extra',city:'Test',state:'HI',zip:'96813',
+            address:'Test',lat:21.31,lon:-157.86,serviceRadiusKm:1,internalRole:'cms_reference',email:'other@example.invalid'}});
+          assert.deepEqual((await files()).slice(0,2),[200,false]);
+          await db.provider.delete({where:{id:second.id}});
+        }
+        await pg.goto(origin+'/provider-dashboard-home.html#practice/files');
+        const frame=pg.locator('#file-workspace iframe');
+        await frame.waitFor();
+        assert.equal(await frame.getAttribute('sandbox'),'allow-scripts');
+        const sample=pg.frameLocator('#file-workspace iframe');
+        await sample.locator('[data-file="104"]').click();
+        await sample.locator('.event:visible').filter({hasText:'Non-covered items addendum'}).waitFor();
+        await pg.goto(origin+dashboard);
+        await pg.locator('.ppanel.active #all-dates').waitFor();
+        console.log('PASS Hawaii demo isolated by account, role and location at',viewport.width);
         step('sign out');await pg.click('#logout');await pg.waitForURL('**/provider-dashboard.html');
       }
       await locked();await ctx.close();
