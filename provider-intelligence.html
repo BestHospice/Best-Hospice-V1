@@ -22,27 +22,14 @@
     .dash-btn { background:#fff; color:#1d4ed8; border:1px solid #bfdbfe; padding:8px 12px; border-radius:10px; font-weight:700; cursor:pointer; }
     .hidden, [hidden] { display:none !important; }
 
-    /* ---- Platform switch: Operations | Market Intelligence ---- */
-    .plat-switch { display:flex; gap:6px; background:#eef2f7; border:1px solid #e2e8f0; border-radius:12px; padding:4px; width:max-content; max-width:100%; }
-    .plat-switch a { display:inline-block; padding:8px 16px; border-radius:9px; font-weight:700; font-size:14px; text-decoration:none; color:#475569; white-space:nowrap; }
-    .plat-switch a[aria-current="page"] { background:#fff; color:#0f172a; box-shadow:0 1px 3px rgba(15,23,42,.12); }
-    .plat-switch a:not([aria-current]):hover { color:#0f172a; }
-
     /* ---- Section navigation ---- */
     .mi-body { display:grid; grid-template-columns:200px minmax(0,1fr); gap:18px; align-items:start; }
     .mi-body, .mi-main, .mi-panel, .mi-panel > * { min-width:0; }
-    .mi-nav { position:sticky; top:16px; display:grid; gap:2px; border:1px solid #e5e7eb; border-radius:12px; padding:8px; background:#fff; }
-    .mi-nav .nav-title { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#94a3b8; font-weight:700; padding:6px 8px; }
-    .mi-nav button { display:flex; align-items:center; gap:8px; width:100%; text-align:left; background:none; border:0; padding:8px 10px; border-radius:9px; font:inherit; font-size:14px; color:#475569; cursor:pointer; }
-    .mi-nav button:hover { background:#f1f5f9; color:#0f172a; }
-    .mi-nav button.active { background:#0f766e; color:#fff; font-weight:700; }
-    .mi-nav .dot { width:6px; height:6px; border-radius:50%; background:currentColor; opacity:.5; flex:none; }
     .mi-bar { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
     .mi-bar h2 { margin:0; font-size:1.15rem; flex:1; }
     .mi-bar .count { font-size:12px; color:#94a3b8; font-weight:700; }
     .mi-arrow { background:#fff; border:1px solid #e2e8f0; border-radius:9px; width:32px; height:32px; font-size:15px; color:#475569; cursor:pointer; }
     .mi-arrow:disabled { opacity:.35; cursor:default; }
-    .mi-toggle { display:none; background:#fff; border:1px solid #e2e8f0; border-radius:9px; width:34px; height:32px; cursor:pointer; }
     .mi-panel { display:none; }
     .mi-panel.active { display:block; }
 
@@ -293,25 +280,21 @@
 
     @media (max-width: 860px) {
       .mi-body { grid-template-columns:minmax(0,1fr); }
-      .mi-nav { position:static; }
       /* Collapsed on a phone the nav has no content, so it must not leave an
          empty bordered box above the section bar. */
-      .mi-nav.collapsed { border:0; padding:0; background:none; }
-      .mi-nav.collapsed button { display:none; }
-      .mi-nav.collapsed .nav-title { display:none; }
-      .mi-toggle { display:inline-block; }
-      .dash-shell { margin:14px auto; }
+        .dash-shell { margin:14px auto; }
     }
-    .plat-switch { flex-wrap:wrap; }
-    .plat-switch a { white-space:normal; }
-    .plat-switch a[hidden] { display:none; }
     #provider-selector { max-width:100%; min-height:44px; font-size:16px; }
   </style>
 <link rel="stylesheet" href="/styles/site-theme.css?v=1">
+<link rel="stylesheet" href="/styles/portal-navigation.css?v=1">
 </head>
-<body>
+<body class="portal-market">
   <div class="dash-shell">
-    <a href="/" style="display:block;width:fit-content;margin-bottom:14px"><img src="/BestHospiceandHomeHealthNew.png" alt="Best Hospice and Home Health" width="166" style="display:block;max-width:100%;height:auto"></a>
+    <div class="portal-top">
+  <a class="portal-home" href="provider-dashboard-home.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v10H15v-6H9v6H3Z"/></svg>Dashboard home</a>
+  <a class="portal-site" href="/">BestHospice.com <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+</div>
     <div class="dash-card">
 
       <div style="display:flex; justify-content:space-between; gap:12px; align-items:flex-start; flex-wrap:wrap;">
@@ -328,29 +311,14 @@
         <button class="dash-btn" id="logout">Log out</button>
       </div>
 
-      <nav class="plat-switch" aria-label="Provider platform areas">
-        <a href="provider-overview.html" id="all-locations" hidden>All locations</a>
-        <a href="provider-dashboard-home.html">Operations</a>
-        <a href="provider-intelligence.html" aria-current="page">Market Intelligence</a>
-      </nav>
-
-      <p class="mi-lede">Review your referral activity and the public market information available for your location.</p>
-      <p><a href="provider-review.html">Monthly business review and competitor comparisons</a></p>
-      <p><a href="provider-report.html">View and download your monthly executive report</a></p>
-      <p><a href="provider-demo.html">Start here: take the provider portal walkthrough →</a> <span style="color:#4b5563;font-size:14px;">Learn each page with sample data.</span></p>
-
-      <div class="mi-note">Market Intelligence is included with your Best Hospice provider subscription. There is nothing extra to buy.</div>
-
       <p id="mi-status" style="margin:0; color:#4b5563; font-size:14px;">Loading your market intelligence...</p>
 
       <div class="mi-body hidden" id="mi-shell">
-        <nav class="mi-nav" id="mi-nav" aria-label="Market Intelligence sections">
-          <div class="nav-title">Sections</div>
-        </nav>
+        <nav class="mi-nav" id="mi-nav" aria-label="Market Intelligence sections"></nav>
         <div class="mi-main">
           <div class="mi-bar">
-            <button class="mi-toggle" id="mi-toggle" aria-label="Toggle section list">&#9776;</button>
-            <h2 id="mi-title"></h2>
+
+            <h2 id="mi-title" aria-live="polite" aria-current="page"></h2>
             <span class="count" id="mi-count"></span>
             <button class="mi-arrow" id="mi-prev" aria-label="Previous section">&#8592;</button>
             <button class="mi-arrow" id="mi-next" aria-label="Next section">&#8594;</button>
@@ -359,7 +327,7 @@
           <p id="cms-shared-scope" class="mi-note" role="note" hidden></p>
 
           <div class="mi-panel" data-section="Overview">
-            <p class="mi-lede" style="margin-bottom:14px;">Start with your referral activity. Choose All time to include referrals from before the current reporting period. Public hospice market and quality information appears in the sections available for your location.</p>
+            <a class="open-inbox" href="provider-dashboard-home.html#leads">Open referrals and update statuses →</a>
 
             <!-- Compact module card, identical progressive-disclosure pattern to
                  My Market, Quality and Competitors: the detail lives in
@@ -370,7 +338,6 @@
                  existed - no card, no control, no request. -->
             <div class="mi-card pf-card" id="pf-card" hidden>
               <h3>Your Best Hospice referral activity</h3>
-              <p>The referrals Best Hospice sent you, and the statuses your team recorded for them.</p>
               <p class="mm-summary" id="pf-summary" hidden></p>
               <p class="cms-status" id="pf-status" role="status"></p>
               <button type="button" class="mm-toggle" id="pf-toggle"
@@ -435,12 +402,12 @@
               </button>
             </section>
 
-            <p id="mi-data-note" class="mi-note"></p>
-            <div class="mi-grid" id="mi-overview-grid"></div>
+            <details class="portal-more"><summary>About your data</summary><p id="mi-data-note"></p><p>Market Intelligence is included with your Best Hospice provider subscription. Access is currently free.</p></details>
+            <details id="market-directory" class="portal-more"><summary>Guide to available tools</summary><div class="mi-grid" id="mi-overview-grid"></div></details>
           </div>
 
           <div class="mi-panel" data-section="My Market">
-            <p class="mi-lede" id="mi-market-lede"></p>
+            <details class="portal-more"><summary>How we define your market</summary><p id="mi-market-lede"></p></details>
 
             <!-- Compact module card. Progressive disclosure: the detailed report
                  lives in #mm-detail and stays collapsed until asked for. -->
@@ -518,8 +485,7 @@
                  publishes no hospice service area for simply sees the ordinary
                  capability card below - never a half-built Competitors panel. -->
             <div class="mi-card comp-card" id="comp-card" hidden>
-              <h3>Competitors</h3>
-              <p>See the hospices that overlap your CMS-reported service area.</p>
+              <h3>Who serves the same ZIP codes?</h3>
               <p class="mm-summary" id="comp-summary" hidden></p>
               <p class="cms-status" id="comp-status" role="status"></p>
               <button type="button" class="mm-toggle" id="comp-toggle"
@@ -691,7 +657,6 @@
                  card, no control, no request. -->
             <div class="mi-card rc-card" id="rc-card" hidden>
               <h3>What's Changed</h3>
-              <p>Changes CMS published about the hospices in your market since its previous data release.</p>
               <p class="mm-summary" id="rc-summary" hidden></p>
               <p class="cms-status" id="rc-status" role="status"></p>
               <button type="button" class="mm-toggle" id="rc-toggle"
@@ -893,6 +858,15 @@
         </div>
       </div>
 
+      <details class="portal-more market-related">
+        <summary>Reports &amp; more</summary>
+        <div class="portal-related">
+          <a href="provider-review.html">Monthly business review</a>
+          <a href="provider-report.html">Executive report</a>
+          <a href="provider-overview.html" id="all-locations" hidden>All locations</a>
+          <a href="provider-demo.html">Guided tour</a>
+        </div>
+      </details>
     </div>
   </div>
 
@@ -941,7 +915,7 @@
     'Overview': [
       { cap: 'bestHospiceLeadAnalytics', title: 'Referrals & Lead Statuses',
         body: 'The family requests Best Hospice matched and sent to you, and the status your team recorded for each.',
-        linkText: 'Open your referrals', linkHref: 'provider-dashboard-home.html' },
+        linkText: 'Open your referrals', linkHref: 'provider-dashboard-home.html#leads' },
       { cap: 'cmsMarketOverlap', title: 'Your CMS Service Area',
         body: 'See your verified hospice service area and the providers sharing it.',
         linkText: 'View My Market', linkHref: 'provider-intelligence.html#My%20Market' },
@@ -1864,7 +1838,7 @@
   const COMPETITOR_LOADING = 'Loading your competitor data\u2026';
   // Static, before anything is requested. Describes the action, states no metric.
   const COMPETITOR_PROMPT =
-    'Select View competitor insights to load the hospices that overlap your CMS-reported service area.';
+    'Select View competitor insights to compare hospices serving your area.';
   // Rows shown before the reveal control, and the list length above which a
   // local filter earns its place on screen.
   const COMPETITOR_PAGE = 10;
@@ -2470,7 +2444,7 @@
   // default window, and each window is cached for the page session.
   const FUNNEL_DEFAULT_WINDOW = '90d';
   const FUNNEL_WINDOW_LABELS = { '30d': 'Last 30 days', '90d': 'Last 90 days', all: 'All time' };
-  const FUNNEL_PROMPT = 'See what Best Hospice recorded for the referrals we sent you.';
+  const FUNNEL_PROMPT = 'See how many requests your team marked contacted or admitted.';
   const FUNNEL_LOADING = 'Loading your referral activity…';
   const FUNNEL_ERROR = "We couldn't load your referral activity right now. Please try again.";
   const FUNNEL_EMPTY = 'No Best Hospice referral activity in this period yet.';
@@ -2746,7 +2720,7 @@
   let rcPending = false;
   let rcExpandable = false;
 
-  const RC_PROMPT = 'Select View insights to load what CMS has changed since its previous release.';
+  const RC_PROMPT = 'Select View insights to see what changed between CMS releases.';
   const RC_LOADING = 'Loading your CMS change history…';
   const RC_ERROR =
     "We couldn't load your CMS change history right now. Select View insights to try again.";
@@ -3069,8 +3043,12 @@
   function show(i) {
     if (i < 0 || i >= panels.length || i === current) return;
     panels.forEach((p, n) => p.classList.toggle('active', n === i));
-    navButtons.forEach((b, n) => b.classList.toggle('active', n === i));
-    titleEl.textContent = SECTIONS[i];
+    navButtons.forEach((b, n) => {
+      b.classList.toggle('active', n === i);
+      if (n === i) b.setAttribute('aria-current','page');
+      else b.removeAttribute('aria-current');
+    });
+    titleEl.textContent = {Overview:'Overview','My Market':'Your service area', Competitors:'Local competition',Quality:'Care quality'}[SECTIONS[i]] || SECTIONS[i];
     countEl.textContent = (i + 1) + ' / ' + panels.length;
     prevBtn.disabled = i === 0;
     nextBtn.disabled = i === panels.length - 1;
@@ -3078,23 +3056,25 @@
     try { localStorage.setItem('bhProviderIntelSection', SECTIONS[i]); } catch (_) {}
     // Real URLs, which the Operations dashboard does not have. Deep links work.
     try { window.history.replaceState({}, '', '#' + encodeURIComponent(SECTIONS[i])); } catch (_) {}
-    if (window.innerWidth <= 860) nav.classList.add('collapsed');
+
   }
 
   function buildNav() {
     navButtons = SECTIONS.map((label, i) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.innerHTML = '<span class="dot"></span>';
+      const help = { Overview:'Referral activity', 'My Market':'Service area', Competitors:'Local overlap', Quality:'CMS results' };
       b.appendChild(document.createTextNode(label));
+      const hint=document.createElement('small');
+      hint.textContent=help[label];
+      b.appendChild(hint);
       b.addEventListener('click', () => show(i));
       nav.appendChild(b);
       return b;
     });
-    window.addEventListener('hashchange', () => show(initialSection()));
+    window.addEventListener('hashchange', () => { show(initialSection()); window.scrollTo(0,0); });
     prevBtn.addEventListener('click', () => show(current - 1));
     nextBtn.addEventListener('click', () => show(current + 1));
-    document.getElementById('mi-toggle').addEventListener('click', () => nav.classList.toggle('collapsed'));
     document.addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target;
@@ -3126,7 +3106,7 @@
       list.forEach((p) => {
         const opt = document.createElement('option');
         opt.value = p.id;
-        opt.textContent = p.name + (p.city ? ' — ' + p.city + ', ' + (p.state || '') : '');
+        opt.textContent = [p.name,p.city,p.state].filter(Boolean).join(' · ');
         if (p.id === data.activeProviderId) opt.selected = true;
         sel.appendChild(opt);
       });
@@ -3154,10 +3134,10 @@
       const data = await callApi('/api/provider/intelligence/capabilities');
       const p = data.provider || {};
       document.getElementById('provider-label').textContent =
-        p.name ? `${p.name}${p.city ? ' — ' + p.city + ', ' + (p.state || '') : ''}` : '';
+        [p.name,p.city,p.state].filter(Boolean).join(' · ');
       document.getElementById('mi-market-lede').textContent =
         `Everything here is scoped to this location. Your market is currently based on ${data.market && data.market.label ? data.market.label : 'your listing address'}` +
-        `${data.market && data.market.serviceRadiusMiles ? `, within about ${data.market.serviceRadiusMiles} miles` : ''}. How a market is defined may change as this product develops.`;
+        `${data.market && data.market.serviceRadiusMiles ? `, within about ${data.market.serviceRadiusMiles} miles` : ''}.`;
       const capabilities = data.capabilities || {};
       SECTIONS = availableSections(capabilities);
       panels = panels.filter(panel => {
@@ -3170,7 +3150,10 @@
         ? 'Your referral analytics are available for this location. CMS hospice comparisons do not cover your provider type.'
         : 'CMS sections require a verified match for this location. If a match is missing, your own referral analytics still work. Change history requires two CMS releases.';
       renderAll(capabilities);
+      document.getElementById('market-directory').hidden = document.getElementById('mi-overview-grid').hidden;
       buildNav();
+      nav.hidden = SECTIONS.length < 2;
+      countEl.hidden = prevBtn.hidden = nextBtn.hidden = nav.hidden;
       // Fire and forget: a market failure must not blank the whole page.
       initMyMarketAccordion();
       initQualityAccordion();
@@ -3205,5 +3188,6 @@
     window.location.href = 'provider-dashboard.html';
   });
 </script>
+  <div data-care-tools></div>
 </body>
 </html>

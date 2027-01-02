@@ -2358,8 +2358,8 @@ async function processNotificationJob(job) {
         const sent = (nudgeResults || []).find((r) => r.status === 'sent');
         emailResult = sent || (nudgeResults || [])[0] || { status: 'failed', error: 'No result from nudge email send' };
       } catch (err) {
-        console.error('Lead status nudge send failed', err);
-        emailResult = { status: 'failed', error: err.message || 'nudge send failed' };
+        console.error('Lead status nudge send failed');
+        emailResult = { status: 'failed', error: 'Nudge send failed' };
       }
     }
 
@@ -2401,22 +2401,7 @@ async function processNotificationJob(job) {
     try {
       const results = await sendProviderNotifications({
         notificationType: payload.notificationType || 'initial',
-        clientZip: payload.clientZip,
-        timeline: payload.timeline,
-        providerCount: payload.providerCount,
-        requestSubmittedBy: payload.requestSubmittedBy,
-        careDaysAndTimes: payload.careDaysAndTimes,
-        services: payload.services,
-        funding: payload.funding,
-        otherDetails: payload.otherDetails,
-        clientEmail: payload.clientEmail,
-        clientPhone: payload.clientPhone,
-        clientName: payload.clientName,
-        whoNeedsCare: payload.whoNeedsCare,
-        careType: payload.careType,
-        additionalNotes: payload.additionalNotes,
-        providers: [{ id: job.providerId, email: providerEmails[0], emails: providerEmails }],
-        nearbyProviders: [{ id: job.providerId, email: providerEmails[0] }]
+        providers: [{ id: job.providerId, email: providerEmails[0], emails: providerEmails }]
       });
       const sent = (results || []).find((r) => r.status === 'sent');
       if (sent) {
@@ -2426,24 +2411,17 @@ async function processNotificationJob(job) {
         emailResult = firstFailure || { status: 'failed', error: 'SendGrid returned no result' };
       }
     } catch (err) {
-      console.error('Email notification failed', err);
-      emailResult = { status: 'failed', error: err.message || 'send failed' };
+      console.error('Email notification failed');
+      emailResult = { email: providerEmails[0], status: 'failed', error: 'Alert could not be confirmed' };
     }
   }
 
   if (smsEnabled() && providerPhone) {
-    const smsBody = [
-      `Best Hospice and Home Health lead (ZIP ${payload.clientZip})`,
-      `Submitted by: ${payload.requestSubmittedBy}`,
-      `Care: ${payload.careDaysAndTimes}`,
-      `Funding: ${payload.funding || 'Not specified'}`,
-      `Contact: ${payload.clientName}, ${payload.clientEmail}, ${payload.clientPhone}`,
-      `Please reach out promptly.`
-    ].join('\n');
+    const smsBody = 'Best Hospice: Open https://www.besthospice.com/provider-dashboard.html?next=leads and sign in. Choose your location, then Lead Analytics. Keep details in the portal.';
     try {
       await sendProviderSms(providerPhone, smsBody);
     } catch (err) {
-      console.error('SMS send failed for', providerPhone, err);
+      console.error('SMS send failed');
     }
   }
 
@@ -4496,7 +4474,6 @@ app.post('/api/notify', rateLimit, async (req, res) => {
         runAt: notifyAt,
         status: 'pending',
         payload: {
-          clientZip: zip,
           notificationType: notifyMode,
           ...(notifyMode === 'details' ? {
             additionalDetailsCompleted: Boolean(
@@ -4504,19 +4481,6 @@ app.post('/api/notify', rateLimit, async (req, res) => {
               Array.isArray(answers.careType) && answers.careType.some(c => typeof c === 'string' && c.trim())
             )
           } : {}),
-          timeline: careDays,
-          providerCount: toList.length,
-          requestSubmittedBy,
-          careDaysAndTimes,
-          services: servicePayload,
-          funding,
-          otherDetails,
-          clientEmail,
-          clientPhone,
-          clientName,
-          whoNeedsCare,
-          careType: careTypeText,
-          additionalNotes,
           providerEmail: recipientEmails[0],
           providerEmails: recipientEmails,
           providerPhone: p.phone || ''
@@ -9743,18 +9707,9 @@ app.post('/api/discharge-referral', async (req, res) => {
       String(notes || '').trim()
     );
     if (EMAIL_ENABLED && planner_email) {
-      const careLabels = DISCHARGE_CARE_LABELS;
-      const urgencyLabels = { immediate: 'Immediate (today/tomorrow)', within_week: 'Within the week', planning_ahead: 'Planning ahead (2+ weeks)' };
-      const html = `<div style="font-family:sans-serif;max-width:560px;">
-        <h2 style="color:#0f2744;">Referral Received — Best Hospice & Home Health</h2>
-        <p>Hi ${String(planner_name).split(' ')[0]},</p>
-        <p>We've received your referral for <strong>${String(patient_first).trim()} ${String(patient_last).trim()}</strong> (ZIP: ${String(patient_zip).trim()}).</p>
-        <p><strong>Care type:</strong> ${careLabels[care_type] || care_type}<br>
-        <strong>Urgency:</strong> ${urgencyLabels[urgency] || urgency}</p>
-        <p>We'll match this patient with providers in their area within 24 hours. You'll be kept informed as the referral progresses.</p>
-        <p>Thank you for trusting Best Hospice & Home Health.<br><br>— The Best Hospice Team</p>
-      </div>`;
-      sendGenericEmail(String(planner_email).trim().toLowerCase(), 'Referral Received — Best Hospice & Home Health', html).catch(() => {});
+      sendGenericEmail(String(planner_email).trim().toLowerCase(), 'Best Hospice | Submission received',
+        '<p>We received your submission. This receipt does not confirm placement. Please use your approved secure channel for any follow-up. Do not reply with patient information.</p>',
+        { privateNotice: true }).catch(() => console.error('Planner receipt failed'));
     }
     // Notify providers in the patient's area.
     //
@@ -9769,15 +9724,9 @@ app.post('/api/discharge-referral', async (req, res) => {
     // zero providers loses nothing: the referral is preserved and surfaced to
     // admin for manual routing via /api/admin/discharge-referrals.
     //
-    // care_type is CONTEXT, not a filter. It is required on the form, stored on
-    // the referral, and included in the provider and admin notifications, but it
-    // does not restrict eligibility: nearby agencies are expected to help the
-    // planner determine and coordinate the appropriate level of care, and the
-    // network is not dense enough to suppress useful referrals on care type. The
-    // form's own "Unsure - Needs Guidance" option reflects that intent.
+    // Care type is context in the signed-in view, never an email field.
     if (EMAIL_ENABLED) {
       const patientZip = String(patient_zip || '').trim();
-      const careTypeLabel = DISCHARGE_CARE_LABELS[care_type] || String(care_type || '').trim();
       let routedCount = 0;
       let unroutedReason = null;
       try {
@@ -9800,61 +9749,42 @@ app.post('/api/discharge-referral', async (req, res) => {
           })).filter((p) => p.emails.length);
           routedCount = providerList.length;
           if (providerList.length) {
-            sendDischargeReferralNotifications({
-              patientName: `${String(patient_first).trim()} ${String(patient_last).trim()}`,
-              patientZip,
-              careType: careTypeLabel,
-              urgency: String(urgency).trim(),
-              plannerName: String(planner_name).trim(),
-              plannerTitle: String(planner_title || '').trim(),
-              plannerEmail: String(planner_email).trim(),
-              plannerPhone: String(planner_phone || '').trim(),
-              facility: String(facility).trim(),
-              insurance: String(insurance || '').trim(),
-              notes: String(notes || '').trim(),
-              providers: providerList
-            }).catch((err) => console.error('Discharge referral provider notifications failed', err));
+            await prisma.$executeRaw`
+              INSERT INTO "DischargeOffice" ("referralId", "providerId")
+              SELECT ${id}, unnest(${providerList.map(p => p.id)}::text[])
+              ON CONFLICT DO NOTHING`;
+            const results = await sendDischargeReferralNotifications({ providers: providerList });
+            if (providerList.some(p => !results.some(r => r.providerId === p.id && r.status === 'sent'))) {
+              unroutedReason = 'dashboard_alert_failed';
+            }
           } else {
             unroutedReason = 'no_eligible_provider_covers_zip';
           }
         }
       } catch (err) {
-        console.error('Could not resolve providers for discharge referral notification', err);
+        console.error('Discharge routing or alert failed');
         unroutedReason = 'provider_lookup_failed';
       }
 
       if (unroutedReason) {
         // Surfaced for manual handling through the mechanisms that already exist.
         try {
-          await sendGenericEmail(
-            'contact@besthospice.com',
-            `Discharge referral needs manual routing - ZIP ${patientZip}`,
-            `<div style="font-family: Arial, Helvetica, sans-serif; line-height:1.6; color:#222;">
-               <p>A discharge referral was received but was sent to <strong>ZERO providers</strong> and needs manual routing.</p>
-               <p><strong>Reason:</strong> ${unroutedReason}</p>
-               <p><strong>Referral ID:</strong> ${id}<br />
-               <strong>Patient ZIP:</strong> ${patientZip}<br />
-               <strong>Care type requested:</strong> ${careTypeLabel}<br />
-               <strong>Urgency:</strong> ${String(urgency || '').trim()}<br />
-               <strong>Facility:</strong> ${String(facility || '').trim()}<br />
-               <strong>Planner:</strong> ${String(planner_name || '').trim()} &lt;${String(planner_email || '').trim()}&gt;</p>
-               <p>The referral is saved with status "new" and is visible in the admin discharge referral list.
-                  Patient details are deliberately not included in this email.</p>
-             </div>`
-          );
-        } catch (mailErr) {
-          console.error('Discharge referral manual-routing email failed', mailErr);
+          await sendGenericEmail('contact@besthospice.com', 'Best Hospice | Discharge referral needs manual routing',
+            '<p>A referral needs attention.</p><p><a href="https://www.besthospice.com/admin-main.html">Open the admin dashboard</a>, sign in and choose Discharge. Review recent submissions before contacting anyone.</p>',
+            { privateNotice: true });
+        } catch (_) {
+          console.error('Discharge referral manual-routing email failed');
         }
         await logAdminAction(
-          'system', 'DISCHARGE_REFERRAL_UNROUTED', patientZip,
-          { referralId: id, reason: unroutedReason, careType: care_type, notified: 0 },
+          'system', 'DISCHARGE_REFERRAL_UNROUTED', id,
+          { reason: unroutedReason, matchedOffices: routedCount },
           hashIp(req.ip || '')
         );
       }
     }
     res.json({ ok: true });
   } catch (err) {
-    console.error('Discharge referral failed', err);
+    console.error('Discharge referral failed');
     res.status(500).json({ error: 'Could not submit referral. Please try again.' });
   }
 });

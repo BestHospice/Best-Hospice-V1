@@ -11,7 +11,6 @@ const interval=p=>date(p.start)+' to '+date(p.end);
 const badge=(text,color='')=>`<span class="badge ${color}">${esc(text)}</span>`;
 const action=(text,id,primary=false)=>`<button class="${primary?'primary':''}" data-do="${esc(id)}">${esc(text)} →</button>`;
 const go=(text,path,primary=false)=>`<a class="btn ${primary?'primary':''}" href="${esc(path)}">${esc(text)} →</a>`;
-const navLink=(text,path)=>`<a href="${esc(path)}">${esc(text)}</a>`;
 const options=(items,value)=>items.map(([id,text])=>`<option value="${esc(id)}" ${id===value?'selected':''}>${esc(text)}</option>`).join('');
 const kpis=items=>'<div class="kpis">'+items.map(([label,count,detail])=>`<div>${esc(label)}<strong>${esc(count)}</strong><small>${esc(detail)}</small></div>`).join('')+'</div>';
 const diff=(m,other=m.median)=>{
@@ -130,7 +129,7 @@ function peers(){
  ${plan(m)}<h2 class="section">Evidence by measure</h2>${data.rows.map(evidence).join('')}`;
 }
 function render(){
- $('nav').innerHTML=sample?badge('Fictional preview'):navLink('← Dashboard','provider-dashboard-home.html');
+ $('nav').innerHTML=sample?badge('Fictional preview'):'';
  const controls=`<select aria-label="Referral activity month" title="Referral activity month" id="months" ${tab!=='Review'?'hidden':''}>${options(data.months.map(m=>[m,date(m,true)]),data.month)}</select><button data-do="print">Print / Save PDF</button>`;
  const tabs=[['Review','Review'],['Peers','Competitors']];
  if(!data.access.limited)tabs.push(['Tasks','Progress']);

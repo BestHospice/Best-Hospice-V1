@@ -104,7 +104,7 @@
   };
   el('copy').onclick=async()=>{
     const text='Please open https://www.besthospice.com/provider-dashboard.html and choose Create account. Select '+el('location').textContent+
-      ' and use your approved work email. Verify your email and set up two-step sign-in using your own cell or authenticator. If you already have an account, sign in and choose Verify additional locations under Operations.';
+      ' and use your approved work email. Verify your email and set up two-step sign-in using your own cell or authenticator. If you already have an account, sign in and choose Verify additional locations on Dashboard home.';
     try{await navigator.clipboard.writeText(text);el('copy').textContent='Copied';}catch{el('copy').textContent='Select the instructions above to copy them.';}
   };
   if(sample){el('sample').hidden=false;el('back').hidden=true;el('copy').hidden=true;el('onboard').querySelector('a').replaceWith('Provider sign-in');}

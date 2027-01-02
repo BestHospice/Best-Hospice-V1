@@ -6,14 +6,22 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Monthly executive report | Best Hospice and Home Health</title>
   <link rel="stylesheet" href="styles/provider-report.css" id="report-style">
-  <script src="provider-report.js?v=4" defer></script>
+  <script src="provider-report.js?v=5" defer></script>
+<link rel="stylesheet" href="/styles/portal-navigation.css?v=1">
 </head>
 <body>
-  <nav aria-label="Report controls">
-    <a id="back" href="provider-dashboard-home.html">← Dashboard</a>
+  <div class="portal-top">
+  <a class="portal-home" href="provider-dashboard-home.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v10H15v-6H9v6H3Z"/></svg>Dashboard home</a>
+  <a class="portal-site" href="/">BestHospice.com <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+</div>
+  <nav aria-label="Report controls" class="portal-report-tools">
+    <a id="back" hidden href="provider-dashboard-home.html">Dashboard home</a>
     <label hidden id="month-control">Referral month <select id="month"></select></label>
+    <details class="portal-more"><summary>Related tools</summary><div class="portal-related">
     <a id="business-link" href="provider-review.html">Business review</a>
     <a id="meeting-link" href="provider-actions.html">Quality tasks &amp; meeting report</a>
+    </div></details>
+    <a id="jump-scores" href="#scorecard" hidden>CMS scorecard ↓</a>
     <button id="download" disabled>Download HTML</button>
     <button id="print" disabled>Print / Save PDF</button>
   </nav>

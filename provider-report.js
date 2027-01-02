@@ -129,6 +129,7 @@
       escape(data.address) + ' · Prepared ' + day(data.generated) + '</p>' + activitySection(data) +
       agenda(data.cms) + dashboardGuide(data.cms) + '</section>' + scorecard(data.cms,head +
       '<div class="kicker">' + escape(data.location) + ' · Prepared ' + day(data.generated) + '</div>');
+    el('jump-scores').hidden = !el('scorecard');
     month.replaceChildren(...data.months.map(m=>new Option(calendar(m),m,false,m===data.month)));
     el('month-control').hidden = sample;
     message.hidden = true;
@@ -138,11 +139,13 @@
 
   async function load(selected) {
     month.disabled = el('download').disabled = el('print').disabled = true;
+    el('jump-scores').hidden = true;
     report.replaceChildren();
     message.hidden = false;
     message.textContent = 'Preparing report…';
     try {
       if (sample) {
+        el('back').hidden = false;
         el('back').href = 'provider.html';
         el('back').textContent = '← Partner membership';
         render(example());
@@ -153,6 +156,7 @@
         { headers: { Authorization:'Bearer ' + token }, cache:'no-store' });
       if (!response || response.status === 401) {
         if (localStorage.getItem('provider_jwt') === token) localStorage.removeItem('provider_jwt');
+        el('back').hidden = false;
         el('back').href = 'provider-dashboard.html?next=report';
         el('back').textContent = 'Sign in';
         message.textContent = 'Please sign in to open the report for your selected location.';

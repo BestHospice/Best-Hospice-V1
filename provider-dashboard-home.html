@@ -142,17 +142,21 @@
     @media(max-width:660px){.dash-card > div:first-child{flex-wrap:wrap}.dash-card > div:first-child > div{min-width:0;max-width:100%}#provider-selector{margin-left:0!important}}
   </style><link rel="stylesheet" href="/styles/site-theme.css?v=1">
   <link rel="stylesheet" href="/styles/practice-management.css">
+<link rel="stylesheet" href="/styles/portal-navigation.css?v=1">
 </head>
-<body>
+<body class="portal-start">
   <div class="dash-shell">
-    <a href="/" style="display:block;width:fit-content;margin-bottom:14px"><img src="/BestHospiceandHomeHealthNew.png" alt="Best Hospice and Home Health" width="166" style="display:block;max-width:100%;height:auto"></a>
+    <div class="portal-top">
+  <a class="portal-home" href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v10H15v-6H9v6H3Z"/></svg>Dashboard home</a>
+  <a class="portal-site" href="/">BestHospice.com <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+</div>
     <div class="dash-card pending-access">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
         <a id="practice-back" href="#operations" hidden>← Dashboard</a>
         <div id="dashboard-welcome">
           <h1 tabindex="-1" id="welcome" style="margin:0; font-size:22px; font-weight:800;">Welcome to your Dashboard</h1>
           <p id="provider-label" style="margin:0; color:#4b5563;"></p>
-          <p id="coverage-label" style="margin:4px 0 0; color:#4b5563; font-size:13px;"></p>
+
           <div id="provider-switcher" class="hidden" style="margin-top:8px;">
             <label style="font-weight:700; font-size:14px; color:#111827;">
               Choose a location:
@@ -165,22 +169,38 @@
       </div>
 
       <p hidden id="load-error" role="alert">We couldn’t load all your dashboard data. <a href="provider-dashboard-home.html">Try again</a></p>
-      <nav class="plat-switch" aria-label="Provider platform areas">
-        <a href="provider-overview.html" id="all-locations" hidden>All locations</a>
-        <a href="provider-dashboard-home.html" aria-current="page">Operations</a>
-        <a id="practice-link" href="#practice" hidden>Practice Management</a>
-        <a href="provider-intelligence.html">Referral Analytics &amp; Market Intelligence</a>
-        <a href="provider-review.html">Monthly business review</a>
-        <a href="provider-report.html">Monthly executive report</a>
-        <a href="provider-actions.html" id="quality-work-link" hidden>Quality tasks &amp; meeting report</a>
-      </nav>
-
+      <div class="plat-switch" id="hub">
+        <nav class="hub-daily" aria-label="Daily work">
+          <a href="#leads"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13 6 4h12l3 9v7H3ZM3 13h5l2 3h4l2-3h5M12 2v8m-3-3 3 3 3-3"/></svg><span><strong>Referrals</strong><span id="sent-summary">View requests and update status.</span></span></a>
+          <a id="practice-link" hidden href="#practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V5l9-2v18m0-13 6 2v11M9 8h1m-1 4h1m-1 4h1"/></svg><span><strong>Practice Management</strong>Listing, access, files and billing.</span></a>
+        </nav>
+        <section class="hub-insights" aria-labelledby="hub-label">
+          <div class="hub-heading"><h2 id="hub-label">Insights &amp; reports</h2>
+            <div class="hub-arrows"><button type="button" aria-label="Previous tool" aria-controls="hub-track">←</button>
+            <button type="button" aria-label="Next tool" aria-controls="hub-track">→</button></div>
+          </div>
+          <div id="hub-track" role="group" aria-label="Report shortcuts">
+            <a href="provider-intelligence.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 16v-4m6 4V8m6 8V4M3 7l5-4"/></svg><span><strong>Market Intelligence</strong>Review referrals, nearby hospices and available CMS scores.</span></a>
+            <a href="provider-review.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4ZM4 10h16M8 3v4m8-4v4m-8 8 3 2 5-5"/></svg><span><strong>Monthly business review</strong>Compare results and choose a priority for your next meeting.</span></a>
+            <a id="quality-work-link" hidden href="provider-actions.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9Zm-1 11 3 3 5-6"/></svg><span><strong>Quality tasks</strong>Assign a check, track progress and prepare your meeting report.</span></a>
+            <a href="provider-report.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5ZM14 3v6h5M9 13h6M9 17h4"/></svg><span><strong>Executive report</strong>Print or save a summary for your leadership team.</span></a>
+          </div>
+        </section>
+        <div class="hub-links">
+          <a href="provider-overview.html" id="all-locations" hidden>All locations</a>
+          <details><summary>More tools</summary><div>
+            <p id="office-email"></p><p id="coverage-label"></p>
+            <a href="#performance">Performance &amp; ROI</a><a href="#jobs">Job seekers</a>
+            <a href="#testimonial">Testimonial</a><a href="provider-demo.html">Guided tour</a>
+          </div></details>
+        </div>
+      </div>
       <aside id="office-highlight" hidden style="background:#edf3e8;border:1px solid #d4e2d4;padding:16px 18px;margin:16px 0;border-radius:18px;color:#1b493e">
         <strong id="highlight-score"></strong>
         <div id="highlight-period" style="font-size:14px;margin:5px 0"></div>
         <a id="highlight-link" href="provider-review.html">Open monthly business review →</a>
       </aside>
-      <p><a href="provider-demo.html">Start here: take the provider portal walkthrough →</a> <span style="color:#4b5563;font-size:14px;">Learn each page with sample data.</span></p>
+
       <p id="location-help" hidden>Need another office? <a href="mailto:providers@besthospice.com?subject=Provider%20location%20access">Ask us to check its login email</a>.</p>
       <details id="add-location" hidden style="margin:12px 0;background:#edf2e7;border-radius:14px;padding:16px;">
         <summary style="cursor:pointer;font-weight:700;" id="add-location-summary">Add a location</summary>
@@ -331,37 +351,22 @@
         </div>
       </section>
 
-      <div class="metrics">
-        <!-- "Referrals Sent to You", matching Provider Funnel V1's "Referrals
-             sent". The value is the same canonical count: distinct family
-             requests we successfully sent you, not notification rows. It reads
-             lower than it used to for any provider who received a follow-up
-             email about a request, and that is the correction. -->
-        <div class="metric-card">
-          <h4>Referrals Sent to You</h4>
-          <div id="m-total-notifs">-</div>
-        </div>
-      </div>
 
       <div style="border-top:1px solid #e5e7eb; padding-top:12px;">
         <h3>Lead Analytics</h3>
-        <details id="discharge-panel">
-          <summary>Discharge referrals</summary>
-          <div id="discharge-items" role="status"></div>
-        </details>
-        <div class="lead-controls">
-          <label for="since-date">Since <input id="since-date" type="date" /></label>
+        <div class="filter-line">
           <button class="dash-btn secondary" id="all-dates" type="button">All dates</button>
-          <label class="search-field" for="lead-search">Search this page
-            <input id="lead-search" type="text" placeholder="Name, email, phone, ZIP or ID">
-          </label>
-          <button class="dash-btn" id="load-leads">Load leads</button>
-          <button class="dash-btn secondary" id="clear-lead-search" type="button">Clear search</button>
-        </div>
-        <div class="metrics lead-metrics" style="margin-top:12px;">
-          <div class="metric-card"><h4 id="kpi-range">All-time leads</h4><div id="kpi-since">-</div></div>
-          <div class="metric-card"><h4>Leads last 7 days</h4><div id="kpi-7d">-</div></div>
-          <div class="metric-card"><h4>Leads last 30 days</h4><div id="kpi-30d">-</div></div>
+          <details id="referral-filters" class="portal-more">
+            <summary>Search &amp; filter dates<span id="filter-indicator"></span></summary>
+            <div class="lead-controls">
+              <label for="since-date">Since <input id="since-date" type="date" /></label>
+              <label class="search-field" for="lead-search">Search this page
+                <input id="lead-search" type="text" placeholder="Name, email, phone, ZIP or ID">
+              </label>
+              <button class="dash-btn" id="load-leads">Apply filters</button>
+              <button class="dash-btn secondary" id="clear-lead-search" type="button">Clear search</button>
+            </div>
+          </details>
         </div>
         <div class="intent-filters" role="group" aria-label="Filter by request type" aria-describedby="intent-help">
           <button type="button" data-intent="all" aria-pressed="true">All <span></span></button>
@@ -369,7 +374,9 @@
           <button type="button" data-intent="high_intent" aria-pressed="false">High-intent <span></span></button>
           <button type="button" data-intent="unknown" aria-pressed="false" hidden>Unknown <span></span></button>
         </div>
-        <p class="intent-help" id="intent-help"><strong>Standard</strong> means we recorded the initial request only. <strong>High-intent</strong> means the person also submitted the optional follow-up form. <span id="unknown-help" hidden><strong>Unknown</strong> means we lack the form history to tell. </span>Any request can be urgent.</p>
+        <details class="portal-more"><summary>What do these labels mean?</summary>
+          <p class="intent-help" id="intent-help"><strong>Standard</strong> means we recorded the initial request only. <strong>High-intent</strong> means the person also submitted the optional follow-up form. <span id="unknown-help" hidden><strong>Unknown</strong> means we lack the form history to tell. </span>Any request can be urgent.</p>
+        </details>
         <div style="margin-top:12px; overflow-x:auto;">
           <table class="lead-table" style="width:100%; border-collapse:collapse; font-size:14px;">
             <thead>
@@ -391,6 +398,24 @@
             <button class="dash-btn secondary" id="next-page">Next</button>
           </div>
         </div>
+        <details class="portal-more"><summary>Referral totals &amp; trends</summary>
+          <div class="metrics lead-metrics" style="margin-top:12px;">
+            <div class="metric-card"><h4 id="kpi-range">All-time leads</h4><div id="kpi-since">-</div></div>
+            <div class="metric-card"><h4>Leads last 7 days</h4><div id="kpi-7d">-</div></div>
+            <div class="metric-card"><h4>Leads last 30 days</h4><div id="kpi-30d">-</div></div>
+          </div>
+          <div class="metrics sent-metric">
+            <!-- Count distinct requests sent, including just one per follow-up. -->
+            <div class="metric-card">
+              <h4>Referrals Sent to You</h4>
+              <div id="m-total-notifs">-</div>
+            </div>
+          </div>
+        </details>
+        <details id="discharge-panel">
+          <summary>Discharge referrals</summary>
+          <div id="discharge-items" role="status"></div>
+        </details>
       </div>
 
       <div style="border-top:1px solid #e5e7eb; padding-top:12px;">
@@ -690,10 +715,17 @@
         const data = await callApi('/api/provider-dashboard/metrics');
         document.getElementById('m-total-notifs').textContent = data.metrics.totalNotifications;
         totalNotificationsCache = data.metrics.totalNotifications || 0;
-        document.getElementById('provider-label').textContent = data.provider ? data.provider.name + ' — ' + data.provider.email : '';
-        document.getElementById('welcome').textContent = data.provider ? `Welcome to ${data.provider.name} Dashboard` : 'Welcome to your Dashboard';
+        if (Number.isFinite(data.metrics.totalNotifications)) {
+          const total = data.metrics.totalNotifications;
+          document.getElementById('sent-summary').textContent =
+            total + ' sent to date. View or update status.';
+        }
+        document.getElementById('provider-label').textContent = data.provider ?
+          [data.provider.city, data.provider.state].filter(Boolean).join(', ') : '';
+        document.getElementById('welcome').textContent = data.provider?.name || 'Your dashboard';
         if (data.provider) {
           document.getElementById('quality-work-link').hidden = !data.provider.qualityWork;
+          updateTrack();
           void showReviewHighlight(data.provider);
           const radiusKm = Number(data.provider.serviceRadiusKm || 0);
           const hasRadius = radiusKm > 0;
@@ -709,6 +741,7 @@
           const coverageText = hasRadius
             ? (zipCount ? `${radiusMiles} OR ${zipCount} service ZIP code${zipCount === 1 ? '' : 's'}` : radiusMiles)
             : (zipCount ? `ZIP-based only: ${zipListText}` : radiusMiles);
+          document.getElementById('office-email').textContent = data.provider.email || '';
           document.getElementById('coverage-label').textContent = `Coverage: ${coverageText}`;
           document.getElementById('coverage-summary').textContent = coverageText;
           applyCoverageForm(data.provider);
@@ -755,6 +788,9 @@
       try {
         const sinceInput = document.getElementById('since-date').value;
         const since = sinceInput || 'all';
+        const filterNote = document.getElementById('filter-indicator');
+        const searching = document.getElementById('lead-search').value.trim();
+        filterNote.textContent = [sinceInput && 'Since ' + sinceInput, searching && 'Search active'].filter(Boolean).map(text=>' · '+text).join('');
         const seven = new Date(Date.now() - 7*24*60*60*1000).toISOString().split('T')[0];
         const thirty = new Date(Date.now() - 30*24*60*60*1000).toISOString().split('T')[0];
 
@@ -857,6 +893,7 @@
     });
 
     document.getElementById('all-dates').addEventListener('click', () => {
+      document.getElementById('referral-filters').open = false;
       document.getElementById('since-date').value = '';
       intentFilter = 'all';
       document.getElementById('lead-search').value = '';
@@ -996,6 +1033,7 @@
           while (start.nextElementSibling) start.nextElementSibling.remove();
           card.classList.remove('pending-access');
           card.querySelector('.plat-switch')?.remove();
+          document.querySelector('.portal-home').href = 'provider-dashboard-home.html';
           window.renderStaffView(card,office);
           return;
         }
@@ -1024,9 +1062,9 @@
           team.hidden=false;
         }
         document.querySelector('.dash-card').classList.remove('pending-access');
-        const showLeads = setupProviderSections();
+        const showPanel = setupProviderSections();
         await syncAfterPortal();
-        setupPractice(office, showLeads);
+        setupPractice(office, showPanel);
         await loadMetrics();
         await loadLeadKPIs();
         loadJobSeekers().catch(() => {});
@@ -1397,7 +1435,26 @@
     });
 
     // Only installed after this account's full location access is verified.
-    function setupPractice(office, showLeads) {
+    function updateTrack(){
+      const track = document.getElementById('hub-track');
+      if (!track || !track.clientWidth) return;
+      const [prev,next] = document.querySelectorAll('.hub-arrows button');
+      const end = track.scrollWidth - track.clientWidth;
+      prev.disabled = track.scrollLeft < 2;
+      next.disabled = track.scrollLeft > end - 2;
+      prev.parentElement.hidden = end < 2;
+    }
+    function setupPractice(office, showPanel) {
+      const track = document.getElementById('hub-track');
+      const sections = ['#leads','#performance','#testimonial','#jobs'];
+      track.addEventListener('scroll',updateTrack,{passive:true});
+      window.addEventListener('resize',updateTrack);
+      document.querySelectorAll('.hub-arrows button').forEach((button,i)=>{
+        button.addEventListener('click',()=>{
+          const distance = track.firstElementChild.getBoundingClientRect().width + parseFloat(getComputedStyle(track).columnGap);
+          track.scrollBy({left: i ? distance : -distance, behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+        });
+      });
       const area = document.getElementById('practice-area');
       const card = area.closest('.dash-card');
       const heading = document.getElementById('practice-title');
@@ -1419,12 +1476,20 @@
         const home = hash === '#practice';
         const key = home ? 'home' : hash.split('/')[1];
         card.classList.toggle('practice-open', active);
+        const index = sections.indexOf(hash);
+        const operations = index >= 0 || hash === '#operations';
+        card.classList.toggle('hub-open', !active && !operations && !!showPanel);
+        card.classList.toggle('work-open', operations);
+        if (!active && !operations) {
+          document.querySelector('.hub-links details').open=false;
+          updateTrack();
+        }
         area.hidden = back.hidden = !active;
         document.getElementById('dashboard-welcome').hidden = active;
         if (active) {
           dischargePanel.open = false;
-          back.href = home ? '#operations' : '#practice';
-          back.textContent = home ? '← Dashboard' : '← Practice Management';
+          back.href = home ? '#leads' : '#practice';
+          back.textContent = home ? '← Referrals' : '← Practice Management';
           heading.textContent = pages.get(hash);
           tabs.hidden = key !== 'listing' && key !== 'coverage';
           for (const tab of tabs.children) {
@@ -1440,8 +1505,13 @@
           ++workspaceVersion;
           fileWorkspace.replaceChildren();
         }
-        if (hash === '#leads') showLeads?.();
-        if (!initial && (active || hash === '#operations' || hash === '#leads')) {
+        if (index >= 0) showPanel?.(index);
+        if (hash === '#home') {
+          document.getElementById('add-location').open = false;
+          document.getElementById('location-help').hidden = true;
+        }
+        if (hash === '#home') {track.scrollLeft = 0;updateTrack();}
+        if (!initial && (active || operations || hash === '#home' || !hash)) {
           (active ? heading : document.getElementById('welcome')).focus({preventScroll:true});
           window.scrollTo(0,0);
         }
@@ -1555,6 +1625,9 @@
         next.disabled = i === panels.length - 1;
         if (i !== 0) dischargePanel.open = false;
         current = i;
+        if (card.classList.contains('work-open') && ['#leads','#performance','#testimonial','#jobs'].includes(location.hash)) {
+          history.replaceState(history.state, '', ['#leads','#performance','#testimonial','#jobs'][i]);
+        }
         const initFn = window.__providerPanelInit && window.__providerPanelInit[LABELS[i]];
         if (initFn && !initialised[LABELS[i]]) {
           initialised[LABELS[i]] = true;
@@ -1567,7 +1640,7 @@
       next.addEventListener('click', () => show(current + 1));
 
       document.addEventListener('keydown', (e) => {
-        if (card.classList.contains('practice-open') || e.metaKey || e.ctrlKey || e.altKey) return;
+        if (!card.classList.contains('work-open') || e.metaKey || e.ctrlKey || e.altKey) return;
         const t = e.target;
         if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
         if (e.key === 'ArrowRight') { e.preventDefault(); show(current + 1); }
@@ -1587,7 +1660,7 @@
       card.dataset.paneled = '1';
       show(location.hash === '#leads' ? 0 : start);
       if (window.innerWidth <= 860) nav.classList.add('collapsed');
-      return () => show(0);
+      return show;
     }
 
     if (location.hash === '#add-location') document.getElementById('location-help').hidden = false;

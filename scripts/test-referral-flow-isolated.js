@@ -37,12 +37,19 @@ async function dashboard(id,query={}){const res=response();await routes['/api/pr
  for(const [id,extra] of [['near',{careType:'hospice'}],['far',{lat:33.4,lon:-112}],['internal',{internalRole:'cms_reference'}],['off',{receiveClientLeads:false}]])await prisma.provider.create({data:{id,name:`Synthetic ${id}`,email:`${id}@example.invalid`,address:'Synthetic address',city:'Test',state:'HI',zip:'96813',lat:21.3179,lon:-157.8521,serviceRadiusKm:60,billingMode:'free',...extra}});
  const result=await notify();assert.equal(result.notified,1);assert.equal(result.queued,true);
  let jobs=await prisma.notificationJob.findMany();assert.equal(jobs.length,1);assert.equal(jobs[0].providerId,'near');assert.equal(jobs[0].payload.providerEmail,'near@example.invalid');
- assert.equal(jobs[0].payload.clientPhone,'(205) 555-0100');
- assert.equal(jobs[0].payload.clientEmail,'Not provided');
+ assert.deepEqual(Object.keys(jobs[0].payload).sort(), ['notificationType','providerEmail','providerEmails','providerPhone']);
  assert.equal((await notify()).deduplicated,true);
  assert.equal(await prisma.notificationJob.count(),1);
  assert.equal((await dashboard('near')).total,0);
- await ctx.processNotificationJob(jobs[0]);
+ const sms=[];
+ ctx.smsEnabled=()=>true;
+ ctx.sendProviderSms=async (_,body)=>sms.push(body);
+ // An older queued job may still contain sensitive values.
+ await ctx.processNotificationJob({...jobs[0],payload:{...jobs[0].payload,providerPhone:'dummy',clientName:'Private',clientZip:'96813'}});
+ assert.equal(sms.length,1);
+ assert.match(sms[0],/sign in/);
+ assert.doesNotMatch(JSON.stringify([sms,captured]), /Private|96813|555-0100/);
+ ctx.smsEnabled=()=>false;
  assert.equal((await prisma.notificationJob.findUnique({where:{id:jobs[0].id}})).status,'sent');
  const rows=await prisma.leadNotification.findMany();assert.equal(rows.length,1);assert.equal(rows[0].status,'sent');
  assert.equal((await dashboard('near')).leads[0].leadId,result.leadId);

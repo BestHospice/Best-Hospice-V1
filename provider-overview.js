@@ -151,6 +151,7 @@
       measure(card,'Would definitely recommend',g.recommend);
     }
     briefing(groups,names);
+    el('compare-offices').hidden = !data.cmsEnabled || !groups.length;
     el('print-overview').hidden = !data.cmsEnabled;
     el('print-overview').onclick = () => window.print();
     el('status').textContent = '';

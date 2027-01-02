@@ -7,10 +7,14 @@
   <title>All locations | Best Hospice and Home Health</title>
   <link rel="stylesheet" href="/styles/site-theme.css?v=1">
   <link rel="stylesheet" href="/styles/provider-access.css">
-  <script defer src="provider-overview.js?v=3"></script>
-<style>@media print{header,footer,button,a,#retry{display:none!important}article{break-inside:avoid}}</style></head>
+  <script defer src="provider-overview.js?v=4"></script>
+<style>@media print{header,footer,button,a,#retry{display:none!important}article{break-inside:avoid}}</style><link rel="stylesheet" href="/styles/portal-navigation.css?v=1">
+</head>
 <body>
-  <header><a href="/"><img src="BestHospiceandHomeHealthNew.png" alt="Best Hospice and Home Health"></a>
+  <header><div class="portal-top">
+  <a class="portal-home" href="provider-dashboard-home.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v10H15v-6H9v6H3Z"/></svg>Dashboard home</a>
+  <a class="portal-site" href="/">BestHospice.com <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+</div>
     <button id="logout" class="link">Sign out</button></header>
   <main>
     <div class="kicker">Executive overview</div>
@@ -18,6 +22,9 @@
     <p id="status" role="status">Loading your locations…</p>
     <button class="link" id="retry" hidden>Try again</button>
     <div id="overview" hidden>
+      <div class="portal-related portfolio-links" role="navigation" aria-label="Skip to">
+        <a href="#offices">Choose a location ↓</a><a href="#quality" id="compare-offices" hidden>Compare CMS scores ↓</a>
+      </div>
       <div id="summary"></div>
       <section class="paper briefing" id="brief" hidden></section>
       <section id="offices">

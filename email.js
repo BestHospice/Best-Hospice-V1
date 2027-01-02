@@ -43,198 +43,79 @@ function sharedSignatureBlock() {
 `;
 }
 
-function buildInitialLeadEmailHtml({ clientZip, timeline, clientEmail, clientPhone, clientName, providerCount }) {
-  return `
-<div style="font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222;">
-  <p>A family in your service area is looking for care and has requested provider information.</p>
-  <hr />
-  <p><strong>CONTACT INFORMATION:</strong><br />
-  Name: ${toDisplay(clientName)}<br />
-  Phone: ${toDisplay(clientPhone)}<br />
-  Email: ${toDisplay(clientEmail)}<br />
-  ZIP Code: ${toDisplay(clientZip)}<br />
-  Timeline: ${toDisplay(timeline, 'Not specified')}</p>
-  <p><strong>NEXT STEPS:</strong></p>
-  <p>View your lead dashboard: <a href="https://www.besthospice.com/provider-dashboard.html">Provider Dashboard</a></p>
-  ${sharedSignatureBlock()}
-  <hr />
-  <p style="font-size:12px; color:#666;">This message contains confidential referral information.</p>
-</div>
-`;
+// Do not pass request data to the renderer. Old queued jobs can still contain it.
+const dashboardUrl = 'https://www.besthospice.com/provider-dashboard.html?next=leads';
+const noTracking = {
+  clickTracking: { enable: false, enableText: false },
+  openTracking: { enable: false },
+  ganalytics: { enable: false }
+};
+
+function referralNotice(kind) {
+  const [heading, instruction] = {
+    initial: ['New request', 'Under Lead Analytics, select All dates. The most recently notified requests appear first. Open Request details to review the timing and any additional information.'],
+    details: ['Updated request', 'Under Lead Analytics, select All dates. Check the most recently updated requests and open Request details for the additional information.'],
+    reminder: ['Status review', 'Under Lead Analytics, select All dates. Review open requests and select the current status under Client Status.'],
+    discharge: ['New discharge referral', 'Under Lead Analytics, open Discharge referrals to review the referral and planner contact information.']
+  }[kind];
+  const steps = [
+    'Use your approved work email and password. New here? Choose Create account, find your location and verify your email.',
+    'Verify with a text to your own cell or an authenticator app. On your first sign-in, follow the setup instructions and save your recovery code in a safe place.',
+    'If you have several locations, open each relevant office to check its requests.',
+    instruction,
+    ...(['initial', 'details'].includes(kind) ? [
+      'Under Client Status, select the current status. Choose Contacted once you have spoken with the family. Your selection saves automatically.'
+    ] : [])
+  ];
+  const footer = 'Please keep personal information in the portal. Do not send patient details by email.';
+  return {
+    subject: 'Best Hospice | ' + heading,
+    text: [heading, 'Sign in to your dashboard: ' + dashboardUrl, ...steps.map((s,i) => (i+1) + '. ' + s), footer, 'Best Hospice and Home Health'].join('\n\n'),
+    html: `<div style="max-width:540px;margin:auto;font:16px/1.55 Arial,sans-serif;color:#173f37">
+      <p>Best Hospice and Home Health</p><h2>${heading}</h2>
+      <p><a style="display:inline-block;padding:12px 18px;color:white;background:#20594e;border-radius:10px" href="${dashboardUrl}">Sign in to your dashboard</a></p>
+      <ol>${steps.map(s => '<li style="margin-bottom:10px">' + s + '</li>').join('')}</ol>
+      <p style="font-size:14px">${footer}</p></div>`,
+    trackingSettings: noTracking
+  };
 }
 
-function buildEnhancedLeadEmailHtml({
-  clientZip,
-  timeline,
-  clientEmail,
-  clientPhone,
-  clientName,
-  whoNeedsCare,
-  careType,
-  additionalNotes
-}) {
-  return `
-<div style="font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222;">
-  <p>The family from your earlier lead notification has provided additional details:</p>
-  <hr />
-  <p><strong>UPDATED INFORMATION:</strong><br />
-  Name: ${toDisplay(clientName)}<br />
-  Phone: ${toDisplay(clientPhone)}<br />
-  Email: ${toDisplay(clientEmail)}<br />
-  ZIP Code: ${toDisplay(clientZip)}<br />
-  Timeline: ${toDisplay(timeline, 'Not specified')}</p>
-  <p><strong>CARE DETAILS:</strong><br />
-  Who needs care: ${toDisplay(whoNeedsCare, 'Not specified')}<br />
-  Type of care needed: ${toDisplay(careType, 'Not specified')}<br />
-  Additional notes: "${toDisplay(additionalNotes, 'None provided')}"</p>
-  <p>This family has provided more specific information to help you prepare for your conversation. If you haven't already reached out, now is a great time to call.</p>
-  ${sharedSignatureBlock()}
-  <hr />
-  <p style="font-size:12px; color:#666;">This message contains confidential referral information.</p>
-</div>
-`;
-}
-
-async function sendProviderNotifications({
-  notificationType = 'initial',
-  clientZip,
-  timeline,
-  requestSubmittedBy,
-  careDaysAndTimes,
-  services,
-  funding,
-  otherDetails,
-  clientEmail,
-  clientPhone,
-  clientName,
-  whoNeedsCare,
-  careType,
-  additionalNotes,
-  providerCount,
-  providers
-}) {
-  if (!initSendGrid()) {
-    throw new Error('SendGrid not configured');
-  }
+async function sendNotice(providers, kind) {
+  if (!initSendGrid()) throw new Error('SendGrid not configured');
   const from = process.env.SENDGRID_FROM_EMAIL;
   const replyTo = process.env.SENDGRID_REPLY_TO || from;
-  const leadMonitorEmail = String(process.env.LEAD_EMAIL_MONITOR || 'contact@besthospice.com').trim();
-  const finalTimeline = timeline || careDaysAndTimes || 'Not specified';
-  const finalWhoNeedsCare = whoNeedsCare || requestSubmittedBy || 'Not specified';
-  const finalCareType = careType || (Array.isArray(services) ? services.join(', ') : services) || 'Not specified';
-  const finalNotes = additionalNotes || otherDetails || '';
-  const subject = notificationType === 'details'
-    ? `Updated Lead Details - ${clientZip} - Best Hospice and Home Health`
-    : `New Lead in Your Area - ${clientZip} - Best Hospice and Home Health`;
-
-  const results = [];
-  for (const provider of providers) {
-    const recipientEmails = Array.isArray(provider.emails)
-      ? provider.emails.map((e) => String(e || '').trim()).filter(Boolean)
-      : [String(provider.email || '').trim()].filter(Boolean);
-    if (!recipientEmails.length) continue;
-    const html = notificationType === 'details'
-      ? buildEnhancedLeadEmailHtml({
-          clientZip,
-          timeline: finalTimeline,
-          clientEmail,
-          clientPhone,
-          clientName,
-          whoNeedsCare: finalWhoNeedsCare,
-          careType: finalCareType,
-          additionalNotes: finalNotes
-        })
-      : buildInitialLeadEmailHtml({
-          clientZip,
-          timeline: finalTimeline,
-          clientEmail,
-          clientPhone,
-          clientName,
-          providerCount
-        });
-
-    for (const recipient of recipientEmails) {
-      const msg = {
-        to: recipient,
-        from,
-        replyTo,
-        subject,
-        html
-      };
-      if (leadMonitorEmail && leadMonitorEmail.toLowerCase() !== String(recipient).toLowerCase()) {
-        msg.bcc = leadMonitorEmail;
-      }
-
-      try {
-        const [resp] = await sgMail.send(msg);
-        const messageId = resp?.headers?.['x-message-id'] || resp?.headers?.['X-Message-Id'];
-        results.push({ email: recipient, providerId: provider.id, status: 'sent', messageId, permanentFailure: false });
-      } catch (error) {
-        const parsed = parseSendGridError(error);
-        console.error('SendGrid send failed for', recipient, error?.response?.body || error);
-        results.push({
-          email: recipient,
-          providerId: provider.id,
-          status: 'failed',
-          error: parsed.message,
-          permanentFailure: parsed.permanentFailure
-        });
-      }
-    }
-  }
-
-  return results;
-}
-
-function buildLeadStatusNudgeHtml() {
-  return '<p>Please update the referral status in your dashboard.</p><p><a href="https://www.besthospice.com/provider-dashboard.html?next=leads">Sign in</a>, select your location and open Lead Analytics. Select All dates and update Client Status. Please keep personal details out of email.</p>';
-}
-
-async function sendLeadStatusNudgeEmail({ providers }) {
-  if (!initSendGrid()) {
-    throw new Error('SendGrid not configured');
-  }
-  const from = process.env.SENDGRID_FROM_EMAIL;
-  const replyTo = process.env.SENDGRID_REPLY_TO || from;
-  const leadMonitorEmail = String(process.env.LEAD_EMAIL_MONITOR || 'contact@besthospice.com').trim();
-  const subject = 'Best Hospice | Please update your dashboard';
-  const html = buildLeadStatusNudgeHtml();
-
+  const monitor = String(process.env.LEAD_EMAIL_MONITOR || 'contact@besthospice.com').trim();
+  const notice = referralNotice(kind);
   const results = [];
   for (const provider of providers || []) {
-    const recipientEmails = Array.isArray(provider.emails)
-      ? provider.emails.map((e) => String(e || '').trim()).filter(Boolean)
-      : [String(provider.email || '').trim()].filter(Boolean);
-    for (const recipient of recipientEmails) {
-      const msg = {
-        to: recipient,
-        from,
-        replyTo,
-        subject,
-        html
-      };
-      if (leadMonitorEmail && leadMonitorEmail.toLowerCase() !== String(recipient).toLowerCase()) {
-        msg.bcc = leadMonitorEmail;
-      }
+    const addresses = Array.isArray(provider.emails) ? provider.emails : [provider.email];
+    for (const recipient of new Set(addresses.map(e => String(e || '').trim()).filter(Boolean))) {
+      const msg = { to: recipient, from, replyTo, ...notice };
+      if (monitor && monitor.toLowerCase() !== recipient.toLowerCase()) msg.bcc = monitor;
       try {
         const [resp] = await sgMail.send(msg);
-        const messageId = resp?.headers?.['x-message-id'] || resp?.headers?.['X-Message-Id'];
-        results.push({ email: recipient, providerId: provider.id, status: 'sent', messageId, permanentFailure: false });
+        results.push({ email: recipient, providerId: provider.id, status: 'sent',
+          messageId: resp?.headers?.['x-message-id'] || null, permanentFailure: false });
       } catch (error) {
-        const parsed = parseSendGridError(error);
-        console.error('SendGrid nudge send failed for', recipient, error?.response?.body || error);
-        results.push({
-          email: recipient,
-          providerId: provider.id,
-          status: 'failed',
-          error: parsed.message,
-          permanentFailure: parsed.permanentFailure
-        });
+        const { permanentFailure } = parseSendGridError(error);
+        results.push({ email: recipient, providerId: provider.id, status: 'failed',
+          error: 'Dashboard alert failed', permanentFailure });
       }
     }
   }
-
   return results;
+}
+
+function sendProviderNotifications({ providers, notificationType }) {
+  return sendNotice(providers, notificationType === 'details' ? 'details' : 'initial');
+}
+
+function sendLeadStatusNudgeEmail({ providers }) {
+  return sendNotice(providers, 'reminder');
+}
+
+function sendDischargeReferralNotifications({ providers }) {
+  return sendNotice(providers, 'discharge');
 }
 
 function buildJobSeekerEmailHtml({ candidateName, candidatePhone, candidateEmail, zip, role, licensed, availability, timeline, experience, openToMultiple }) {
@@ -283,67 +164,6 @@ async function sendJobSeekerNotification({ providerEmails, candidateName, candid
     }
   }
 }
-
-function buildDischargeReferralProviderEmailHtml({ patientName, patientZip, careType, urgency, plannerName, plannerTitle, plannerEmail, plannerPhone, facility, insurance, notes }) {
-  const careLabels = { hospice: 'Hospice Care', home_health: 'Home Health Care', palliative: 'Palliative Care', unsure: 'Unsure — Needs Guidance' };
-  const urgencyLabels = { immediate: 'Immediate (today/tomorrow)', within_week: 'Within the week', planning_ahead: 'Planning ahead (2+ weeks)' };
-  return `
-<div style="font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #222;">
-  <p>A discharge planner has submitted a patient referral in your service area.</p>
-  <hr />
-  <p><strong>PATIENT INFORMATION:</strong><br />
-  Name: ${toDisplay(patientName)}<br />
-  ZIP Code: ${toDisplay(patientZip)}<br />
-  Care Type: ${careLabels[careType] || toDisplay(careType)}<br />
-  Urgency: ${urgencyLabels[urgency] || toDisplay(urgency)}<br />
-  Insurance: ${toDisplay(insurance, 'Not provided')}<br />
-  Notes: ${toDisplay(notes, 'None')}</p>
-  <p><strong>REFERRING PLANNER:</strong><br />
-  Name: ${toDisplay(plannerName)}<br />
-  ${plannerTitle ? `Title: ${toDisplay(plannerTitle)}<br />` : ''}
-  Facility: ${toDisplay(facility)}<br />
-  Email: ${toDisplay(plannerEmail)}<br />
-  Phone: ${toDisplay(plannerPhone, 'Not provided')}</p>
-  <p><strong>NEXT STEPS:</strong></p>
-  <p>View your lead dashboard: <a href="https://www.besthospice.com/provider-dashboard.html">Provider Dashboard</a></p>
-  ${sharedSignatureBlock()}
-  <hr />
-  <p style="font-size:12px; color:#666;">This message contains confidential referral information.</p>
-</div>
-`;
-}
-
-async function sendDischargeReferralNotifications({ patientName, patientZip, careType, urgency, plannerName, plannerTitle, plannerEmail, plannerPhone, facility, insurance, notes, providers }) {
-  if (!initSendGrid()) throw new Error('SendGrid not configured');
-  const from = process.env.SENDGRID_FROM_EMAIL;
-  const replyTo = process.env.SENDGRID_REPLY_TO || from;
-  const leadMonitorEmail = String(process.env.LEAD_EMAIL_MONITOR || 'contact@besthospice.com').trim();
-  const subject = `Discharge Planner Referral — ZIP ${toDisplay(patientZip, 'Unknown')} — Best Hospice and Home Health`;
-  const html = buildDischargeReferralProviderEmailHtml({ patientName, patientZip, careType, urgency, plannerName, plannerTitle, plannerEmail, plannerPhone, facility, insurance, notes });
-
-  for (const provider of (providers || [])) {
-    const recipientEmails = Array.isArray(provider.emails)
-      ? provider.emails.map((e) => String(e || '').trim()).filter(Boolean)
-      : [String(provider.email || '').trim()].filter(Boolean);
-    for (const recipient of recipientEmails) {
-      const msg = { to: recipient, from, replyTo, subject, html };
-      if (leadMonitorEmail && leadMonitorEmail.toLowerCase() !== String(recipient).toLowerCase()) {
-        msg.bcc = leadMonitorEmail;
-      }
-      try {
-        await sgMail.send(msg);
-      } catch (error) {
-        console.error('SendGrid discharge referral notification failed for', recipient, error?.response?.body || error);
-      }
-    }
-  }
-}
-
-const noTracking = {
-  clickTracking: { enable: false, enableText: false },
-  openTracking: { enable: false },
-  ganalytics: { enable: false }
-};
 
 async function sendGenericEmail(to, subject, html, { privateNotice = false } = {}) {
   if (!initSendGrid()) throw new Error('SendGrid not configured');

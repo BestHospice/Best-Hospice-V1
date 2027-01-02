@@ -169,11 +169,13 @@ async function test(){
         await pg.getByRole('button',{name:'Sign out',exact:true}).click();
         await pg.waitForURL('**/admin.html*');
       }else{
-        await pg.locator('#welcome').filter({hasText:'Welcome to test Dashboard'}).waitFor();
+        await pg.locator('#welcome').filter({hasText:/^test$/}).waitFor();
+        await pg.locator('.ppanel.active #all-dates').waitFor();
         const loc=await pg.evaluate(async()=>{const r=await fetch('/api/provider/locations',{headers:{Authorization:'Bearer '+localStorage.getItem('provider_jwt')}});return await r.json()});
         assert.equal(loc.providers.length,1);assert.equal(loc.activeProviderId,site.id);
         assert.equal(loc.providers[0].city,'Honolulu');assert.equal(await status('/api/admin/session'),401);
-        await pg.reload();await pg.locator('#welcome').filter({hasText:'Welcome to test Dashboard'}).waitFor();
+        await pg.reload();await pg.locator('#welcome').filter({hasText:/^test$/}).waitFor();
+        await pg.locator('.ppanel.active #all-dates').waitFor();
         step('sign out');await pg.click('#logout');await pg.waitForURL('**/provider-dashboard.html');
       }
       await locked();await ctx.close();

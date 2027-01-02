@@ -30,11 +30,15 @@ h1,h2 {font-family:'Lora',Georgia,serif;font-weight:500}
 @media(max-width:620px){h1{font-size:clamp(25px,7.6vw,34px)}h2{font-size:22px}header{margin-bottom:26px}}
 </style>
 <link rel="stylesheet" href="/styles/fonts.css">
+<link rel="stylesheet" href="/styles/portal-navigation.css?v=1">
 </head>
 <body>
 <div id="sample" hidden>Fictional team preview · Changes reset on refresh · No emails sent</div>
 <main>
-<header><img src="/BestHospiceandHomeHealthNew.png" width="160" alt="Best Hospice and Home Health"><a id="back" href="provider-dashboard-home.html#practice">← Practice Management</a></header>
+<header><div class="portal-top">
+  <a class="portal-home" href="provider-dashboard-home.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v10H15v-6H9v6H3Z"/></svg>Dashboard home</a>
+  <a class="portal-site" href="/">BestHospice.com <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+</div><a id="back" href="provider-dashboard-home.html#practice">← Practice Management</a></header>
 <div id="location"></div>
 <div class="row"><div><h1>Team access</h1><p>Add employees whenever they join this location. Choose which patient information each person can see.</p></div><button id="add" hidden>+ Add employee</button></div>
 <p id="notice" role="status">Checking your access…</p>
@@ -48,7 +52,7 @@ h1,h2 {font-family:'Lora',Georgia,serif;font-weight:500}
 <p>Share these instructions directly. Saving access does not send an email or change referral notifications.</p>
 <ol><li>Go to <a href="/provider-dashboard.html">Provider sign-in</a> and choose <b>Create account</b>. Select this location and enter your approved work email.</li>
 <li>Verify your email, create your password and set up two-step sign-in with your own cell or authenticator. Save your recovery code privately.</li>
-<li>Already have an account? Sign in and choose <b>Verify additional locations</b> under Operations.</li></ol>
+<li>Already have an account? Sign in and choose <b>Verify additional locations</b> on Dashboard home.</li></ol>
 <button class="light" id="copy">Copy sign-up instructions</button>
 </aside>
 </main>
@@ -66,5 +70,5 @@ h1,h2 {font-family:'Lora',Georgia,serif;font-weight:500}
 <div class="buttons"><button type="button" id="remove" class="remove" hidden>Remove</button><button type="button" class="light" id="cancel">Cancel</button><button type="submit" id="save">Review access</button></div>
 </form>
 </dialog>
-<script src="/team-access.js"></script>
+<script src="/team-access.js?v=2"></script>
 </body></html>
