@@ -69,11 +69,26 @@ module.exports=async function teamTest({db,browser,origin,adminPage,step}){
   for(const url of [path,get,'/api/provider/patient-files','/api/provider/discharge-inbox','/api/provider-dashboard/metrics','/api/provider/job-seekers']){
     assert([401,403].includes((await staff.api(url)).code),url);
   }
-  for (const route of ['/api/provider/intelligence/capabilities','/api/provider/overview','/api/provider/executive-report']){
+  for (const route of ['/api/provider/intelligence/capabilities','/api/provider/overview','/api/provider/executive-report','/api/provider/business-review']){
     const report=await staff.api(route);
     assert.equal(report.code,200,route);
     assert(!JSON.stringify(report.data).includes('Synthetic'));
   }
+  step('review access for unpaid manager and analytics staff');
+  const reportPath='/api/provider/business-review';
+  const monthly=await api(reportPath);
+  assert.equal(monthly.code,200);
+  assert(monthly.data.access.full && !monthly.data.access.limited);
+  assert.equal((await api(reportPath,'GET',undefined,'another-office')).code,401);
+  const limited=(await staff.api(reportPath)).data;
+  assert(limited.access.limited && limited.tasks.length===0);
+  await staff.pg.locator('a[href="provider-review.html"]:visible').click();
+  await staff.pg.waitForSelector('[data-do="Peers"]');
+  assert.equal(await staff.pg.locator('[data-do="Tasks"]').count(),0);
+  await staff.pg.click('[data-do="Peers"]');
+  await staff.pg.getByText('No reliable comparison yet',{exact:true}).waitFor();
+  await staff.pg.goto(origin+'/provider-dashboard-home.html');
+  await staff.pg.getByText(/You have analytics access/).waitFor();
   assert.equal((await staff.api(path,'POST',{email:'other@example.invalid',permissions:[]})).code,403);
   assert.equal((await staff.api('/api/provider/billing','POST',{providerId:id,plan:'partner'})).code,403);
   assert.equal((await api(path+'-other')).code,403);

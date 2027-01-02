@@ -350,8 +350,10 @@ section('release gate — the endpoint refuses to serve while OFF');
      work.includes('quality: CMS_QUALITY_INTELLIGENCE_ENABLED ? buildProviderCmsQuality : null') &&
      work.includes('competitors: CMS_COMPETITOR_INTELLIGENCE_ENABLED ? buildProviderCmsCompetitors : null'),
      'Task and watchlist services use authenticated context and their respective release gates');
-  ok(gateRefs === 8 && SRC.includes("qualityWork: CMS_QUALITY_INTELLIGENCE_ENABLED && ctx.provider.careType === 'hospice'"),
-     'G27. additional gate references are limited to quality work and its hospice dashboard entry',
+  ok(gateRefs === 10 &&
+     SRC.includes("console.info('Business review capabilities', 'quality=' + CMS_QUALITY_INTELLIGENCE_ENABLED") &&
+     SRC.split("require('./partner-review').registerReview(app, {")[1]?.split('});')[0].includes('quality: CMS_QUALITY_INTELLIGENCE_ENABLED ? buildProviderCmsQuality : null') && SRC.includes("qualityWork: CMS_QUALITY_INTELLIGENCE_ENABLED && ctx.provider.careType === 'hospice'"),
+     'G27. quality work, dashboard, monthly review and capability log respect the quality gate',
      String(gateRefs));
   ok((SRC_CODE.match(/process\.env\.CMS_QUALITY_INTELLIGENCE_ENABLED/g) || []).length === 1,
      '   …and the environment variable is read in exactly ONE place');

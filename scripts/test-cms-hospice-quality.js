@@ -94,7 +94,7 @@ section('authenticated endpoint wiring');
   const route = SRC.match(/app\.get\('\/api\/provider-intelligence\/quality'[\s\S]*?\n\}\);/);
   ok(!!route, '14. /api/provider-intelligence/quality exists');
   ok(route && /requireProviderAuth/.test(route[0]), '15. it requires provider authentication');
-  ok(route && /getProviderContext\(req\.providerUserId\)/.test(route[0]),
+  ok(route && /getProviderContext\(req\.providerUserId, 'analytics'\)/.test(route[0]),
      '16. provider identity comes from the bearer token');
   ok(route && !/req\.(params|query|body)/.test(route[0]),
      '17. it accepts NO providerId from path, query or body — a session cannot be overridden');
@@ -252,6 +252,17 @@ const DB = process.env.TEST_DATABASE_URL;
     ok(q.peerContext.providerZipCount === 4, '31. the provider ZIP count matches My Market');
     ok(q.freshness.qualityRelease.releaseKey === '2099-01-01',
        '32. the quality release is reported', q.freshness.qualityRelease.releaseKey);
+
+    section('business review with real peer queries and fictional data');
+    const review = await require('../partner-review').review(prisma,
+      {providerId: PROV, provider: await prisma.provider.findUnique({where:{id:PROV}}),access:{limited:false}},
+      {access:{full:true},quality:buildProviderCmsQuality,market:require('../cms-hospice-competitors').buildProviderCmsCompetitors,funnel:true});
+    ok(review.rows.length > 0 && review.ccn===OWN, 'Review uses the linked certification');
+    ok(review.peers.filter(p=>Number.isFinite(p.scores.H_012_09_OBSERVED)).length===5,
+       'Only the five reporting peers are shown');
+    ok(review.peers.every(p=>p.ccn!==FAR && p.ccn!==OWN && p.ccn!==PEER[5]),'No unrelated, own or suppressed peer scores');
+    ok(!review.rows.some(p=>p.code==='H_012_03_OBSERVED'),'A group of four cannot generate a named comparison');
+    ok(!review.rows.some(p=>p.action),'One shared ZIP alone cannot trigger a recommendation');
 
     section('higher-is-better orientation');
     {

@@ -2034,7 +2034,7 @@ const BLOCKED_STATIC_EXTENSIONS = new Set([
   '.tar',
   '.gz'
 ]);
-const BLOCKED_STATIC_BASENAMES = new Set(['provider-team.js', 'mfa-sms.js', 'provider-mfa.js', 'patient-files-demo.html', 'provider-referral-views.js', 'referral-update.js', 'server.js', 'email.js', '.env', '.ds_store', 'readme.md', 'provider-checkout.js', 'provider-executive-report.js', 'provider-portfolio.js', 'family-hospice-search.js', 'admin-demand.js', 'provider-enrollment.js', 'provider-dashboard-access.js', 'provider-quality-work.js']);
+const BLOCKED_STATIC_BASENAMES = new Set(['provider-team.js', 'mfa-sms.js', 'provider-mfa.js', 'patient-files-demo.html', 'provider-referral-views.js', 'referral-update.js', 'server.js', 'email.js', '.env', '.ds_store', 'readme.md', 'provider-checkout.js', 'provider-executive-report.js', 'partner-review.js', 'provider-portfolio.js', 'family-hospice-search.js', 'admin-demand.js', 'provider-enrollment.js', 'provider-dashboard-access.js', 'provider-quality-work.js']);
 // This route only serves the fixed public CSS layers, never a user-supplied path.
 let cityCareCss;
 app.get('/styles/city-care.bundle.css', (_req, res) => {
@@ -2048,7 +2048,7 @@ const rootStatic = express.static(__dirname, {
   index: false,
   setHeaders: (res, filePath) => {
     if (['admin.html','admin-main.html','admin-provider-detail.html','provider-dashboard.html',
-         'provider-dashboard-home.html','provider-team.html'].includes(path.basename(filePath))) {
+         'provider-dashboard-home.html','provider-team.html','provider-review.html'].includes(path.basename(filePath))) {
       res.setHeader('Cache-Control', 'private, no-store');
     } else if (filePath.endsWith('.html')) {
       res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
@@ -6566,6 +6566,15 @@ app.get('/api/provider-intelligence/my-market', requireProviderAuth, async (req,
 });
 
 // Completed-month activity plus the latest available CMS snapshot for this location.
+require('./partner-review').registerReview(app, {
+  db: prisma, auth: requireProviderAuth, context: getProviderContext,
+  quality: CMS_QUALITY_INTELLIGENCE_ENABLED ? buildProviderCmsQuality : null,
+  market: CMS_COMPETITOR_INTELLIGENCE_ENABLED ? buildProviderCmsCompetitors : null,
+  funnel: PROVIDER_FUNNEL_V1_ENABLED
+});
+console.info('Business review capabilities', 'quality=' + CMS_QUALITY_INTELLIGENCE_ENABLED,
+  'competitors=' + CMS_COMPETITOR_INTELLIGENCE_ENABLED, 'activity=' + PROVIDER_FUNNEL_V1_ENABLED);
+
 require('./provider-quality-work').registerWork(app, {
   db: prisma, auth: requireProviderAuth, context: getProviderContext,
   quality: CMS_QUALITY_INTELLIGENCE_ENABLED ? buildProviderCmsQuality : null,

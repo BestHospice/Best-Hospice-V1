@@ -56,7 +56,7 @@ window.renderStaffView=function(card,office){
   add(root,'h2','Your access');
   add(root,'p',rights.length?'Open a section below to review records for this location.':'You have analytics access. Individual referrals and patient records are private.');
   const links=add(root,'p');
-  for(const [text,url] of [['CMS and market insights','provider-intelligence.html'],['Monthly report','provider-report.html']]){
+  for(const [text,url] of [['CMS and market insights','provider-intelligence.html'],['Monthly business review','provider-review.html'],['Monthly executive report','provider-report.html']]){
     const a=add(links,'a',text);a.href=url;a.style.cssText='display:inline-block;margin:4px 20px 4px 0;color:#18594e';
   }
   async function contacts(container,page=1){

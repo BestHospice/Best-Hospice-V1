@@ -170,10 +170,16 @@
         <a href="provider-dashboard-home.html" aria-current="page">Operations</a>
         <a id="practice-link" href="#practice" hidden>Practice Management</a>
         <a href="provider-intelligence.html">Referral Analytics &amp; Market Intelligence</a>
+        <a href="provider-review.html">Monthly business review</a>
         <a href="provider-report.html">Monthly executive report</a>
         <a href="provider-actions.html" id="quality-work-link" hidden>Quality tasks &amp; meeting report</a>
       </nav>
 
+      <aside id="office-highlight" hidden style="background:#edf3e8;border:1px solid #d4e2d4;padding:16px 18px;margin:16px 0;border-radius:18px;color:#1b493e">
+        <strong id="highlight-score"></strong>
+        <div id="highlight-period" style="font-size:14px;margin:5px 0"></div>
+        <a id="highlight-link" href="provider-review.html">Open monthly business review →</a>
+      </aside>
       <p><a href="provider-demo.html">Start here: take the provider portal walkthrough →</a> <span style="color:#4b5563;font-size:14px;">Learn each page with sample data.</span></p>
       <p id="location-help" hidden>Need another office? <a href="mailto:providers@besthospice.com?subject=Provider%20location%20access">Ask us to check its login email</a>.</p>
       <details id="add-location" hidden style="margin:12px 0;background:#edf2e7;border-radius:14px;padding:16px;">
@@ -510,7 +516,7 @@
     </div>
   </div>
 
-  <script src="/staff-view.js"></script>
+  <script src="/staff-view.js?v=20270102"></script>
   <script>
     // Add Location is revealed only after authenticated target eligibility succeeds.
     (async function initAddLocation() {
@@ -659,6 +665,26 @@
       return data;
     }
 
+    async function showReviewHighlight(office){
+      const box=document.getElementById('office-highlight');
+      const token=localStorage.getItem(tokenKey);
+      if (!box || !token || box.dataset.office===office.id) return;
+      box.hidden=true;
+      box.dataset.office=office.id;
+      if(!office.qualityWork) return;
+      try {
+        const response=await fetch('/api/provider/business-review/highlight',{cache:'no-store',
+          headers:{Authorization:'Bearer '+token,'X-Provider-Location':office.id}});
+        if(!response.ok) return;
+        const r=await response.json();
+        if(!r.id || r.id!==box.dataset.office || localStorage.getItem(tokenKey)!==token) return;
+        const score=n=>n+(r.unit==='%'?'%':' '+r.unit);
+        document.getElementById('highlight-score').textContent=r.label+' · '+score(r.value)+' vs '+score(r.median)+' local median';
+        document.getElementById('highlight-period').textContent=r.count+' peers · CMS period '+r.period.start+' to '+r.period.end;
+        document.getElementById('highlight-link').textContent='Open monthly business review →';
+        box.hidden=false;
+      } catch { /* A missing highlight must never block referral access. */ }
+    }
     async function loadMetrics(){
       try{
         const data = await callApi('/api/provider-dashboard/metrics');
@@ -668,6 +694,7 @@
         document.getElementById('welcome').textContent = data.provider ? `Welcome to ${data.provider.name} Dashboard` : 'Welcome to your Dashboard';
         if (data.provider) {
           document.getElementById('quality-work-link').hidden = !data.provider.qualityWork;
+          void showReviewHighlight(data.provider);
           const radiusKm = Number(data.provider.serviceRadiusKm || 0);
           const hasRadius = radiusKm > 0;
           const radiusMiles = hasRadius
@@ -968,6 +995,7 @@
           const start=document.getElementById('add-location');
           while (start.nextElementSibling) start.nextElementSibling.remove();
           card.classList.remove('pending-access');
+          card.querySelector('.plat-switch')?.remove();
           window.renderStaffView(card,office);
           return;
         }

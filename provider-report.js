@@ -19,6 +19,7 @@
     const unit = m.unit === '%' ? 'percentage point' : m.code === 'SUMMARY_STAR_RATING' ? 'star' : 'point';
     return num(Math.abs(delta)) + ' ' + unit + (Math.abs(delta) === 1 ? '' : 's') + (delta > 0 ? ' above' : ' below') + ' median';
   };
+  if (sample) el('business-link').href = 'provider-review.html?sample=1';
   if (sample) el('meeting-link').href = 'provider-actions.html?sample=1';
   // Fictional data is used only when the public sample is explicitly requested.
   function example() {
