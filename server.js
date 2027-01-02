@@ -8886,8 +8886,8 @@ app.post('/api/ai/chat', async (req, res) => {
 
     if (lower.includes('billing') || lower.includes('invoice') || lower.includes('paid') || lower.includes('subscription')) {
       return res.json({
-        reply: 'Open your Provider Dashboard, go to Billing/Manage Billing, then open Invoice History to see paid invoices and totals. Tell me what you see and I’ll help interpret it.',
-        navigateTo: navigation.providerHome
+        reply: 'Select your location on the provider dashboard. Under Practice Management, open Subscription & billing to review your plan. For an existing subscription, select Manage or Cancel Subscription to open the billing portal.',
+        navigateTo: navigation.providerHome + '#practice/billing'
       });
     }
 

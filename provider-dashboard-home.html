@@ -141,14 +141,16 @@
     #provider-selector,#add-location-target { max-width:100%; font-size:16px; min-height:44px; }
     @media(max-width:660px){.dash-card > div:first-child{flex-wrap:wrap}.dash-card > div:first-child > div{min-width:0;max-width:100%}#provider-selector{margin-left:0!important}}
   </style><link rel="stylesheet" href="/styles/site-theme.css?v=1">
+  <link rel="stylesheet" href="/styles/practice-management.css">
 </head>
 <body>
   <div class="dash-shell">
     <a href="/" style="display:block;width:fit-content;margin-bottom:14px"><img src="/BestHospiceandHomeHealthNew.png" alt="Best Hospice and Home Health" width="166" style="display:block;max-width:100%;height:auto"></a>
     <div class="dash-card pending-access">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
-        <div>
-          <h1 id="welcome" style="margin:0; font-size:22px; font-weight:800;">Welcome to your Dashboard</h1>
+        <a id="practice-back" href="#operations" hidden>← Dashboard</a>
+        <div id="dashboard-welcome">
+          <h1 tabindex="-1" id="welcome" style="margin:0; font-size:22px; font-weight:800;">Welcome to your Dashboard</h1>
           <p id="provider-label" style="margin:0; color:#4b5563;"></p>
           <p id="coverage-label" style="margin:4px 0 0; color:#4b5563; font-size:13px;"></p>
           <div id="provider-switcher" class="hidden" style="margin-top:8px;">
@@ -166,7 +168,7 @@
       <nav class="plat-switch" aria-label="Provider platform areas">
         <a href="provider-overview.html" id="all-locations" hidden>All locations</a>
         <a href="provider-dashboard-home.html" aria-current="page">Operations</a>
-        <a href="provider-team.html" id="manage-team" hidden>Team access</a>
+        <a id="practice-link" href="#practice" hidden>Practice Management</a>
         <a href="provider-intelligence.html">Referral Analytics &amp; Market Intelligence</a>
         <a href="provider-report.html">Monthly executive report</a>
         <a href="provider-actions.html" id="quality-work-link" hidden>Quality tasks &amp; meeting report</a>
@@ -188,6 +190,140 @@
         </div>
         <p id="add-location-status" role="status" aria-live="polite"></p>
       </details>
+
+      <section id="practice-area" aria-labelledby="practice-title" hidden>
+        <p id="practice-office"></p>
+        <h1 id="practice-title" tabindex="-1">Practice Management</h1>
+        <div id="practice-home" data-practice="home">
+          <p class="pm-intro">Settings for this location only.</p>
+          <nav class="pm-options" aria-label="Practice Management">
+            <a href="#practice/listing">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5l9-2v18m0-13 7 2v11M2 21h20M8 8h1m-1 4h1m-1 4h1m7-2h1m-1 3h1"/></svg>
+              <span><strong>Business settings</strong>Update contact details, referral emails and service areas.</span>
+            </a>
+            <a id="manage-team" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 6 0 0 1 14 0v1m0-15a3.5 3.5 0 0 1 0 6.5m2 2.5a6 6 0 0 1 4 6"/></svg>
+              <span><strong>Team access</strong>Add employees and choose which referral details they can see.</span>
+            </a>
+            <a href="#practice/files">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 9V8a2 2 0 0 0-2-2h-7L9 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6M2 9h18"/><rect x="13" y="15" width="9" height="6" rx="1.5"/><path d="M15 15v-1a2.5 2.5 0 0 1 5 0v1"/></svg>
+              <span><strong>Patient files</strong><span id="practice-files-note">See referrals marked admitted. Document uploads are locked.</span></span>
+            </a>
+            <a href="#practice/billing">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg>
+              <span><strong>Subscription &amp; billing</strong>Review your Best Hospice plan and payment options.</span>
+            </a>
+          </nav>
+          <p class="pm-note">Care requests are free for every plan.</p>
+        </div>
+        <nav id="practice-business" aria-label="Business settings" hidden>
+          <a href="#practice/listing">Listing details</a>
+          <a href="#practice/coverage">Coverage</a>
+        </nav>
+        <div data-practice="listing" hidden>
+          <p>Update how families reach you. To change your business name, primary email or care type, <a href="mailto:contact@besthospice.com">contact support</a>.</p>
+
+        <div class="cov-field">
+          <label class="dash-label" for="prof-phone">Phone number</label>
+          <input id="prof-phone" type="tel" class="cov-input" style="max-width:260px;" placeholder="(480) 555-0100">
+        </div>
+
+        <div class="cov-field">
+          <label class="dash-label" for="prof-website">Website</label>
+          <input id="prof-website" type="text" class="cov-input" style="max-width:360px;" placeholder="example.com">
+        </div>
+
+        <div class="cov-field">
+          <label class="dash-label" for="prof-email2">Second contact email <span style="font-weight:400; color:#6b7280;">(optional)</span></label>
+          <input id="prof-email2" type="email" class="cov-input" style="max-width:360px;" placeholder="office@example.com">
+          <p class="cov-hint">Referral notifications are sent to this address as well as your main one.</p>
+        </div>
+
+        <div class="cov-field">
+          <label class="dash-label" for="prof-street">Street address</label>
+          <input id="prof-street" type="text" class="cov-input" style="max-width:420px;" placeholder="4902 S Val Vista Dr.">
+          <p class="cov-hint">Your radius is measured from here, so changing it changes which families you are notified about.</p>
+        </div>
+
+        <div class="cov-field pm-address">
+          <span>
+            <label class="dash-label" for="prof-city">City</label>
+            <input id="prof-city" type="text" class="cov-input" style="width:200px;" placeholder="Gilbert">
+          </span>
+          <span>
+            <label class="dash-label" for="prof-state">State</label>
+            <input id="prof-state" type="text" class="cov-input" style="width:80px;" maxlength="2" placeholder="AZ">
+          </span>
+          <span>
+            <label class="dash-label" for="prof-zip">ZIP</label>
+            <input id="prof-zip" type="text" class="cov-input" style="width:110px;" maxlength="5" placeholder="85298">
+          </span>
+        </div>
+
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px;">
+          <button class="dash-btn" id="prof-save" disabled>Save listing details</button>
+          <span id="prof-status" style="font-size:14px;"></span>
+        </div>
+        </div>
+        <div data-practice="coverage" hidden>
+          <div class="metric-card"><h4>Current coverage</h4><div id="coverage-summary">Radius only</div></div>
+        <p style="color:#4b5563; font-size:14px; margin:0 0 12px;">You are notified when a lead matches your service ZIP codes <strong>or</strong> falls inside your radius. Keep at least one active.</p>
+
+        <div class="cov-modes">
+          <label><input type="radio" name="cov-mode" value="radius"> Radius only <span style="font-weight:400; color:#6b7280;">(default)</span></label>
+          <label><input type="radio" name="cov-mode" value="zips"> ZIP codes only</label>
+          <label><input type="radio" name="cov-mode" value="both"> Both</label>
+        </div>
+
+        <div id="cov-radius-field" class="cov-field">
+          <label class="dash-label" for="cov-radius">Radius in miles</label>
+          <input id="cov-radius" type="number" min="1" max="200" step="1" class="cov-input" style="width:160px;">
+          <p class="cov-hint">Measured from your listing address. Maximum 200 miles.</p>
+        </div>
+
+        <div id="cov-zips-field" class="cov-field">
+          <label class="dash-label" for="cov-zips">Service ZIP codes</label>
+          <textarea id="cov-zips" class="cov-input" rows="3" placeholder="85019, 85345, 85301"></textarea>
+          <p class="cov-hint">Five-digit ZIPs, separated by commas or spaces. <span id="cov-zip-count"></span></p>
+        </div>
+
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px;">
+          <button class="dash-btn" id="cov-save" disabled>Save coverage</button>
+          <span id="cov-status" style="font-size:14px;"></span>
+        </div>
+        </div>
+        <div data-practice="files" hidden>
+          <div id="file-workspace" role="region" aria-label="Patient files"></div>
+        </div>
+        <div data-practice="billing" hidden>
+          <div style="width:100%;">
+          <p>Partner membership covers analytics and reports. Care requests and notifications stay free.</p>
+          <div id="sub-banner" class="sub-banner sub-off" style="display:none;">
+            <span class="sub-dot"></span>
+            <span id="sub-banner-text">Subscription Off</span>
+            <span id="sub-banner-detail" class="sub-detail"></span>
+          </div>
+        <div class="metrics" style="margin-top:8px;">
+          <div class="metric-card"><h4 id="bill-label">Partner price per month</h4><div id="bill-monthly">$150</div></div>
+
+        </div>
+          <div style="margin-top:10px;">
+            <button class="dash-btn" id="billing-manage" style="display:none;">Manage or Cancel Subscription</button>
+            <button class="dash-btn secondary" id="billing">Review Partner membership</button>
+            <span id="billing-msg" style="font-size:13px; margin-left:8px;"></span>
+          </div>
+          <details class="notice">
+            <summary>Privacy &amp; Billing Notice</summary>
+            <p>Best Hospice and Home Health collects only the information needed to deliver lead notifications and manage your subscription. Your data is used to notify you of client leads, to bill your account, and to operate your provider dashboard. We do not sell your data. Information may be shared with service providers (e.g., payment processing) solely to complete these functions, and is protected with appropriate security practices.</p>
+            <p>For full details, please review our Privacy Policy and Billing Terms in the billing portal or contact support if you have questions.</p>
+          </details>
+          <details class="notice">
+            <summary>SMS &amp; Email Notice</summary>
+            <p>By joining as a provider, you agree to receive text messages and emails from Best Hospice and Home Health related to hospice, palliative and home care coordination. Message &amp; data rates may apply. Message frequency varies. Reply STOP to opt out, and HELP for help.</p>
+          </details>
+        </div>
+        </div>
+      </section>
 
       <div class="metrics">
         <!-- "Referrals Sent to You", matching Provider Funnel V1's "Referrals
@@ -308,110 +444,6 @@
         </div>
       </div>
 
-      <div style="border-top:1px solid #e5e7eb; padding-top:12px; display:flex; justify-content:flex-start;">
-        <div style="width:100%;">
-          <h3>Manage Billing</h3>
-          <div id="sub-banner" class="sub-banner sub-off" style="display:none;">
-            <span class="sub-dot"></span>
-            <span id="sub-banner-text">Subscription Off</span>
-            <span id="sub-banner-detail" class="sub-detail"></span>
-          </div>
-        <div class="metrics" style="margin-top:8px;">
-          <div class="metric-card"><h4 id="bill-label">Partner price per month</h4><div id="bill-monthly">$150</div></div>
-          <div class="metric-card"><h4>Coverage settings</h4><div id="coverage-summary">Radius only</div></div>
-        </div>
-          <div style="margin-top:10px;">
-            <button class="dash-btn" id="billing-manage" style="display:none;">Manage or Cancel Subscription</button>
-            <button class="dash-btn secondary" id="billing">Review Partner membership</button>
-            <span id="billing-msg" style="font-size:13px; margin-left:8px;"></span>
-          </div>
-          <details class="notice">
-            <summary>Privacy &amp; Billing Notice</summary>
-            <p>Best Hospice and Home Health collects only the information needed to deliver lead notifications and manage your subscription. Your data is used to notify you of client leads, to bill your account, and to operate your provider dashboard. We do not sell your data. Information may be shared with service providers (e.g., payment processing) solely to complete these functions, and is protected with appropriate security practices.</p>
-            <p>For full details, please review our Privacy Policy and Billing Terms in the billing portal or contact support if you have questions.</p>
-          </details>
-          <details class="notice">
-            <summary>SMS &amp; Email Notice</summary>
-            <p>By joining as a provider, you agree to receive text messages and emails from Best Hospice and Home Health related to hospice, palliative and home care coordination. Message &amp; data rates may apply. Message frequency varies. Reply STOP to opt out, and HELP for help.</p>
-          </details>
-        </div>
-      </div>
-
-      <div style="border-top:1px solid #e5e7eb; padding-top:12px;">
-        <h3>Your listing details</h3>
-        <p style="color:#4b5563; font-size:14px; margin:0 0 12px;">These appear on your public listing and are what families use to reach you. Your business name, primary email and care type are set by us &mdash; email <a href="mailto:contact@besthospice.com">contact@besthospice.com</a> to change those.</p>
-
-        <div class="cov-field">
-          <label class="dash-label" for="prof-phone">Phone number</label>
-          <input id="prof-phone" type="tel" class="cov-input" style="max-width:260px;" placeholder="(480) 555-0100">
-        </div>
-
-        <div class="cov-field">
-          <label class="dash-label" for="prof-website">Website</label>
-          <input id="prof-website" type="text" class="cov-input" style="max-width:360px;" placeholder="example.com">
-        </div>
-
-        <div class="cov-field">
-          <label class="dash-label" for="prof-email2">Second contact email <span style="font-weight:400; color:#6b7280;">(optional)</span></label>
-          <input id="prof-email2" type="email" class="cov-input" style="max-width:360px;" placeholder="office@example.com">
-          <p class="cov-hint">Referral notifications are sent to this address as well as your main one.</p>
-        </div>
-
-        <div class="cov-field">
-          <label class="dash-label" for="prof-street">Street address</label>
-          <input id="prof-street" type="text" class="cov-input" style="max-width:420px;" placeholder="4902 S Val Vista Dr.">
-          <p class="cov-hint">Your radius is measured from here, so changing it changes which families you are notified about.</p>
-        </div>
-
-        <div class="cov-field" style="display:flex; gap:10px; flex-wrap:wrap;">
-          <span>
-            <label class="dash-label" for="prof-city">City</label>
-            <input id="prof-city" type="text" class="cov-input" style="width:200px;" placeholder="Gilbert">
-          </span>
-          <span>
-            <label class="dash-label" for="prof-state">State</label>
-            <input id="prof-state" type="text" class="cov-input" style="width:80px;" maxlength="2" placeholder="AZ">
-          </span>
-          <span>
-            <label class="dash-label" for="prof-zip">ZIP</label>
-            <input id="prof-zip" type="text" class="cov-input" style="width:110px;" maxlength="5" placeholder="85298">
-          </span>
-        </div>
-
-        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px;">
-          <button class="dash-btn" id="prof-save">Save listing details</button>
-          <span id="prof-status" style="font-size:14px;"></span>
-        </div>
-      </div>
-
-      <div style="border-top:1px solid #e5e7eb; padding-top:12px;">
-        <h3>Coverage</h3>
-        <p style="color:#4b5563; font-size:14px; margin:0 0 12px;">You are notified when a lead matches your service ZIP codes <strong>or</strong> falls inside your radius. Keep at least one active.</p>
-
-        <div class="cov-modes">
-          <label><input type="radio" name="cov-mode" value="radius"> Radius only <span style="font-weight:400; color:#6b7280;">(default)</span></label>
-          <label><input type="radio" name="cov-mode" value="zips"> ZIP codes only</label>
-          <label><input type="radio" name="cov-mode" value="both"> Both</label>
-        </div>
-
-        <div id="cov-radius-field" class="cov-field">
-          <label class="dash-label" for="cov-radius">Radius in miles</label>
-          <input id="cov-radius" type="number" min="1" max="200" step="1" class="cov-input" style="width:160px;">
-          <p class="cov-hint">Measured from your listing address. Maximum 200 miles.</p>
-        </div>
-
-        <div id="cov-zips-field" class="cov-field">
-          <label class="dash-label" for="cov-zips">Service ZIP codes</label>
-          <textarea id="cov-zips" class="cov-input" rows="3" placeholder="85019, 85345, 85301"></textarea>
-          <p class="cov-hint">Five-digit ZIPs, separated by commas or spaces. <span id="cov-zip-count"></span></p>
-        </div>
-
-        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px;">
-          <button class="dash-btn" id="cov-save">Save coverage</button>
-          <span id="cov-status" style="font-size:14px;"></span>
-        </div>
-      </div>
-
       <div style="border-top:1px solid #e5e7eb; padding-top:12px;">
         <h3>Your Testimonial</h3>
         <p style="color:#4b5563; font-size:14px; margin:0 0 12px;">Share your experience with Best Hospice and Home Health. Submissions are reviewed before they appear on our home page.</p>
@@ -474,10 +506,6 @@
         <p id="job-seekers-empty" style="display:none; color:#4b5563; font-size:14px;">No job seekers in your area yet. When caregivers submit in your service area, they will appear here.</p>
       </div>
 
-      <div>
-        <h3>Patient files</h3>
-        <div id="file-workspace" role="region" aria-label="Patient files"></div>
-      </div>
       <p id="status" style="color:#dc2626;"></p>
     </div>
   </div>
@@ -658,6 +686,8 @@
           document.getElementById('coverage-summary').textContent = coverageText;
           applyCoverageForm(data.provider);
           applyProfileForm(data.provider);
+          document.getElementById('prof-save').disabled = false;
+          document.getElementById('cov-save').disabled = false;
         }
         renderSubscriptionBanner(data.subscription);
         if (data.provider) {
@@ -868,7 +898,7 @@
         msg.textContent = 'Billing updated.';
       }
       // Drop the marker so a refresh does not re-run this.
-      window.history.replaceState({}, '', window.location.pathname);
+      window.history.replaceState({}, '', window.location.pathname + '#practice/billing');
     }
     document.getElementById('calc-converted').addEventListener('click', () => {
       const num = Math.max(0, parseInt(document.getElementById('converted-leads').value || '0', 10));
@@ -959,14 +989,16 @@
         }
         window.addEventListener('focus',refreshRole);
         setInterval(refreshRole,45000);
+        document.getElementById('practice-link').hidden=false;
         if (office.access.manager) {
           const team = document.getElementById('manage-team');
           team.href='provider-team.html?office='+encodeURIComponent(office.id);
           team.hidden=false;
         }
         document.querySelector('.dash-card').classList.remove('pending-access');
-        setupProviderSections();
+        const showLeads = setupProviderSections();
         await syncAfterPortal();
+        setupPractice(office, showLeads);
         await loadMetrics();
         await loadLeadKPIs();
         loadJobSeekers().catch(() => {});
@@ -1068,7 +1100,7 @@
           ? `Stripe reports "${status || 'canceled'}".`
           : 'No active subscription on file.';
       }
-      if (state !== 'on') detail.textContent += ' Care requests are free. Billing does not affect notifications.';
+
     }
 
     // ---- Testimonial submission ----
@@ -1290,6 +1322,7 @@
         const data = await callApi('/api/provider/patient-files');
         if (version !== workspaceVersion) return;
         if (data.demo) {
+          document.getElementById('practice-files-note').textContent = 'Explore fictional patient files for this test location.';
           const frame = document.createElement('iframe');
           frame.title = 'Fictional patient files for Hawaii testing';
           frame.setAttribute('sandbox', 'allow-scripts');
@@ -1301,7 +1334,7 @@
         fileWorkspace.innerHTML = `
           <div class="file-notice"><small>COMING SOON</small>
             <h4>Patient files are locked</h4>
-            <p>Document storage, billing and patient tasks are pending privacy and security review. Keep records in your current system. Do not email or upload patient documents.</p>
+            <p>Document storage, patient billing and clinical tasks are pending privacy and security review. Keep records in your current system. Do not email or upload patient documents.</p>
           </div>
           <h4>Referrals marked admitted</h4>
           <p>These are referral updates for this location. A caller may be a family member. Confirm the current census and admission dates in your clinical system.</p>`;
@@ -1335,6 +1368,60 @@
       } catch { if (version === dischargeVersion) dischargeItems.textContent = 'Could not load referrals. Close and reopen to retry.'; }
     });
 
+    // Only installed after this account's full location access is verified.
+    function setupPractice(office, showLeads) {
+      const area = document.getElementById('practice-area');
+      const card = area.closest('.dash-card');
+      const heading = document.getElementById('practice-title');
+      const back = document.getElementById('practice-back');
+      const tabs = document.getElementById('practice-business');
+      const pages = new Map([
+        ['#practice', 'Practice Management'],
+        ['#practice/listing', 'Business settings'],
+        ['#practice/coverage', 'Business settings'],
+        ['#practice/files', 'Patient files'],
+        ['#practice/billing', 'Subscription & billing']
+      ]);
+      document.getElementById('practice-office').textContent =
+        [office.name, office.city, office.state].filter(Boolean).join(' · ');
+      function route(initial) {
+        if (!card.isConnected || !area.isConnected) return;
+        const hash = location.hash;
+        const active = pages.has(hash);
+        const home = hash === '#practice';
+        const key = home ? 'home' : hash.split('/')[1];
+        card.classList.toggle('practice-open', active);
+        area.hidden = back.hidden = !active;
+        document.getElementById('dashboard-welcome').hidden = active;
+        if (active) {
+          dischargePanel.open = false;
+          back.href = home ? '#operations' : '#practice';
+          back.textContent = home ? '← Dashboard' : '← Practice Management';
+          heading.textContent = pages.get(hash);
+          tabs.hidden = key !== 'listing' && key !== 'coverage';
+          for (const tab of tabs.children) {
+            if (tab.hash === hash) tab.setAttribute('aria-current', 'page');
+            else tab.removeAttribute('aria-current');
+          }
+          for (const pane of area.querySelectorAll('[data-practice]')) {
+            pane.hidden = pane.dataset.practice !== key;
+          }
+        }
+        if (hash === '#practice/files') openPatientFiles();
+        else {
+          ++workspaceVersion;
+          fileWorkspace.replaceChildren();
+        }
+        if (hash === '#leads') showLeads?.();
+        if (!initial && (active || hash === '#operations' || hash === '#leads')) {
+          (active ? heading : document.getElementById('welcome')).focus({preventScroll:true});
+          window.scrollTo(0,0);
+        }
+      }
+      window.addEventListener('hashchange', () => route(false));
+      route(true);
+    }
+
     // ---- Section navigation ----
     function setupProviderSections() {
       const card = document.querySelector('.dash-card');
@@ -1343,8 +1430,8 @@
       // Order here is panel order, and every h3 section in the card must appear
       // or it is left stranded outside the panel shell. Keep in step with the
       // markup above.
-      const LABELS = ['Leads', 'Performance', 'Billing', 'Listing', 'Coverage', 'Testimonial', 'Job Seekers', 'Patient files'];
-      const HEADS = ['Lead Analytics', 'Return on Investment', 'Manage Billing', 'Your listing details', 'Coverage', 'Your Testimonial', 'Job Seekers', 'Patient files'];
+      const LABELS = ['Leads', 'Performance', 'Testimonial', 'Job Seekers'];
+      const HEADS = ['Lead Analytics', 'Return on Investment', 'Your Testimonial', 'Job Seekers'];
 
       const blocks = Array.from(card.children);
       const targets = [];
@@ -1438,12 +1525,6 @@
         count.textContent = (i + 1) + ' / ' + panels.length;
         prev.disabled = i === 0;
         next.disabled = i === panels.length - 1;
-        if (LABELS[i] === 'Patient files') {
-          openPatientFiles();
-        } else {
-          ++workspaceVersion;
-          fileWorkspace.replaceChildren();
-        }
         if (i !== 0) dischargePanel.open = false;
         current = i;
         const initFn = window.__providerPanelInit && window.__providerPanelInit[LABELS[i]];
@@ -1451,14 +1532,14 @@
           initialised[LABELS[i]] = true;
           try { initFn(); } catch (err) { console.error('Panel init failed: ' + LABELS[i], err); }
         }
-        try { localStorage.setItem('bhProviderPanel', String(i)); } catch (_) {}
+        try { localStorage.setItem('bhOperationsPanel', LABELS[i]); } catch (_) {}
         if (window.innerWidth <= 860) nav.classList.add('collapsed');
       }
       prev.addEventListener('click', () => show(current - 1));
       next.addEventListener('click', () => show(current + 1));
 
       document.addEventListener('keydown', (e) => {
-        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (card.classList.contains('practice-open') || e.metaKey || e.ctrlKey || e.altKey) return;
         const t = e.target;
         if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
         if (e.key === 'ArrowRight') { e.preventDefault(); show(current + 1); }
@@ -1472,17 +1553,19 @@
 
       let start = 0;
       try {
-        const saved = parseInt(localStorage.getItem('bhProviderPanel'), 10);
+        const saved = LABELS.indexOf(localStorage.getItem('bhOperationsPanel'));
         if (Number.isInteger(saved) && saved >= 0 && saved < panels.length) start = saved;
       } catch (_) {}
       card.dataset.paneled = '1';
       show(location.hash === '#leads' ? 0 : start);
       if (window.innerWidth <= 860) nav.classList.add('collapsed');
+      return () => show(0);
     }
 
     if (location.hash === '#add-location') document.getElementById('location-help').hidden = false;
     loadLocations();
   </script>
+  <div data-care-tools></div>
   <footer class="site-footer">
     <div class="footer-inner">
       <div class="footer-brand">Best Hospice and Home Health</div>

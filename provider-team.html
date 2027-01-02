@@ -22,12 +22,19 @@ input[type=checkbox]{width:21px;height:21px;accent-color:#18594d;flex:none;margi
 .choice:has(:disabled){opacity:.6}fieldset{padding:0;border:0;margin:15px 0;min-width:0}legend{font-weight:650;margin:0 0 8px}#summary{white-space:pre-line}#error{color:#903428}
 .buttons{justify-content:flex-end;gap:8px;margin-top:12px}#remove{margin-right:auto}#warning{color:#8a4216}ol{padding-left:20px}li{margin-bottom:5px}
 @media(max-width:560px){header{margin-bottom:24px}header img{width:127px}.buttons button{width:100%}.person{gap:8px}.person button{padding:9px 12px}.row button{width:100%}}
+@media (max-width:620px){header{gap:10px;padding:14px 0;margin-bottom:20px}header a{display:flex;min-height:44px;align-items:center;width:100%;font-size:14px;text-decoration:none;font-weight:650}}
+body,button,input { font-family:'DM Sans',system-ui,sans-serif }
+h1,h2 {font-family:'Lora',Georgia,serif;font-weight:500}
+#notice:empty {min-height:0;margin:16px 0}
+#location {color:#235e50;text-transform:uppercase;font-size:12px;letter-spacing:.1em;overflow-wrap:anywhere}
+@media(max-width:620px){h1{font-size:clamp(25px,7.6vw,34px)}h2{font-size:22px}header{margin-bottom:26px}}
 </style>
+<link rel="stylesheet" href="/styles/fonts.css">
 </head>
 <body>
 <div id="sample" hidden>Fictional team preview · Changes reset on refresh · No emails sent</div>
 <main>
-<header><img src="/BestHospiceandHomeHealthNew.png" width="160" alt="Best Hospice and Home Health"><a id="back" href="provider-dashboard-home.html">← Dashboard</a></header>
+<header><img src="/BestHospiceandHomeHealthNew.png" width="160" alt="Best Hospice and Home Health"><a id="back" href="provider-dashboard-home.html#practice">← Practice Management</a></header>
 <div id="location"></div>
 <div class="row"><div><h1>Team access</h1><p>Add employees whenever they join this location. Choose which patient information each person can see.</p></div><button id="add" hidden>+ Add employee</button></div>
 <p id="notice" role="status">Checking your access…</p>

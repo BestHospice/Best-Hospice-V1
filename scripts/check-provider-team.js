@@ -49,6 +49,7 @@ module.exports=async function teamTest({db,browser,origin,adminPage,step}){
   await assign(true);
   const {pg,api}=owner;
   await pg.goto(origin+'/provider-dashboard-home.html');
+  await pg.click('#practice-link');
   await pg.click('#manage-team');await pg.waitForSelector('#add');
   step('approve limited employee');
   await pg.click('#add');await pg.fill('#email',employee);
